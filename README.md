@@ -28,6 +28,7 @@ Then open the address it prints.
 | Photos and their sources | `src/photos/` |
 | Saved progress | `src/lib/progress.ts` |
 | Login and saving to an account | `src/lib/account.ts`, `src/lib/merge.ts`. People log in with Google. Set `VITE_EMAIL_LOGIN=on` to bring back email and password, once Supabase can send email to everyone |
+| Picture for shared links | `public/og.png`, drawn by `node scripts/og.mjs`. Its address is in the head of `index.html` and the pages in `public/` |
 | Privacy, cookies and terms | `public/*.html` |
 | Database table and rules for Supabase | `supabase/setup.sql` |
 
