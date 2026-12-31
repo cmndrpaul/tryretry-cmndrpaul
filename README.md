@@ -1,4 +1,4 @@
-# Tryloop
+# Tryretry
 
 Interactive coding courses that run in the browser. All four Beginner courses are open: **SQL** (18 lessons, two projects), **PostgreSQL**, **MySQL** and **Python** (12 lessons and a project each). Every course ends with something the learner builds and downloads, and a certificate. Three job paths start with these courses.
 

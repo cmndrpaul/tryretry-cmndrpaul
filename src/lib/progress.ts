@@ -16,12 +16,13 @@ export type Progress = {
   /** Courses and job paths on the My Courses page, with the time they were last opened. */
   started: Record<string, number>; paths: Record<string, number>
 }
-const KEY = 'tryloop.progress', OLD = 'caret.progress'
+// Not named after the app, so a new name never touches it. The app's earlier names are still read.
+const KEY = 'learn.progress', OLD = ['tryloop.progress', 'caret.progress']
 const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, at: {}, started: {}, paths: {} })
 
 function load(): Progress {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD) ?? 'null')
+    const p = JSON.parse([KEY, ...OLD].map((k) => localStorage.getItem(k)).find(Boolean) ?? 'null')
     if (p?.v === 1) {
       const { last, ...old } = { ...empty(), ...p }
       // Progress saved before My Courses existed still belongs there.
