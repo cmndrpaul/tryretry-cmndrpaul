@@ -240,8 +240,8 @@ const SHAPE = `SELECT CASE n.nspname WHEN 'public' THEN '' ELSE n.nspname || '.'
   EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY (k.conkey))::text,
   (SELECT f.relname FROM pg_constraint k JOIN pg_class f ON f.oid = k.confrelid WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey) LIMIT 1), c.relkind
   FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.oid, a.attnum`
-/** Functions and triggers, for the picture of the database. They have no columns, so they stay out of the editor's suggestions. */
-const PARTS = `SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), 'f' FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+/** Functions and triggers, for the picture of the database, without those that an extension brought. They have no columns, so they stay out of the editor's suggestions. */
+const PARTS = `SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), 'f' FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
   UNION ALL SELECT t.tgname, c.relname, p.proname, 't' FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_proc p ON p.oid = t.tgfoid WHERE NOT t.tgisinternal ORDER BY 4, 1`
 
 /** A build: the learner's SQL makes a database, and each requirement is tested on it. */

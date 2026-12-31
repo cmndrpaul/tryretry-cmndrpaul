@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { PGlite } from '@electric-sql/pglite'
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent'
 import { loadPyodide } from 'pyodide'
 import { Lite4MariaDB } from 'lite4mariadb'
 import { readCourse } from '../src/content/all.ts'
@@ -16,7 +18,7 @@ import { parsers, runSql, type RunResult } from '../src/engine/run.ts'
 
 /** Each engine starts when a test first needs it. */
 const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | undefined; return () => p ??= f() }
-export const pg = once(() => PGlite.create({ parsers })), my = once(() => PGlite.create({ parsers })), python = once(() => loadPyodide()), maria = once(() => Lite4MariaDB.create())
+export const pg = once(() => PGlite.create({ parsers, extensions: { pg_trgm, unaccent } })), my = once(() => PGlite.create({ parsers })), python = once(() => loadPyodide()), maria = once(() => Lite4MariaDB.create())
 export const runIn = async (lang: Lang, from: string, code: string, inputs?: string[]): Promise<RunResult> => lang === 'python' ? runPython(await python(), from, code, inputs) : lang === 'mysql' ? runMysql(await my(), from, code) : runSql(await pg(), from, code)
 /** Starts what a course needs, so the first test is not the slow one. */
 const warm = (lang: Lang) => Promise.all([runIn(lang, '', lang === 'python' ? 'print(1)' : 'SELECT 1'), lang === 'mysql' && maria()])

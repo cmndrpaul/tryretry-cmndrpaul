@@ -154,7 +154,7 @@
 
   .rules { font-size: 17px; margin: 8px 0 14px; } .rules p + p { margin-top: 6px; }
   .peek { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } .peek [role=tablist] { display: flex; flex-wrap: wrap; background: var(--tray); } .peek [role=tab] { flex: none; min-height: 40px; padding: 0 14px; font: 700 15px var(--head); color: var(--dim); } .peek [aria-selected=true] { background: var(--card); color: var(--accent); }
-  .scroll { overflow: auto; } .peek .scroll { max-height: 150px; } .peek .data, .result .data { width: 100%; } .peek .data, .result .data { font-size: 14px; } .peek :is(td, th), .result :is(td, th) { white-space: nowrap; } .scroll th { position: sticky; top: 0; border-radius: 0 !important; }
+  .scroll { overflow: auto; } .peek .scroll { max-height: 150px; } .peek .data, .result .data { width: 100%; } .peek .data, .result .data { font-size: 14px; } .peek :is(td, th), .result th { white-space: nowrap; } .result td { white-space: pre; } .scroll th { position: sticky; top: 0; border-radius: 0 !important; }
   .compare, .blueprint { scroll-margin-bottom: 190px; }
   .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; } .result { margin-top: 14px; } .result figcaption { font: 700 16px var(--head); margin-bottom: 5px; } .result figcaption span { font: 500 14px var(--sans); color: var(--dim); } .result .scroll { max-height: 230px; border-radius: 10px; }
 
