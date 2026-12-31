@@ -44,7 +44,7 @@ describe('Python explanations', () => {
     ['print("a" + 1)', /do not mix/], ['print(1 + "a")', /do not mix/], ['x = [1]\nprint(x[3])', /position does not exist/], ['x = {}\nprint(x["a"])', /No key/], ['print(1/0)', /Division by zero/], ['int("abc")', /not a number/], ['x = 5\nif x = 5:\n    print(1)', /One = or two/],
     ['"a".push("b")', /It has no push/], ['print(“Hi”)', /Curly/], ['input()', /more input/], ['while True:\n    print("spam spam spam")', /without end/], ['print "Hi"', /needs brackets/], ['print("5" > 3)', /cannot be compared/],
     ['open("no.csv")', /no file called no\.csv/], ['import json\njson.loads("")', /not valid JSON/], ['open("a", "w").read()', /opened for something else/], ['with open("a", "w") as f:\n    pass\nf.write("x")', /already closed/], ['open("a", "w", encoding="cp1252").write("ñ!")\nopen("a", encoding="utf-8").read()', /letters do not fit/],
-    ['assert 1 == 2', /test failed/], ['import nothere', /no module called nothere/], ['from math import nothere', /not in the module/], ['from decimal import Decimal\nDecimal("abc")', /not a number/], ['from decimal import Decimal\nDecimal("1") + 0.5', /Decimal and float/], ['a, b = 1, 2, 3', /number of names/],
+    ['assert 1 == 2', /test failed/], ['import nothere', /no module called nothere/], ['from math import nothere', /nothere is not in math/], ['from decimal import Decimal\nDecimal("abc")', /not a number/], ['from decimal import Decimal\nDecimal("1") + 0.5', /Decimal and float/], ['a, b = 1, 2, 3', /number of names/],
     ['def f(a):\n    pass\nf(b=1)', /does not take b/], ['def f(a):\n    pass\nf()', /value is missing/], ['print({[1]: 2})', /cannot be a key/], ['import json\njson.dumps({1, 2})', /JSON cannot store/], ['"3" * "4"', /cannot be multiplied/], ['from datetime import date\ndate(2026, 3, 5) + 1', /work with dates/], ['sorted([{}, {}])', /in order/], ['next(iter([]))', /nothing left/],
     ['from dataclasses import dataclass\n@dataclass(frozen=True)\nclass A:\n    x: int\nA(1).x = 2', /x cannot be changed/], ['class A:\n    @property\n    def t(self):\n        return 1\nA().t = 2', /t is worked out/], ['def f():\n    pass\nf() + 1', /no value here/],
     ['from abc import ABC, abstractmethod\nclass A(ABC):\n    @abstractmethod\n    def f(self): ...\nclass B(A): pass\nB()', /method is still missing/], ['g = (x for x in [1])\nprint(g[0])', /no length and no positions/], ['len(x for x in [1])', /no length and no positions/], ['def f():\n    nonlocal total\n    total = 1', /no total around/],
@@ -61,7 +61,7 @@ describe('MySQL explanations', () => {
 
 it('the downloaded library script builds the same database from nothing', async () => {
   const lesson = lessonsOf(sql1).find((l) => l.file)!
-  const script = scriptOf(lesson, Object.fromEntries(lesson.steps.flatMap((s, i) => 'solution' in s ? [[`${lesson.id}:${i}`, s.solution]] : [])), 'postgres')
+  const script = scriptOf(lesson, Object.fromEntries(lesson.steps.flatMap((s, i) => 'solution' in s ? [[`${lesson.id}:${i}`, s.solution]] : [])), { lang: 'postgres' })
   for (const t of Object.keys(library.data)) {
     const q = `SELECT * FROM ${t} ORDER BY id`
     expect((await table(`${script}\n${q}`, '')).rows, t).toEqual((await table(q, library.seed)).rows)

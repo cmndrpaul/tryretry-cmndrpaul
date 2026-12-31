@@ -88,7 +88,12 @@
   .slide { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 8px 2px 14px; margin: 6px -2px 0; scroll-padding: 2px; } .slide > * { flex: 0 0 min(362px, 84%); scroll-snap-align: start; }
 
   .printed pre { background: #0b1e3f; color: #edf0f6; border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow: auto; max-height: 260px; }
-  .file { margin-bottom: 14px; } .file pre { background: var(--tray); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.5; overflow: auto; max-height: 220px; }
+  /* Tables of numbers keep their columns in line and scroll sideways. */
+  .printed.wide pre { white-space: pre; font-size: 14px; } @media (max-width: 560px) { .printed.wide pre { font-size: 13px; padding-inline: 10px; } }
+  /* Charts are drawn for a white page, in light and in dark mode. */
+  .chart > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px; max-width: 520px; overflow-x: auto; } .chart img { display: block; width: 100%; height: auto; }
+  .strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; padding: 9px 16px 11px; border-top: 1px solid #2b4470; font-size: 15px; } .editor .strip { flex: none; } .strip small { color: #c6d0e2; } .strip [role=progressbar] { flex: 1 0 100%; height: 6px; margin-top: 4px; border-radius: 9px; background: #2b4470; overflow: hidden; } .strip i { display: block; height: 100%; border-radius: 9px; background: #f6d673; transition: width .3s linear; } .strip .still i { animation: still 1.6s ease-in-out infinite alternate; } @keyframes still { from { opacity: 1; } to { opacity: .35; } }
+  .strip.bad { flex-wrap: nowrap; background: #4a2029; border-color: #8d4a4e; } .strip button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 9px; font: 700 15px var(--head); background: #f6d673; color: #0b1e3f; }
   .typed { font-size: 15px; } .typed code { margin-left: 6px; } .sofar { margin-top: 14px; } .sofar summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; } .sofar summary::before { content: '+'; width: 20px; font: 700 18px var(--mono); color: var(--accent); } .sofar[open] summary::before { content: '-'; } .sofar pre { font-size: 14px; max-height: 260px; margin: 0; }
 
   .proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding-block: 44px 36px; } .proof p { margin: 10px 0 18px; max-width: 44ch; font-size: 17px; } .proof .paper { rotate: 2deg; }
@@ -154,8 +159,9 @@
 
   .rules { font-size: 17px; margin: 8px 0 14px; } .rules p + p { margin-top: 6px; }
   .peek { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } .peek [role=tablist] { display: flex; flex-wrap: wrap; background: var(--tray); } .peek [role=tab] { flex: none; min-height: 40px; padding: 0 14px; font: 700 15px var(--head); color: var(--dim); } .peek [aria-selected=true] { background: var(--card); color: var(--accent); }
+  .files { margin-bottom: 14px; } .prose + .files { margin-top: 14px; } .files pre { padding: 8px 14px; font-size: 14px; white-space: pre; } .files small { display: block; padding: 4px 14px; background: var(--tray); }
   .scroll { overflow: auto; } .peek .scroll { max-height: 150px; } .peek .data, .result .data { width: 100%; } .peek .data, .result .data { font-size: 14px; } .peek :is(td, th), .result :is(td, th) { white-space: nowrap; } .scroll th { position: sticky; top: 0; border-radius: 0 !important; }
-  .compare, .blueprint { scroll-margin-bottom: 190px; }
+  .compare, .blueprint { scroll-margin-bottom: 190px; } .drawn { scroll-margin-bottom: 100px; }
   .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; } .result { margin-top: 14px; } .result figcaption { font: 700 16px var(--head); margin-bottom: 5px; } .result figcaption span { font: 500 14px var(--sans); color: var(--dim); } .result .scroll { max-height: 230px; border-radius: 10px; }
 
   .finish .stage > div { text-align: center; } .finish h1 { font: 700 36px/1.1 var(--head) !important; } .finish .where { justify-content: center; margin: 18px 0; } .seal { display: inline-grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: var(--good); color: var(--card); margin-bottom: 18px; animation: pop .5s cubic-bezier(.2,1.500,.4,1); } @keyframes pop { from { scale: .4; opacity: 0; } }

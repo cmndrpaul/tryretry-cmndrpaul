@@ -2,6 +2,8 @@
 
 One course is one folder, `src/content/<id>/`, whose `index.ts` has a `Course` as its default export. Folders are found by themselves, so nothing needs to be registered. The id, title and the promise of what gets built must match the card in `src/content/catalog.ts`. Read a finished course before you start: `sql-2` for databases, `python-1` for programs. Read `src/content/types.ts`, `make.ts`, `chain.ts`, and the grader for your language.
 
+A Python course that uses NumPy, pandas, matplotlib, SciPy, scikit-learn, sqlite3 or data files also follows `docs/data-courses.md`.
+
 ## What every course must do
 
 - Make a person able to do the thing at work. Teach what professionals use and the mistakes that really happen, above all the silent ones that give a wrong answer without an error. Do not fill lessons with trivia or definitions.

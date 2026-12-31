@@ -1,4 +1,9 @@
+import type { Package } from '../engine/run.ts'
 import type { Db } from './db.ts'
+
+export type { Package }
+/** Text files that a Python program finds in its folder, by name: `{ 'sales.csv': 'day,cups\nMon,12\n' }`. */
+export type Files = Record<string, string>
 
 export type Lang = 'postgres' | 'mysql' | 'python'
 export type Option = { text: string; ok?: boolean; why: string }
@@ -14,7 +19,7 @@ export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: '
 export type Check = { label: string; why: string; probe: string; rejects?: string; example: string }
 
 /** `db` picks one of the course's practice databases. Without it, a step uses `main`. */
-export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]; /** Python only: files that are in the folder before the program runs, by name. The learner sees them. */ files?: Record<string, string> } & (
+export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]; /** Python only: files for this step, next to the ones of the course. */ files?: Files } & (
   | { t: 'read'; title: string; body: string; code?: string; /** The example shows an error on purpose. */ fails?: boolean }
   | { t: 'choice'; q: string; code?: string; options: Option[] }
   /** The tests run `code` and check that the right option is the true output. */
@@ -36,6 +41,6 @@ export type Step = { show?: Show; db?: string; /** What the learner "types" when
 
 export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** File name for the learner's finished script. */ file?: string; /** What the file is, such as "library database". */ built?: string; /** Last lines of the downloaded file. */ ending?: string; /** How the tests try the finished file: answers it gets, and text it must print. */ proof?: { inputs?: string[]; has?: string } }
 export type Unit = { title: string; lessons: Lesson[] }
-export type Course = { id: string; title: string; blurb: string; outcomes: string[]; lang: Lang; dbs: Record<string, Db>; units: Unit[] }
+export type Course = { id: string; title: string; blurb: string; outcomes: string[]; lang: Lang; dbs: Record<string, Db>; units: Unit[]; /** Python only: what the programs import. Downloaded when a lesson opens. */ packages?: Package[]; /** Python only: files that every step can read. */ files?: Files }
 export type CodeStep = Extract<Step, { t: 'write' | 'fix' }>
 export type BuildStep = Extract<Step, { t: 'build' }>

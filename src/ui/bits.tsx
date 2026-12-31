@@ -35,7 +35,7 @@ export function Bar({ done, total }: { done: number; total: number }) {
 }
 
 /** What a Python program printed. */
-export const Printed = ({ text, label }: { text: string; label: string }) => <figure className="result printed"><figcaption>{label}</figcaption><pre tabIndex={0}>{text.replace(/\n$/, '')}</pre></figure>
+export const Printed = ({ text, label, wide }: { text: string; label: string; wide?: boolean }) => <figure className={`result printed${wide ? ' wide' : ''}`}><figcaption>{label}</figcaption><pre tabIndex={0}>{text.replace(/\n$/, '')}</pre></figure>
 
 export function Result({ table, label }: { table: Table; label: string }) {
   const shown = table.rows.slice(0, 50)
