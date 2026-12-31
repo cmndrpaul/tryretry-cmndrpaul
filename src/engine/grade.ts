@@ -117,7 +117,7 @@ export function explainError(e: RunError, sql: string, tables: Record<string, st
     const near = Object.keys(tables).find((c) => close(c, name.toLowerCase()))
     return v(`No table called ${name}`, near ? `Did you mean \`${near}\`? Table names must match exactly.` : `The tables here are ${Object.keys(tables).map((t) => `\`${t}\``).join(', ')}.`)
   }
-  if (e.code === '23503') return v('That id does not exist', /still referenced/.test(e.message) ? 'Other rows still point at this one, so the database will not let it go. Deal with those rows first.' : 'The foreign key did its job: it refused a row that points at something missing. Check the id numbers, and create the row it points at first.')
+  if (e.code === '23503') return v(/still referenced|^update or delete on/.test(e.message) ? 'Other rows still need this one' : 'That id does not exist', /still referenced|^update or delete on/.test(e.message) ? 'Other rows still point at this one, so the database will not let it go. Deal with those rows first.' : 'The foreign key did its job: it refused a row that points at something missing. Check the id numbers, and create the row it points at first.')
   if (e.code === '23505') return v('That value is already taken', 'This column must be different in every row, and the value is used already. Check your ids for a repeat.' + rule)
   if (e.code === '23502' && /contains null values/.test(e.message)) return v('Some rows have no value yet', `The table already has rows where \`${name}\` would be empty, so it cannot become NOT NULL. Fill those rows first, or give the column a DEFAULT.`)
   if (e.code === '23502') return v(`${name} cannot be empty`, `The \`${name}\` column is NOT NULL, so every row needs a value there.`)

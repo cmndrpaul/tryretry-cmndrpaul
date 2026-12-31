@@ -1,5 +1,187 @@
 [
  {
+  "id": "data-modeling",
+  "title": "Data modeling",
+  "blurb": "Design tables that stay correct and quick as a company grows. You work for a delivery company, turn sentences into tables, repair a broken spreadsheet, and build a database that refuses mistakes. Know joins, GROUP BY, WITH and CREATE TABLE before you start.",
+  "outcomes": [
+   "Turn the sentences of a business into tables and links",
+   "Write rules that make wrong data impossible",
+   "Take a messy spreadsheet apart without losing a fact",
+   "Keep the history of statuses, addresses and prices",
+   "Change a model while people are using it",
+   "Build the complete database of a delivery company"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "From words to tables",
+    "lessons": [
+     {
+      "id": "data-modeling-1",
+      "title": "Things, facts and links",
+      "summary": "Turn sentences into tables",
+      "steps": "read match read match build read choice build"
+     },
+     {
+      "id": "data-modeling-2",
+      "title": "One to many",
+      "summary": "Two questions that decide a link",
+      "steps": "read choice read build read blank write build"
+     },
+     {
+      "id": "data-modeling-3",
+      "title": "Many to many",
+      "summary": "Keys made of two columns",
+      "steps": "read choice build read choice build write"
+     },
+     {
+      "id": "data-modeling-4",
+      "title": "One to one, and ER pictures",
+      "summary": "Read and draw a whole model",
+      "steps": "read choice build read match choice build"
+     }
+    ]
+   },
+   {
+    "title": "Keys, types and rules",
+    "lessons": [
+     {
+      "id": "data-modeling-5",
+      "title": "Choosing a key",
+      "summary": "Real values, invented numbers, or both",
+      "steps": "read choice read build write read build choice"
+     },
+     {
+      "id": "data-modeling-6",
+      "title": "Types that prevent mistakes",
+      "summary": "Money, moments and units",
+      "steps": "read output read choice match build fix"
+     },
+     {
+      "id": "data-modeling-7",
+      "title": "Rules of the business",
+      "summary": "CHECK, DEFAULT and rules with names",
+      "steps": "read output read blank read build choice build"
+     },
+     {
+      "id": "data-modeling-8",
+      "title": "When a row goes away",
+      "summary": "Refuse, take along, or let go",
+      "steps": "read read match output build choice build"
+     }
+    ]
+   },
+   {
+    "title": "Repairing a spreadsheet",
+    "lessons": [
+     {
+      "id": "data-modeling-9",
+      "title": "What goes wrong in one sheet",
+      "summary": "Copies that start to disagree",
+      "steps": "read match read write write choice"
+     },
+     {
+      "id": "data-modeling-10",
+      "title": "One value, whole key",
+      "summary": "The first and second normal form",
+      "steps": "read output read build read choice build"
+     },
+     {
+      "id": "data-modeling-11",
+      "title": "No facts about other facts",
+      "summary": "The third normal form",
+      "steps": "read match read build build build write write"
+     },
+     {
+      "id": "data-modeling-12",
+      "title": "Copies on purpose",
+      "summary": "The price on the day, and stored totals",
+      "steps": "read choice build read build write choice"
+     }
+    ]
+   },
+   {
+    "title": "Shapes every company needs",
+    "lessons": [
+     {
+      "id": "data-modeling-13",
+      "title": "Lists of allowed values",
+      "summary": "A CHECK list, or a table of its own",
+      "steps": "read read match build build write choice"
+     },
+     {
+      "id": "data-modeling-14",
+      "title": "Status and its history",
+      "summary": "Do not overwrite what happened",
+      "steps": "read choice build read fix write choice"
+     },
+     {
+      "id": "data-modeling-15",
+      "title": "Facts with a period",
+      "summary": "Addresses that change",
+      "steps": "read choice build read build build write"
+     },
+     {
+      "id": "data-modeling-16",
+      "title": "Trees",
+      "summary": "Areas inside areas",
+      "steps": "read choice build build output write read choice"
+     },
+     {
+      "id": "data-modeling-17",
+      "title": "Either one or the other",
+      "summary": "Two possible links, one rule",
+      "steps": "read choice build fix read build write"
+     },
+     {
+      "id": "data-modeling-18",
+      "title": "Archive, do not delete",
+      "summary": "Rows that are gone, but still there",
+      "steps": "read blank read build build fix choice"
+     }
+    ]
+   },
+   {
+    "title": "A model that grows",
+    "lessons": [
+     {
+      "id": "data-modeling-19",
+      "title": "Indexes follow questions",
+      "summary": "Quick answers in big tables",
+      "steps": "read read choice read build build fix choice"
+     },
+     {
+      "id": "data-modeling-20",
+      "title": "Changing a model safely",
+      "summary": "ALTER TABLE with data inside",
+      "steps": "read read order build choice build write build"
+     },
+     {
+      "id": "data-modeling-project",
+      "title": "A week of requests",
+      "summary": "Seven jobs, with little help",
+      "project": true,
+      "steps": "read build write build build build build choice"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "data-modeling-build",
+      "title": "Build the delivery database",
+      "summary": "From an empty page to a running model",
+      "project": true,
+      "file": "my-delivery-model.sql",
+      "built": "delivery database",
+      "steps": "read match build build build build build build build build build build build write write write choice choice read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "mysql-1",
   "title": "Introduction to MySQL",
   "blurb": "Learn the database behind many websites. You question the data of a small cinema, then build the complete database of an online shop.",
