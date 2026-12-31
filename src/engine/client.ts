@@ -18,8 +18,17 @@ const make: Record<Heavy, () => Worker> = {
   python: () => new Worker(new URL('./pyworker.ts', import.meta.url), { type: 'module' }),
 }
 
+/** Extra parts of PostgreSQL. Each is small, and only fetched when some SQL names it. */
+export const extras = ['pg_trgm', 'unaccent'] as const
+const extrasIn = (lang: Lang, sql: string) => (lang === 'postgres' ? extras.filter((x) => new RegExp(`create\\s+extension[^;]*\\b${x}\\b`, 'i').test(sql)) : [])
+async function getExtra(name: string) {
+  const r = await fetch(`./${name}.txt`)
+  if (!r.ok) throw new Error(`The extension ${name} did not load (${r.status}).`)
+  return new Blob([Uint8Array.from(atob(await r.text()), (c) => c.charCodeAt(0))])
+}
+
 const LIMIT = 8000
-type Engine = { lang: Heavy; worker: Worker; booted: Promise<string | undefined>; waiting: Map<number, (r: RunResult) => void>; started: Map<number, () => void>
+type Engine = { lang: Heavy; extra: readonly string[]; worker: Worker; booted: Promise<string | undefined>; waiting: Map<number, (r: RunResult) => void>; started: Map<number, () => void>
   /** Python packages: what is in place, and how to add more. */ has: Set<string>; adding: Map<number, (failed?: string) => void> }
 /** One engine at a time, to keep memory low on phones. */
 let now: Engine | undefined
@@ -41,13 +50,16 @@ export function boot(lang: Lang) {
   if (lang === 'api') start('postgres'); else if (now) stop(now, { code: 'ENGINE', message: 'Another course was opened.' })
   import('./lab.ts').then((m) => m.warm(lang)).catch(() => {})
 }
-function start(lang: Heavy) {
-  if (now?.lang === lang) return now
+/** An engine cannot take an extension of PostgreSQL later, so it starts again when one is missing. */
+function start(lang: Heavy, extra: readonly string[] = []) {
+  if (now?.lang === lang && extra.every((x) => now!.extra.includes(x))) return now
+  if (now?.lang === lang) extra = [...new Set([...now.extra, ...extra])]
   if (now) stop(now, { code: 'ENGINE', message: 'Another course was opened.' })
-  const e: Engine = now = { lang, worker: make[lang](), waiting: new Map(), started: new Map(), has: new Set(), adding: new Map(), booted: Promise.resolve(undefined) }
+  const e: Engine = now = { lang, extra, worker: make[lang](), waiting: new Map(), started: new Map(), has: new Set(), adding: new Map(), booted: Promise.resolve(undefined) }
   e.booted = new Promise((resolve) => {
     const fail = (m: string) => { stop(e, { code: 'ENGINE', message: m }); resolve(m) }
-    getFiles(lang === 'python' ? 'python.txt' : 'database.txt').then((f) => e.worker.postMessage({ files: f }), (x) => fail(x.message))
+    Promise.all([getFiles(lang === 'python' ? 'python.txt' : 'database.txt'), ...extra.map(async (x) => [x, await getExtra(x)] as const)])
+      .then(([files, ...more]) => e.worker.postMessage({ files, extra: Object.fromEntries(more) }), (x) => fail(x.message))
     e.worker.onerror = (x) => fail(x.message || 'It could not start.')
     e.worker.onmessage = ({ data }) => {
       if (data.ready) resolve(undefined)
@@ -74,15 +86,15 @@ export async function ready(lang: Lang, names: readonly Package[] = []): Promise
 
 export type Run = (seed: string, code: string, inputs?: string[]) => Promise<RunResult>
 /** `files` are written into the program's folder before it starts. */
-export const runner = (lang: Lang, names: readonly Package[] = [], files?: Record<string, string>): Run => (seed, sql, inputs) => send(lang as Heavy, { seed, sql, inputs, own: files }, names)
+export const runner = (lang: Lang, names: readonly Package[] = [], files?: Record<string, string>): Run => (seed, sql, inputs) => send(lang as Heavy, { seed, sql, inputs, own: files }, names, extrasIn(lang, seed + sql))
 /** Sends one job to an engine. After 8 seconds the engine is stopped and started again. */
-async function send(lang: Heavy, job: object, names: readonly Package[] = []): Promise<RunResult> {
-  const e = start(lang), failed = await ready(lang, names)
+async function send(lang: Heavy, job: object, names: readonly Package[] = [], extra: readonly string[] = []): Promise<RunResult> {
+  const e = start(lang, extra), failed = await ready(lang, names)
   if (failed || now !== e) return { ok: false, error: { code: 'ENGINE', message: failed ?? 'It was closed.' } }
   const id = ++n
   return new Promise((resolve) => {
     let timer = 0
-    const over = () => { stop(e, { code: 'TIMEOUT', message: 'Stopped after 8 seconds.' }); void ready(lang, names) }
+    const over = () => { stop(e, { code: 'TIMEOUT', message: 'Stopped after 8 seconds.' }); start(lang, e.extra); void ready(lang, names) }
     // The clock starts when the program does. Python imports large packages before that.
     const begin = () => { clearTimeout(timer); e.started.delete(id); timer = window.setTimeout(over, LIMIT) }
     if (lang === 'python') { timer = window.setTimeout(over, 60000); e.started.set(id, begin) } else begin()

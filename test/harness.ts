@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PGlite } from '@electric-sql/pglite'
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm'
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent'
 import { loadPyodide } from 'pyodide'
 import { Lite4MariaDB } from 'lite4mariadb'
 import { readCourse } from '../src/content/all.ts'
@@ -25,7 +27,7 @@ import { parsers, resetSql, runSql, type RunResult } from '../src/engine/run.ts'
 
 /** Each engine starts when a test first needs it. */
 const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | undefined; return () => p ??= f() }
-export const pg = once(() => PGlite.create({ parsers })), my = once(() => PGlite.create({ parsers })), python = once(() => loadPyodide()), maria = once(() => Lite4MariaDB.create())
+export const pg = once(() => PGlite.create({ parsers, extensions: { pg_trgm, unaccent } })), my = once(() => PGlite.create({ parsers })), python = once(() => loadPyodide()), maria = once(() => Lite4MariaDB.create())
 export const runIn = async (lang: Lang, from: string, code: string, inputs?: string[], files?: Files): Promise<RunResult> => lang === 'python' ? python().then((py) => { prepare(py, `${from}\n${code}`); return runPython(py, from, code, inputs, files) }) : lang === 'mysql' ? runMysql(await my(), from, code) : runSql(await pg(), from, code)
 /** JavaScript runs in the very file the browser uses, and server programs get a fresh PostgreSQL. */
 export const jsTools: Tools = { js: async (kind, job, seed) => { const db = kind === 'api' ? await pg() : undefined; if (db) await resetSql(db, seed); return runJs(kind, job, db) }, page: async () => { throw new Error('Pages run in the browser') } }

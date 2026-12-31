@@ -9,3 +9,5 @@ for (const [from, to] of [['@electric-sql/pglite/dist/pglite.data', 'database.tx
 const lock = JSON.parse(readFileSync('node_modules/pyodide/pyodide-lock.json', 'utf8')).packages
 for (const [n, p] of Object.entries(JSON.parse(readFileSync('src/engine/packages.gen.json', 'utf8'))))
   if (lock[n].file_name !== p.file || createHash('sha256').update(readFileSync(`public/py/${p.file}`)).digest('hex') !== lock[n].sha256) throw new Error(`public/py/${p.file} does not match this version of Pyodide. Run scripts/packages.mjs.`)
+// Extensions are packed already. They load only for lessons that use them.
+for (const x of ['pg_trgm', 'unaccent']) writeFileSync(`public/${x}.txt`, readFileSync(`node_modules/@electric-sql/pglite/dist/${x}.tar.gz`).toString('base64'))

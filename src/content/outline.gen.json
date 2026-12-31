@@ -422,6 +422,200 @@
   ]
  },
  {
+  "id": "postgresql-3",
+  "title": "Advanced PostgreSQL",
+  "blurb": "Free product attributes, indexes that really get used, and a search that forgives typing mistakes. Take this after Intermediate PostgreSQL: you should know joins, views, transactions and simple functions.",
+  "outcomes": [
+   "Store and search flexible data with jsonb, without losing order",
+   "Turn JSON into rows, and rows into the document an app needs",
+   "Choose the right index, and read in the plan whether it is used",
+   "Page through large tables without slow or repeated pages",
+   "Build a ranked search with accents, synonyms and typing mistakes",
+   "Finish a product search engine with filters and suggestions"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Products that all differ",
+    "lessons": [
+     {
+      "id": "postgresql-3-1",
+      "title": "A document in a column",
+      "summary": "jsonb, and how to read from it",
+      "steps": "read match read output write read fix write"
+     },
+     {
+      "id": "postgresql-3-2",
+      "title": "Numbers and nothing",
+      "summary": "Text that looks like a number, and three kinds of empty",
+      "steps": "read output read write read write read output write"
+     },
+     {
+      "id": "postgresql-3-3",
+      "title": "Does it contain this?",
+      "summary": "The operator @>, and searching keys",
+      "steps": "read blank write output read write read choice fix"
+     },
+     {
+      "id": "postgresql-3-4",
+      "title": "Changing a document",
+      "summary": "Add, replace and remove, without losing the rest",
+      "steps": "read fix output read write read write read write choice"
+     }
+    ]
+   },
+   {
+    "title": "JSON, lists and rows",
+    "lessons": [
+     {
+      "id": "postgresql-3-5",
+      "title": "From a list to rows",
+      "summary": "Open the orders that the website sends",
+      "steps": "read read write output read write read write write"
+     },
+     {
+      "id": "postgresql-3-6",
+      "title": "From rows to a document",
+      "summary": "Build the JSON that an app needs",
+      "steps": "read write fix read write output read write"
+     },
+     {
+      "id": "postgresql-3-7",
+      "title": "Rules for a free form",
+      "summary": "JSON paths, CHECK and generated columns",
+      "steps": "read write output read build build read build"
+     },
+     {
+      "id": "postgresql-3-8",
+      "title": "Lists in a column",
+      "summary": "Arrays: tags, ANY and unnest",
+      "steps": "read write fix read write read write read write"
+     }
+    ]
+   },
+   {
+    "title": "Fast on large tables",
+    "lessons": [
+     {
+      "id": "postgresql-3-9",
+      "title": "How the database finds a row",
+      "summary": "EXPLAIN, and your first index",
+      "steps": "read read write match choice read write read write"
+     },
+     {
+      "id": "postgresql-3-10",
+      "title": "Two columns, one index",
+      "summary": "Why the order of the columns matters",
+      "steps": "read choice read blank write choice fix"
+     },
+     {
+      "id": "postgresql-3-11",
+      "title": "When the index is ignored",
+      "summary": "Four reasons, and what to do",
+      "steps": "read write fix read match read write choice"
+     },
+     {
+      "id": "postgresql-3-12",
+      "title": "Small, exact indexes",
+      "summary": "Partial, covering, and what an index costs",
+      "steps": "read read write choice read write read match choice"
+     },
+     {
+      "id": "postgresql-3-13",
+      "title": "Indexes for JSON and lists",
+      "summary": "GIN, and when you do not need it",
+      "steps": "read write fix choice read write read write"
+     },
+     {
+      "id": "postgresql-3-14",
+      "title": "The next page",
+      "summary": "Why OFFSET gets slow, and what replaces it",
+      "steps": "read choice read write write fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Full text search",
+    "lessons": [
+     {
+      "id": "postgresql-3-15",
+      "title": "Words, not letters",
+      "summary": "tsvector, tsquery and the operator @@",
+      "steps": "read read output read write fix read write"
+     },
+     {
+      "id": "postgresql-3-16",
+      "title": "What people type",
+      "summary": "Search boxes, phrases and empty searches",
+      "steps": "read read match write fix output read write"
+     },
+     {
+      "id": "postgresql-3-17",
+      "title": "Best results first",
+      "summary": "Weights, ranking and an index",
+      "steps": "read read build build write choice fix"
+     },
+     {
+      "id": "postgresql-3-18",
+      "title": "Show why it matched",
+      "summary": "Snippets with marked words",
+      "steps": "read write read blank read choice write"
+     }
+    ]
+   },
+   {
+    "title": "Search for real people",
+    "lessons": [
+     {
+      "id": "postgresql-3-19",
+      "title": "Accents, languages, synonyms",
+      "summary": "Different letters, same meaning",
+      "steps": "read read build build read choice read write"
+     },
+     {
+      "id": "postgresql-3-20",
+      "title": "Typing mistakes",
+      "summary": "pg_trgm finds what looks similar",
+      "steps": "read output read write read read write read fix choice"
+     },
+     {
+      "id": "postgresql-3-21",
+      "title": "Suggestions while typing",
+      "summary": "Prefix search, and dangerous letters",
+      "steps": "read write output read fix read build choice"
+     },
+     {
+      "id": "postgresql-3-22",
+      "title": "Filters with numbers",
+      "summary": "Counts next to each filter",
+      "steps": "read write read write read fix read blank"
+     },
+     {
+      "id": "postgresql-3-project",
+      "title": "A week at the marketplace",
+      "summary": "Seven real jobs, with little help",
+      "project": true,
+      "steps": "read write write write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "postgresql-3-build",
+      "title": "Build a product search engine",
+      "summary": "Find, rank, filter and forgive mistakes",
+      "project": true,
+      "file": "my-product-search.sql",
+      "built": "product search",
+      "steps": "read build build build build build build build choice build build build build build write write read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "python-1",
   "title": "Introduction to Python",
   "blurb": "Write real programs from the first lesson. You make decisions, repeat work and organize code, then build a cashier that applies discount rules.",
