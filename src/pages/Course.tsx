@@ -1,20 +1,21 @@
 import { courses } from '../content/catalog.ts'
 import { courseProgress, useProgress } from '../lib/progress.ts'
-import { Bar } from '../ui/bits.tsx'
+import { Bar, Icon } from '../ui/bits.tsx'
 
 export function CoursePage({ id }: { id: string }) {
   const p = useProgress(), course = courses[id], c = courseProgress(p, id)
-  return <div className="wrap course">
-    <header>
-      <div><h1>{course.title}</h1><p>{course.blurb}</p></div>
-      <aside><p><Bar done={c.done} total={c.total} /> {c.done} of {c.total}</p>
-        <a className="btn" href={c.next ? `#${c.next.id}` : '#certificates'}>{!c.next ? 'See your certificate' : c.done ? 'Continue' : 'Start lesson 1'}</a></aside>
-    </header>
-    <div className="units">{course.units.map((u) => <section key={u.title}>
-      <h2>{u.title}</h2>
-      <ol className="lessons">{u.lessons.map((l) => <li key={l.id}><a href={`#${l.id}`} className={p.lessons[l.id] ? 'done' : l === c.next ? 'next' : ''}>
-        <span aria-label={p.lessons[l.id] ? 'Done' : 'Not done'}>{p.lessons[l.id] ? '[x]' : l === c.next ? '[>]' : '[ ]'}</span>
-        <span><b>{l.title}</b><small>{l.summary}</small></span><i>{l.steps.length} steps</i></a></li>)}</ol>
-    </section>)}</div>
-  </div>
+  const steps = course.units.flatMap((u) => u.lessons).flatMap((l) => l.steps)
+  let n = 0
+  return <main className="wrap course">
+    <aside><div>
+      <h1>{course.title}</h1><p>{course.blurb}</p>
+      <ul>{course.outcomes.map((o) => <li key={o}><Icon name="check" size={18} />{o}</li>)}</ul>
+      <p className="where"><Bar done={c.done} total={c.total} /><span>{c.done} of {c.total} lessons</span></p>
+      <a className="btn" href={c.next ? `#${c.next.id}` : '#certificates'}>{!c.next ? 'See your certificate' : c.done ? 'Continue' : 'Start lesson 1'}</a>
+      <small>{steps.filter((s) => s.t !== 'read').length} exercises, {steps.filter((s) => s.t === 'write' || s.t === 'fix' || s.t === 'build').length} of them written by you and run on a real database</small></div></aside>
+    <div>{course.units.map((u) => <section key={u.title}><h2>{u.title}</h2>
+      <ol className="path">{u.lessons.map((l) => { if (!l.project) n++; const done = !!p.lessons[l.id]
+        return <li key={l.id} className={done ? 'done' : l === c.next ? 'next' : ''}><a href={`#${l.id}`}><span className="node">{done ? <Icon name="check" size={18} /> : l.project ? <Icon name="up" size={18} /> : n}</span>
+          <span><b>{l.title}</b><small>{l.summary}</small></span><i>{done ? 'Done' : `${l.steps.length} steps`}</i></a></li> })}</ol></section>)}</div>
+  </main>
 }

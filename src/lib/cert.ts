@@ -5,49 +5,47 @@ import type { Cert } from './progress.ts'
 const W = 1600, H = 1131 // A4, landscape
 
 /** Always the light colors, so it prints well. */
-const paper: Record<string, string> = { '--bg': '#fbfbf7', '--ink': '#0b1e3f', '--dim': '#58627a', '--accent': '#805a14' }
-const col = (n: string) => paper[n]
-
 export async function drawCert(c: Cert): Promise<HTMLCanvasElement> {
-  const mono = '"JetBrains Mono Variable", monospace', sans = '"IBM Plex Sans Variable", sans-serif'
-  await Promise.all([document.fonts.load(`700 40px ${mono}`, 'A'), document.fonts.load(`400 24px ${mono}`, 'A+|'), document.fonts.load(`400 26px ${sans}`, 'A')]).catch(() => {})
+  const head = '"Gabarito Variable", sans-serif', body = '"Figtree Variable", sans-serif', mono = '"JetBrains Mono Variable", monospace'
+  await Promise.all([[`700 60px ${head}`], [`500 28px ${body}`], [`500 24px ${mono}`]].map(([f]) => document.fonts.load(f, 'Aa+·'))).catch(() => {})
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
-  const g = cv.getContext('2d')!
-  g.fillStyle = col('--bg'); g.fillRect(0, 0, W, H)
-
-  // Character frame
-  g.font = `400 24px ${mono}`; g.textBaseline = 'middle'; g.fillStyle = col('--accent')
-  const cw = g.measureText('-').width, n = Math.floor((W - 110) / cw), left = (W - n * cw) / 2
-  const bar = '+' + '-'.repeat(n - 2) + '+'
-  g.fillText(bar, left, 62); g.fillText(bar, left, H - 62)
-  for (let y = 92; y < H - 74; y += 30) { g.fillText('|', left, y); g.fillText('|', left + (n - 1) * cw, y) }
-
-  const x = 150
-  const text = (s: string, y: number, font: string, color: string, max = W - 2 * x) => {
-    let size = +font.match(/(\d+)px/)![1]
-    do { g.font = font.replace(/\d+px/, `${size}px`); size -= 2 } while (g.measureText(s).width > max && size > 18)
-    g.fillStyle = col(color); g.fillText(s, x, y)
+  const g = cv.getContext('2d')!, side = 430, x = side + 90
+  g.fillStyle = '#fffffb'; g.fillRect(0, 0, W, H)
+  g.fillStyle = '#0b1e3f'; g.fillRect(0, 0, side, H)
+  g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = `500 22px ${mono}`; g.fillStyle = '#f6d673'
+  // The same dot field as the site, thinning toward the middle
+  for (let py = 20; py < H; py += 34) for (let px = 22; px < side; px += 34) {
+    const v = (Math.sin(px * 0.011 + 1) + Math.sin(py * 0.008) + Math.sin((px + py) * 0.007 + 2) + 3) / 6
+    g.globalAlpha = Math.min(0.75, Math.hypot(px - side / 2, py - H / 2) / 620) * (0.35 + v * 0.65)
+    g.fillText('··:+=*#'[Math.floor(v * 6.99)], px, py)
   }
-  const course = courses[c.course]
-  text(`${brand.mark} ${brand.name}`, 165, `700 34px ${mono}`, '--accent')
-  text('This certifies that', 315, `400 28px ${sans}`, '--dim')
-  text(c.name, 390, `700 72px ${mono}`, '--ink')
-  text('completed every lesson and the final project of', 480, `400 28px ${sans}`, '--dim')
-  text(course.title, 560, `700 60px ${mono}`, '--accent')
-  const steps = lessonsOf(course).flatMap((l) => l.steps).filter((s) => s.t !== 'read').length
-  text(`${lessonsOf(course).length - 1} lessons, ${steps} exercises, 1 final project`, 640, `400 28px ${sans}`, '--ink')
+  g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round'
+  g.beginPath(); g.arc(side / 2, H / 2, 112, 0, 7); g.fill()
+  g.strokeStyle = '#0b1e3f'; g.lineWidth = 24; g.beginPath(); g.moveTo(side / 2 - 52, H / 2 + 26); g.lineTo(side / 2, H / 2 - 28); g.lineTo(side / 2 + 52, H / 2 + 26); g.stroke()
 
-  const art = ['   .-----------.   ', '  (             )  ', '  |`-----------\'|  ', '  |   SELECT    |  ', '  |`-----------\'|  ', '  |    done;    |  ', '   `-----------\'   ']
-  g.font = `400 26px ${mono}`; g.fillStyle = col('--dim')
-  art.forEach((l, i) => g.fillText(l, W - x - g.measureText(l).width + 20, 770 + i * 32))
-  const [yy, mm, dd] = c.date.split('-').map(Number)
-  text(new Date(yy, mm - 1, dd).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }), 880, `600 30px ${mono}`, '--ink', 800)
-  text(`No. ${c.id}`, 930, `400 26px ${mono}`, '--dim', 800)
+  g.textAlign = 'left'
+  const text = (s: string, y: number, weight: number, size: number, font: string, color: string, max = W - x - 80) => {
+    do { g.font = `${weight} ${size}px ${font}`; size -= 2 } while (g.measureText(s).width > max && size > 18)
+    g.fillStyle = color; g.fillText(s, x, y)
+  }
+  const ink = '#0b1e3f', dim = '#525d75', ochre = '#805a14', course = courses[c.course]
+  text(brand.name, 130, 700, 46, head, ink)
+  text('This certifies that', 330, 500, 32, body, dim)
+  text(c.name, 410, 700, 92, head, ink)
+  text('completed every lesson and project of', 505, 500, 32, body, dim)
+  text(course.title, 590, 700, 72, head, ochre)
+  const steps = lessonsOf(course).flatMap((l) => l.steps).filter((s) => s.t !== 'read').length
+  text(`${lessonsOf(course).filter((l) => !l.project).length} lessons, ${steps} exercises and ${lessonsOf(course).filter((l) => l.project).length} projects`, 680, 500, 30, body, ink)
+  if (c.date) {
+    const [yy, mm, dd] = c.date.split('-').map(Number)
+    text(new Date(yy, mm - 1, dd).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }), 950, 600, 32, body, ink)
+    text(`Certificate ${c.id}`, 1000, 500, 26, body, dim)
+  } else text('Sample', 975, 600, 32, body, dim)
   return cv
 }
 
 type Downloads = { save?: (f: { filename: string; data: Blob }) => Promise<unknown> }
-async function save(blob: Blob, name: string) {
+export async function save(blob: Blob, name: string) {
   const host = (window as unknown as { claude?: { use?: (n: string) => Promise<Downloads | null> } }).claude
   if (host?.use) {
     const d = await host.use('downloads').catch(() => null)

@@ -1,4 +1,4 @@
-import type { CodeStep } from '../content/types.ts'
+import type { BuildStep, CodeStep } from '../content/types.ts'
 import type { RunError, RunResult, Table } from './run.ts'
 
 export type Verdict = { ok: boolean; title: string; why: string }
@@ -25,7 +25,7 @@ function sameSet(a: Table['rows'], b: Table['rows']) {
 
 export function explainError(e: RunError, sql: string, tables: Record<string, string[]>): Verdict {
   const v = (title: string, why: string): Verdict => ({ ok: false, title, why })
-  const name = e.message.match(/"([^"]+)"/)?.[1] ?? ''
+  const name = e.message.match(/"([^"]+)"/)?.[1] ?? e.message.match(/column (?:\w+\.)?(\w+) does not exist/)?.[1] ?? ''
   if (e.code === 'TIMEOUT') return v('That query ran too long', 'It was stopped after 8 seconds and the database was restarted. Check for something that repeats without an end, then try again.')
   if (e.code === 'ENGINE') return v('The database did not start', `${e.message} Reload the page to try again. Your progress is saved.`)
   if (/[\u2018\u2019\u201C\u201D]/.test(sql)) return v('Curly quotes in your query', "SQL only understands straight quotes: `'`. Curly ones usually come from pasting out of a document or a phone keyboard.")
@@ -38,17 +38,27 @@ export function explainError(e: RunError, sql: string, tables: Record<string, st
     const near = all.find((c) => close(c, name.toLowerCase()))
     return v(`No column called ${name}`, near ? `Did you mean \`${near}\`? Column names must match exactly.` : 'If it is meant to be text, put it in single quotes. Otherwise check the spelling against the table list.')
   }
+  if (e.code === '42702') return v(`Which ${name} do you mean?`, `More than one of the joined tables has a column called \`${name}\`. Put the table name and a dot in front of it, such as \`orders.${name}\`.`)
+  if (e.code === '42P01' && /FROM-clause/.test(e.message)) return v(`${name} is not part of this query`, /invalid reference/.test(e.message) ? `You gave the \`${name}\` table a short name, so use the short name everywhere in the query.` : `You use \`${name}.\` in front of a column, but no table in FROM or JOIN has that name. Add the table, or check the short name.`)
   if (e.code === '42P01') {
     const near = Object.keys(tables).find((c) => close(c, name.toLowerCase()))
     return v(`No table called ${name}`, near ? `Did you mean \`${near}\`? Table names must match exactly.` : `The tables here are ${Object.keys(tables).map((t) => `\`${t}\``).join(', ')}.`)
   }
+  if (e.code === '23503') return v('That id does not exist', /still referenced/.test(e.message) ? 'Other rows still point at this one, so the database will not let it go. Deal with those rows first.' : 'The foreign key did its job: it refused a row that points at something missing. Check the id numbers, and create the row it points at first.')
+  if (e.code === '23505') return v('That value is already taken', 'This column must be different in every row, and the value is used already. Check your ids for a repeat.')
+  if (e.code === '23502') return v(`${name} cannot be empty`, `The \`${name}\` column is NOT NULL, so every row needs a value there.`)
+  if (e.code === '23514') return v('A CHECK rule refused that row', 'A value breaks a rule set on the table, such as "more than 0". Look at the CHECK rules and at the values.')
+  if (e.code === '42P07') return v(`${name} already exists`, 'Each table or view name can be used once. Your code starts from a fresh database on every run, so you only need to create it one time.')
+  if (e.code === '42704') return v(`Unknown type ${name}`, `The database has no type called \`${name}\`. The common ones are \`int\`, \`numeric\`, \`text\`, \`date\` and \`boolean\`.`)
+  if (e.code === '42601' && /^\s*create/i.test(tidy(sql)) && !/end of input|unterminated/.test(e.message)) return v(`Syntax error near ${name}`, `The database stopped reading at \`${name}\`. In CREATE TABLE, look for a missing comma between columns, an extra one after the last column, or a missing bracket.`)
   if (e.code === '42601') {
     if (/end of input/.test(e.message)) return v('The query stops too early', 'Something is missing at the end. Look for a clause with nothing after it, an unclosed bracket, or a comma with no column following it.')
     if (/unterminated quoted/.test(e.message)) return v('A quote is not closed', 'Every text value needs a single quote at both ends.')
     if (/,\s*from\b/i.test(sql)) return v('Extra comma before FROM', 'Commas go between columns, not after the last one. Remove the comma right before FROM.')
-    return v(`Syntax error near ${name || 'your query'}`, `The database stopped reading at \`${name}\`. The mistake is usually there or just before it: a missing comma, a misspelled keyword, or clauses in the wrong order. The order is SELECT, FROM, WHERE, ORDER BY, LIMIT.`)
+    return v(`Syntax error near ${name || 'your query'}`, `The database stopped reading at \`${name}\`. The mistake is usually there or just before it: a missing comma, a misspelled keyword, or clauses in the wrong order. The order is SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.`)
   }
-  if (e.code === '42803') return v('Mixing single rows with a total', `A total such as COUNT or SUM squeezes many rows into one, but \`${name || 'a plain column'}\` still has one value per row. Select only totals here. ${/where/i.test(e.message) ? 'Totals also cannot go inside WHERE, because WHERE runs before they are worked out.' : ''}`.trim())
+  if (e.code === '42803' && /not allowed in/.test(e.message)) return v('Totals cannot go there', 'WHERE runs before any total is worked out. To filter on a total such as COUNT or SUM, use HAVING after GROUP BY.')
+  if (e.code === '42803') return v('Mixing single rows with a total', `A total such as COUNT or SUM squeezes many rows into one, but \`${name || 'a plain column'}\` still has one value per row. For one total overall, remove it. For one total per value, add it to GROUP BY.`)
   if (e.code === '42883') return v('Types do not match', `The database cannot use that function or comparison on those values: ${e.message}. Check the function name, and that numbers are compared with numbers and text with text.`)
   if (e.code === '22P02') return v('Text where a number belongs', `\`${name}\` is not a number, but it is being compared with a number column.`)
   return v('The database reported an error', e.message)
@@ -61,6 +71,25 @@ function close(a: string, b: string) {
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
   return d[a.length][b.length] <= 2
+}
+
+export type Marked = { passed: boolean[]; verdict: Verdict }
+type Runner = (seed: string, sql: string) => Promise<RunResult>
+/** Runs the learner's SQL, then tests each requirement on the database it made. */
+export async function gradeBuild(step: BuildStep, sql: string, run: Runner, tables: Record<string, string[]>): Promise<Marked> {
+  const none = step.checks.map(() => false), no = (title: string, why: string) => ({ passed: none, verdict: { ok: false, title, why } })
+  if (!tidy(sql).replace(/;/g, '').trim()) return no('Nothing to run yet', 'Write your statement first. The checklist shows what it needs.')
+  const first = await run(step.setup, sql)
+  if (!first.ok) return { passed: none, verdict: explainError(first.error, sql, tables) }
+  const passed: boolean[] = []
+  for (const c of step.checks) {
+    const mine = await run(step.setup, `${sql}\n;${c.probe}`)
+    if (c.rejects) { passed.push(!mine.ok && mine.error.code === c.rejects); continue }
+    const want = await run(step.setup, `${step.solution}\n;${c.probe}`)
+    passed.push(mine.ok && want.ok && JSON.stringify(mine.table?.rows) === JSON.stringify(want.table?.rows))
+  }
+  const miss = step.checks[passed.indexOf(false)]
+  return { passed, verdict: miss ? { ok: false, title: `Not yet: ${miss.label[0].toLowerCase()}${miss.label.slice(1)}`, why: miss.why } : { ok: true, title: 'It works', why: step.done } }
 }
 
 export function grade(step: CodeStep, sql: string, got: RunResult, want: Table, tables: Record<string, string[]>): Verdict {

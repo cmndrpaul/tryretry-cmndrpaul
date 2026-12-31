@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "predev": "node scripts/pack-db.mjs",
+    "prebuild": "node scripts/pack-db.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -16,7 +18,8 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
     "@electric-sql/pglite": "^0.6.4",
-    "@fontsource-variable/ibm-plex-sans": "^6.0.2",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource-variable/gabarito": "^6.0.1",
     "@fontsource-variable/jetbrains-mono": "^6.0.2",
     "@lezer/highlight": "^1.2.5",
     "codemirror": "^6.0.2",

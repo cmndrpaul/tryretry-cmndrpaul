@@ -1,15 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CodeStep, Option, Step } from '../content/types.ts'
-import { seed, tables } from '../content/sql-1/schema.ts'
+import type { Db } from '../content/db.ts'
+import { dbOf } from '../content/dbs.ts'
 import { run } from '../engine/client.ts'
-import { explainError, grade, type Verdict } from '../engine/grade.ts'
+import { explainError, grade, gradeBuild, type Marked, type Verdict } from '../engine/grade.ts'
 import type { Table } from '../engine/run.ts'
-import { Art, Inline, Result, Rich } from './bits.tsx'
+import { Icon, Inline, Result, Rich } from './bits.tsx'
 import { Editor } from './Editor.tsx'
+import { Picture } from './Picture.tsx'
 
-type Props = { id: string; step: Step; onAnswer: (ok: boolean) => void; next: ReactNode }
+export type StepProps = {
+  id: string; step: Step
+  /** `sql` is the learner's own code, when the step has any. */
+  onAnswer: (ok: boolean, sql?: string) => void
+  onNext: () => void; nextLabel: string
+  /** Counts presses of the Stuck button. Each one gives a little more help. */
+  stuck: number
+}
 
-/** Same shuffle every time for the same question, so options do not jump around. */
+/** Same shuffle every time for the same question, so answers do not jump around. */
 function shuffled<T>(items: T[], key: string): T[] {
   let h = 2166136261
   for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
@@ -17,32 +26,50 @@ function shuffled<T>(items: T[], key: string): T[] {
   for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) + i; const j = (h >>> 0) % (i + 1);[a[i], a[j]] = [a[j], a[i]] }
   return a
 }
-
-function Feedback({ v, children }: { v: Verdict; children?: ReactNode }) {
-  return <div className={`feedback ${v.ok ? 'good' : 'bad'}`} role="status">
-    <span className="face" aria-hidden="true">{v.ok ? '(^_^)' : '(o_o)'}</span>
-    <div><strong>{v.title}</strong><Rich text={v.why} />{children}</div>
-  </div>
+/** Runs `help` once per press, never on first render. */
+function useStuck(stuck: number, help: () => void) {
+  const was = useRef(stuck)
+  useEffect(() => { if (stuck > was.current) help(); was.current = stuck }, [stuck])
 }
 
-export function StepView(p: Props) {
+type TrayProps = { children?: ReactNode; verdict?: Verdict; check?: { label?: string; busy?: boolean; disabled?: boolean; on: () => void }; onRetry?: () => void; onNext: () => void; nextLabel: string }
+/** The answer area at the bottom: tiles and Check first, then what happened and why. */
+function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }: TrayProps) {
+  const main = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (v) main.current?.focus({ preventScroll: true }) }, [v])
+  return <div className={`tray ${v ? (v.ok ? 'good' : 'bad') : ''}`}><div>
+    {!v && children}
+    {v && <div className="verdict" role="status"><span className="badge"><Icon name={v.ok ? 'check' : 'close'} /></span><div><strong>{v.title}</strong><Rich text={v.why} /></div></div>}
+    {v ? <button ref={main} className="btn big" onClick={v.ok ? onNext : onRetry}>{v.ok ? nextLabel : 'Try again'}</button>
+      : check ? <button className="btn big" disabled={check.disabled || check.busy} onClick={check.on}>{check.busy ? 'Checking' : check.label ?? 'Check'}</button>
+        : <button className="btn big" onClick={onNext}>{nextLabel}</button>}
+  </div></div>
+}
+
+const Body = ({ step, children }: { step: Step; children?: ReactNode }) => <div className="stage"><div>
+  {step.show && <Picture show={step.show} data={dbOf(step).data} />}
+  <h1>{step.t === 'read' ? step.title : <Inline text={step.q} />}</h1>{children}</div></div>
+
+export function StepView(p: StepProps) {
   const { step } = p
   if (step.t === 'read') return <Read {...p} step={step} />
   if (step.t === 'choice' || step.t === 'output') return <Choice {...p} step={step} />
   if (step.t === 'blank') return <Blank {...p} step={step} />
+  if (step.t === 'match') return <Match {...p} step={step} />
+  if (step.t === 'build') return <Build {...p} step={step} />
   if (step.t === 'order') return <Order {...p} step={step} />
   return <Code {...p} step={step} />
 }
+type P<T extends Step['t']> = StepProps & { step: Extract<Step, { t: T }> }
 
-function Read({ step, next }: Props & { step: Extract<Step, { t: 'read' }> }) {
-  return <div className={step.code ? 'split' : 'single'}>
-    <section className="prose"><h1>{step.title}</h1><Rich text={step.body} />{step.art && <Art className="boxed">{step.art}</Art>}{!step.code && <div className="actions">{next}</div>}</section>
-    {step.code && <section><Sandbox code={step.code} /><div className="actions">{next}</div></section>}
-  </div>
+function Read({ step, onNext, nextLabel }: P<'read'>) {
+  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div>{step.code && <Sandbox code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
 }
 
 function Sandbox({ code }: { code: string }) {
+  const { seed, tables } = dbOf({ t: 'read', title: '', body: '' })
   const [text, setText] = useState(code)
+  const [n, setN] = useState(0)
   const [busy, setBusy] = useState(false)
   const [out, setOut] = useState<{ table?: Table; v?: Verdict }>({})
   const go = async () => {
@@ -54,122 +81,172 @@ function Sandbox({ code }: { code: string }) {
     else setOut(r.table?.cols.length ? { table: r.table } : { v: { ok: false, title: 'No result came back', why: 'That ran, but there are no rows to show. Try a SELECT.' } })
   }
   return <>
-    <Editor value={code} onChange={setText} onRun={go} schema={tables} label="Example query, you can edit it" />
-    <div className="actions"><button className="btn" onClick={go} disabled={busy}>{busy ? 'Running...' : 'Run'}</button><small>Change it and run it again. Nothing can break.</small></div>
+    <Editor key={n} value={code} onChange={setText} onRun={go} onReset={() => { setN(n + 1); setText(code); setOut({}) }} busy={busy} schema={tables} label="Example query, you can edit it" />
     {out.table && <Result table={out.table} label="Result" />}
-    {out.v && <Feedback v={out.v} />}
+    {out.v && <div className="note bad" role="status"><strong>{out.v.title}</strong><Rich text={out.v.why} /></div>}
   </>
 }
 
-function Choice({ id, step, onAnswer, next }: Props & { step: Extract<Step, { t: 'choice' | 'output' }> }) {
+function Choice({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'choice' | 'output'>) {
   const options = useMemo(() => shuffled(step.options, id), [step, id])
-  const [picked, setPicked] = useState<Option[]>([])
-  const done = picked.some((o) => o.ok)
-  return <div className="single">
-    <h1><Inline text={step.q} /></h1>
+  const [pick, setPick] = useState<Option>()
+  const [gone, setGone] = useState<Option[]>([])
+  const [v, setV] = useState<Verdict>()
+  const done = !!v?.ok
+  useStuck(stuck, () => { const o = options.find((x) => !x.ok && !gone.includes(x)); if (o && !done) { setGone([...gone, o]); if (pick === o) setPick(undefined) } })
+  const check = () => {
+    onAnswer(!!pick!.ok)
+    setV({ ok: !!pick!.ok, title: pick!.ok ? 'Correct' : 'Not quite', why: pick!.why })
+  }
+  return <><Body step={step}>
     {step.code && <pre className="code"><code>{step.code}</code></pre>}
-    <ul className="options">{options.map((o, i) => {
-      const seen = picked.includes(o)
-      return <li key={i} className={seen ? (o.ok ? 'good' : 'bad') : ''}>
-        <button disabled={done || seen} onClick={() => { setPicked([...picked, o]); onAnswer(!!o.ok) }}>
-          <span aria-hidden="true">{seen ? (o.ok ? '[x]' : '[!]') : '[ ]'}</span><span><Inline text={o.text} /></span></button>
-        {(seen || done) && <p role={seen ? 'status' : undefined}>{seen && !o.ok && <strong>Not this one. </strong>}<Inline text={o.why} /></p>}
-      </li>
-    })}</ul>
-    <div className="actions">{done ? next : picked.length > 0 && <small>Pick again. You have unlimited tries.</small>}</div>
-  </div>
+    <div className="options" role="radiogroup" aria-label="Answers">{options.map((o) => {
+      const out = gone.includes(o), state = done && o.ok ? 'good' : (v && !v.ok && pick === o) || out ? 'bad' : ''
+      return <div key={o.text} className={`option ${state} ${pick === o ? 'on' : ''}`}>
+        <button role="radio" aria-checked={pick === o} disabled={!!v || out} onClick={() => setPick(o)}><span className="dot">{state && <Icon name={state === 'good' ? 'check' : 'close'} size={15} />}</span><span><Inline text={o.text} /></span></button>
+        {(out || (done && !o.ok)) && <p><Inline text={o.why} /></p>}</div>
+    })}</div></Body>
+    <Tray verdict={v} check={{ disabled: !pick, on: check }} onRetry={() => { setGone([...gone, pick!]); setPick(undefined); setV(undefined) }} onNext={onNext} nextLabel={nextLabel} /></>
 }
 
-function Blank({ id, step, onAnswer, next }: Props & { step: Extract<Step, { t: 'blank' }> }) {
+const Tile = ({ text, used, on }: { text: string; used?: boolean; on: () => void }) => <button className="tile" disabled={used} onClick={on}>{text}</button>
+
+function Blank({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'blank'>) {
   const sets = useMemo(() => step.blanks.map((b, i) => shuffled(b, id + i)), [step, id])
   const [fill, setFill] = useState<(Option | undefined)[]>(step.blanks.map(() => undefined))
-  const [checked, setChecked] = useState(false)
-  const done = checked && fill.every((o) => o?.ok)
-  const parts = step.code.split('___')
-  return <div className="single">
-    <h1><Inline text={step.q} /></h1>
-    <pre className="code"><code>{parts.map((t, i) => <span key={i}>{t}{i < parts.length - 1 && <mark className={checked ? (fill[i]?.ok ? 'good' : 'bad') : ''}>{fill[i]?.text ?? '____'}</mark>}</span>)}</code></pre>
-    {sets.map((set, i) => <div className="chips" key={i} role="group" aria-label={`Blank ${i + 1}`}>
-      {sets.length > 1 && <small>Blank {i + 1}</small>}
-      {set.map((o) => <button key={o.text} aria-pressed={fill[i] === o} disabled={done} onClick={() => { setFill(fill.map((f, j) => (j === i ? o : f))); setChecked(false) }}>{o.text}</button>)}
-    </div>)}
-    {checked && (done ? <Feedback v={{ ok: true, title: 'Correct', why: step.done }} /> :
-      fill.map((o, i) => o && !o.ok && <Feedback key={i} v={{ ok: false, title: `\`${o.text}\` does not fit here`.replace(/`/g, ''), why: o.why }} />))}
-    <div className="actions">{done ? next : <button className="btn" disabled={checked || fill.some((f) => !f)} onClick={() => { setChecked(true); onAnswer(fill.every((o) => o!.ok)) }}>Check</button>}{checked && !done && <small>Change your pick, then check again.</small>}</div>
-  </div>
-}
-
-function Order({ id, step, onAnswer, next }: Props & { step: Extract<Step, { t: 'order' }> }) {
-  const [lines, setLines] = useState(() => { const s = shuffled(step.lines, id); return s.every((l, i) => l === step.lines[i]) ? [...s].reverse() : s })
+  const [at, setAt] = useState(0)
   const [v, setV] = useState<Verdict>()
-  const move = (i: number, d: number) => {
-    const a = [...lines];[a[i], a[i + d]] = [a[i + d], a[i]]
-    setLines(a); setV(undefined)
+  const parts = step.code.split('___')
+  const put = (i: number, o: Option) => {
+    const f = fill.map((x, j) => (j === i ? o : x)); setFill(f); setV(undefined)
+    const next = f.findIndex((x) => !x); setAt(next < 0 ? i : next)
   }
+  useStuck(stuck, () => { const i = fill.findIndex((o) => !o?.ok); if (i >= 0) put(i, step.blanks[i].find((o) => o.ok)!) })
   const check = () => {
-    const i = lines.findIndex((l, k) => l !== step.lines[k])
-    onAnswer(i < 0)
-    setV(i < 0 ? { ok: true, title: 'Correct', why: step.done } : { ok: false, title: `Line ${i + 1} is the first one out of place`, why: `\`${lines[i].code}\` does not go there yet. ${step.lines[i].why}` })
+    const wrong = fill.filter((o) => !o!.ok), ok = !wrong.length
+    onAnswer(ok)
+    setV(ok ? { ok, title: 'Correct', why: step.done } : { ok, title: 'Not quite', why: wrong.map((o) => `\`${o!.text}\` does not fit. ${o!.why}`).join('\n\n') })
   }
-  return <div className="single">
-    <h1><Inline text={step.q} /></h1>
-    <ol className="sorter">{lines.map((l, i) => <li key={l.code}>
-      <code>{l.code}</code>
-      <button aria-label={`Move ${l.code} up`} disabled={i === 0 || v?.ok} onClick={() => move(i, -1)}>[^]</button>
-      <button aria-label={`Move ${l.code} down`} disabled={i === lines.length - 1 || v?.ok} onClick={() => move(i, 1)}>[v]</button>
-    </li>)}</ol>
-    {v && <Feedback v={v} />}
-    <div className="actions">{v?.ok ? next : <button className="btn" disabled={!!v} onClick={check}>Check</button>}{v && !v.ok && <small>Move a line, then check again.</small>}</div>
-  </div>
+  return <><Body step={step}><pre className="code blanks"><code>{parts.map((t, i) => <span key={i}>{t}{i < parts.length - 1 &&
+    <button className={`slot ${fill[i] ? 'full' : ''} ${v ? (fill[i]?.ok ? 'good' : 'bad') : at === i ? 'on' : ''}`} disabled={!!v} aria-label={`Blank ${i + 1}: ${fill[i]?.text ?? 'empty'}`} onClick={() => { setAt(i); setFill(fill.map((x, j) => (j === i ? undefined : x))) }}>{fill[i]?.text ?? ' '}</button>}</span>)}</code></pre></Body>
+    <Tray verdict={v} check={{ disabled: fill.some((f) => !f), on: check }} onRetry={() => { setAt(fill.findIndex((o) => !o!.ok)); setFill(fill.map((o) => (o!.ok ? o : undefined))); setV(undefined) }} onNext={onNext} nextLabel={nextLabel}>
+      <div className="tiles" role="group" aria-label={`Choices for blank ${at + 1}`}>{sets[at].map((o) => <Tile key={o.text} text={o.text} used={fill[at] === o} on={() => put(at, o)} />)}</div>
+    </Tray></>
 }
 
-function Code({ step, onAnswer, next }: Props & { step: CodeStep }) {
+function Match({ step, onAnswer, onNext, nextLabel, stuck }: P<'match'>) {
+  const [fill, setFill] = useState<(string | undefined)[]>(step.rows.map(() => undefined))
+  const [at, setAt] = useState(0)
+  const [v, setV] = useState<Verdict>()
+  const put = (i: number, s: string) => {
+    const f = fill.map((x, j) => (j === i ? s : x === s ? undefined : x)); setFill(f); setV(undefined)
+    const next = f.findIndex((x) => !x); setAt(next < 0 ? i : next)
+  }
+  useStuck(stuck, () => { const i = step.rows.findIndex((r, j) => fill[j] !== r.answer); if (i >= 0) put(i, step.rows[i].answer) })
+  const check = () => {
+    const wrong = step.rows.filter((r, i) => fill[i] !== r.answer), ok = !wrong.length
+    onAnswer(ok); setV(ok ? { ok, title: 'Correct', why: step.done } : { ok, title: 'Not quite', why: wrong.map((r) => r.why).join('\n\n') })
+  }
+  return <><Body step={step}><div className="match">{step.rows.map((r, i) => <div key={r.label}><span>{r.label}</span>
+    <button className={`slot ${fill[i] ? 'full' : ''} ${v ? (fill[i] === r.answer ? 'good' : 'bad') : at === i ? 'on' : ''}`} disabled={!!v} aria-label={`${r.label}: ${fill[i] ?? 'empty'}`} onClick={() => { setAt(i); setFill(fill.map((x, j) => (j === i ? undefined : x))) }}>{fill[i] ?? ' '}</button></div>)}</div></Body>
+    <Tray verdict={v} check={{ disabled: fill.some((f) => !f), on: check }} onRetry={() => { setAt(step.rows.findIndex((r, i) => fill[i] !== r.answer)); setFill(fill.map((x, i) => (x === step.rows[i].answer ? x : undefined))); setV(undefined) }} onNext={onNext} nextLabel={nextLabel}>
+      <div className="tiles" role="group" aria-label="Choices">{step.bank.map((s) => <Tile key={s} text={s} used={fill.includes(s)} on={() => put(at, s)} />)}</div>
+    </Tray></>
+}
+
+function Order({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'order'>) {
+  const bank = useMemo(() => { const s = shuffled(step.lines, id); return s.every((l, i) => l === step.lines[i]) ? [...s].reverse() : s }, [step, id])
+  const [lines, setLines] = useState<typeof step.lines>([])
+  const [v, setV] = useState<Verdict>()
+  const firstBad = (l: typeof step.lines) => l.findIndex((x, k) => x !== step.lines[k])
+  useStuck(stuck, () => { const i = firstBad(lines), good = i < 0 ? lines : lines.slice(0, i); if (good.length < step.lines.length) { setLines([...good, step.lines[good.length]]); setV(undefined) } })
+  const check = () => {
+    const i = firstBad(lines); onAnswer(i < 0)
+    setV(i < 0 ? { ok: true, title: 'Correct', why: step.done } : { ok: false, title: `Line ${i + 1} is out of place`, why: `\`${lines[i].code}\` does not go there. ${step.lines[i].why}` })
+  }
+  const bad = v && !v.ok ? firstBad(lines) : -1
+  return <><Body step={step}><ol className="code build">{step.lines.map((_, i) => <li key={i} className={v?.ok ? 'good' : i === bad ? 'bad' : ''}>{lines[i]
+    ? <button disabled={!!v} aria-label={`Take back ${lines[i].code}`} onClick={() => setLines(lines.filter((_, k) => k !== i))}>{lines[i].code}</button> : <span />}</li>)}</ol></Body>
+    <Tray verdict={v} check={{ disabled: lines.length < step.lines.length, on: check }} onRetry={() => { setLines(lines.slice(0, bad)); setV(undefined) }} onNext={onNext} nextLabel={nextLabel}>
+      <div className="tiles" role="group" aria-label="Lines to place">{bank.map((l) => <Tile key={l.code} text={l.code} used={lines.includes(l)} on={() => setLines([...lines, l])} />)}</div>
+    </Tray></>
+}
+
+function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: CodeStep & Step }) {
+  const db = dbOf(step), { seed, tables } = db
   const [text, setText] = useState(step.start)
   const [reset, setReset] = useState({ n: 0, value: step.start })
   const [busy, setBusy] = useState(false)
-  const [tries, setTries] = useState(0)
-  const [hint, setHint] = useState(false)
-  const [answer, setAnswer] = useState(false)
+  const [help, setHelp] = useState(0)
   const [out, setOut] = useState<{ v: Verdict; got?: Table; want?: Table }>()
-  const alive = useRef(true)
+  const [seen, setSeen] = useState(false)
+  const alive = useRef(true), box = useRef<HTMLDivElement>(null)
+  useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }) }, [out])
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useStuck(stuck, () => setHelp((h) => Math.min(2, h + 1)))
   const check = async () => {
     if (busy) return
     setBusy(true)
-    const [got, want] = [await run(seed, text), await run(seed, step.solution)]
+    const got = await run(seed, text), want = await run(seed, step.solution)
     if (!alive.current) return
-    setBusy(false)
+    setBusy(false); setSeen(false)
     if (!want.ok || !want.table) { setOut({ v: { ok: false, title: 'The database is not ready', why: want.ok ? 'Try again.' : `${want.error.message} Try again, or reload the page. Your progress is saved.` } }); return }
     const v = grade(step, text, got, want.table, tables)
-    // Checking an empty editor is not a wrong answer.
-    if (text.trim()) { setTries(tries + 1); onAnswer(v.ok) }
+    if (text.trim()) onAnswer(v.ok, text)
     setOut({ v, got: got.ok && got.table?.cols.length ? got.table : undefined, want: v.ok ? undefined : want.table })
   }
-  const put = (value: string) => { setReset({ n: reset.n + 1, value }); setText(value) }
-  return <div className="split">
-    <section className="prose">
-      <h1><Inline text={step.q} /></h1>
-      <Schema />
-      {hint && <p className="hint"><strong>Hint.</strong> <Inline text={step.hint} /></p>}
-      {answer && <><p>One way to write it. Read it, then try typing it yourself:</p><pre className="code"><code>{step.solution.replace(/ (FROM|WHERE|ORDER BY|LIMIT) /g, '\n$1 ')}</code></pre></>}
-    </section>
-    <section>
-      <Editor key={reset.n} value={reset.value} onChange={setText} onRun={check} schema={tables} label="Your query" />
-      <div className="actions">
-        <button className={out?.v.ok ? 'btn quiet' : 'btn'} onClick={check} disabled={busy}>{busy ? 'Running...' : 'Run and check'}</button>
-        {out?.v.ok ? next : <>
-          <button className="btn quiet" onClick={() => put(step.start)}>Start over</button>
-          {!hint && <button className="btn quiet" onClick={() => setHint(true)}>Hint</button>}
-          {tries >= 2 && !answer && <button className="btn quiet" onClick={() => setAnswer(true)}>Show an answer</button>}
-        </>}
-      </div>
-      {out && <Feedback v={out.v} />}
-      {out && (out.got || out.want) && <div className="compare">{out.got && <Result table={out.got} label="Your result" />}{out.want && <Result table={out.want} label="Expected result" />}</div>}
-    </section>
-  </div>
+  const retry = () => { setSeen(true); document.querySelector<HTMLElement>('.cm-content')?.focus() }
+  return <><Body step={step}>
+    <Peek data={db.data} first={/from (\w+)/i.exec(step.solution)?.[1]} />
+    {help > 0 && <div className="note"><strong>Hint</strong><p><Inline text={step.hint} /></p>{help > 1 && <><p>One way to write it. Try typing it yourself:</p><pre>{step.solution.replace(/ (FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT) /g, '\n$1 ')}</pre></>}</div>}
+    <Editor key={reset.n} value={reset.value} onChange={(t) => { setText(t); if (out && !out.v.ok) setSeen(true) }} onRun={check} busy={busy} schema={tables} label="Your query"
+      onReset={() => { setReset({ n: reset.n + 1, value: step.start }); setText(step.start); setSeen(true) }} />
+    {out && (out.got || out.want) && <div className="compare" ref={box}>{out.got && <Result table={out.got} label="Your result" />}{out.want && <Result table={out.want} label="Expected result" />}</div>}
+  </Body><Tray verdict={out && (!seen || out.v.ok) ? out.v : undefined} check={{ label: 'Continue', disabled: true, on: check }} onRetry={retry} onNext={onNext} nextLabel={nextLabel}><small>{busy ? 'Checking your query' : 'Press Run to check your query'}</small></Tray></>
 }
 
-function Schema() {
-  return <details className="schema" open><summary>Tables you can use</summary>
-    <ul>{Object.entries(tables).map(([t, cols]) => <li key={t}><b>{t}</b><span>{cols.join(', ')}</span></li>)}</ul></details>
+/** The real tables, one tab each, so nobody has to guess a column name. */
+function Peek({ data, first }: { data: Db['data']; first?: string }) {
+  const [tab, setTab] = useState(first && data[first] ? first : Object.keys(data)[0]), d = data[tab]
+  return <div className="peek"><div role="tablist" aria-label="Tables you can use">{Object.keys(data).map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
+    <div className="scroll" tabIndex={0}><table className="data"><thead><tr>{d.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{d.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={typeof v === 'number' ? 'num' : ''}>{v ?? <em>NULL</em>}</td>)}</tr>)}</tbody></table></div></div>
+}
+
+const SHAPE = `SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+  EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY (k.conkey)),
+  (SELECT f.relname FROM pg_constraint k JOIN pg_class f ON f.oid = k.confrelid WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey) LIMIT 1), c.relkind
+  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.oid, a.attnum`
+
+/** A build: the learner's SQL makes a database, and each requirement is tested on it. */
+function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
+  const [text, setText] = useState(step.start)
+  const [reset, setReset] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [help, setHelp] = useState(0)
+  const [out, setOut] = useState<Marked>()
+  const [seen, setSeen] = useState(false)
+  const [shape, setShape] = useState<Table['rows']>([])
+  const alive = useRef(true), tables = useMemo(() => shape.reduce<Record<string, string[]>>((t, r) => ({ ...t, [r[0]!]: [...(t[r[0]!] ?? []), r[1]!] }), {}), [shape])
+  const isOld = (t: string) => step.setup.includes(`TABLE ${t} `)
+  const look = async (sql: string) => { const r = await run(step.setup, `${sql}\n;${SHAPE}`); if (alive.current && r.ok && r.table) setShape(r.table.rows) }
+  useEffect(() => { alive.current = true; look(''); return () => { alive.current = false } }, [])
+  useStuck(stuck, () => setHelp((h) => Math.min(2, h + 1)))
+  const check = async () => {
+    if (busy) return
+    setBusy(true)
+    const m = await gradeBuild(step, text, run, tables)
+    if (!alive.current) return
+    await look(text)
+    if (!alive.current) return
+    setBusy(false); setSeen(false); setOut(m)
+    if (text.trim()) onAnswer(m.verdict.ok, text)
+  }
+  return <><Body step={step}>
+    <ul className="checks" aria-label="What it needs">{step.checks.map((c, i) => <li key={c.label} className={!out ? '' : out.passed[i] ? 'good' : out.passed.length > i ? 'bad' : ''}><span className="dot">{out && out.passed.length > i && <Icon name={out.passed[i] ? 'check' : 'close'} size={14} />}</span>{c.label}</li>)}</ul>
+    {help > 0 && <div className="note"><strong>Hint</strong><p><Inline text={step.hint} /></p>{help > 1 && <><p>One way to write it. Try typing it yourself:</p><pre>{step.solution}</pre></>}</div>}
+    <Editor key={reset} value={step.start} onChange={(t) => { setText(t); if (out && !out.verdict.ok) setSeen(true) }} onRun={check} busy={busy} schema={tables} label="Your SQL"
+      onReset={() => { setReset(reset + 1); setText(step.start); setSeen(true) }} />
+    {shape.length > 0 && <section className="blueprint"><h2>Your database now</h2><div>{Object.keys(tables).sort((a, b) => +isOld(a) - +isOld(b)).map((t) => { const mine = shape.filter((r) => r[0] === t)
+      return <article key={t} className={isOld(t) ? '' : 'new'}><b>{t}{mine[0][6] === 'v' && <small> view</small>}</b><ul>{mine.map((r) => <li key={r[1]}><span>{r[1]}</span><i>{r[5] ? `points at ${r[5]}` : r[4] === 'true' ? `${r[2]}, key` : `${r[2]}${r[3] === 'true' ? ', required' : ''}`}</i></li>)}</ul></article> })}</div></section>}
+  </Body><Tray verdict={out && (!seen || out.verdict.ok) ? out.verdict : undefined} check={{ label: 'Continue', disabled: true, on: check }} onRetry={() => { setSeen(true); document.querySelector<HTMLElement>('.cm-content')?.focus() }} onNext={onNext} nextLabel={nextLabel}><small>{busy ? 'Testing your database' : 'Press Run to build and test it'}</small></Tray></>
 }

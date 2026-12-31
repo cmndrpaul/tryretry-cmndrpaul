@@ -3,8 +3,16 @@ export type Option = { text: string; ok?: boolean; why: string }
 export type Mistake = { when: RegExp; why: string; example: string }
 export type Must = { has: RegExp; why: string }
 
-export type Step =
-  | { t: 'read'; title: string; body: string; code?: string; art?: string }
+/** A picture above the question. `keep` fades the other rows, `hi` colors columns, `row` colors one row. */
+export type TableShow = { of: string; cols: string[]; rows: number[]; hi?: string[]; keep?: number[]; row?: number; col?: string; label?: boolean; note?: string }
+export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: 'logic' | 'patterns' | 'sum' | 'nest' | 'flow' | 'mail' }
+
+/** One requirement of a build. `probe` runs after the learner's SQL and must give what the model answer gives. With `rejects`, the database must refuse it with that error code. `example` is a wrong build that fails this check. */
+export type Check = { label: string; why: string; probe: string; rejects?: string; example: string }
+
+/** `db` picks the practice database. Without it, a step uses the café. */
+export type Step = { show?: Show; db?: 'library' } & (
+  | { t: 'read'; title: string; body: string; code?: string; /** The example shows an error on purpose. */ fails?: boolean }
   | { t: 'choice'; q: string; code?: string; options: Option[] }
   /** The tests run `code` and check that the right option is the true output. */
   | { t: 'output'; q: string; code: string; options: Option[] }
@@ -17,8 +25,13 @@ export type Step =
       /** Column names matter. */ names?: boolean
       must?: Must[]; mistakes?: Mistake[]
     }
+  /** The learner creates or changes tables. `setup` is the database before this step, and `given` is the part of it that we typed for them. */
+  | { t: 'build'; q: string; start: string; solution: string; done: string; hint: string; setup: string; given?: string; checks: Check[] }
+  | { t: 'match'; q: string; rows: { label: string; answer: string; why: string }[]; bank: string[]; done: string }
+)
 
-export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean }
+export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** File name for the learner's finished script. */ file?: string }
 export type Unit = { title: string; lessons: Lesson[] }
-export type Course = { id: string; title: string; blurb: string; schema: string; units: Unit[] }
+export type Course = { id: string; title: string; blurb: string; outcomes: string[]; schema: string; units: Unit[] }
 export type CodeStep = Extract<Step, { t: 'write' | 'fix' }>
+export type BuildStep = Extract<Step, { t: 'build' }>

@@ -2,12 +2,16 @@ import type { Course } from '../types.ts'
 import { unit1 } from './unit1.ts'
 import { unit2 } from './unit2.ts'
 import { unit3 } from './unit3.ts'
+import { unit4 } from './unit4.ts'
+import { unit5 } from './unit5.ts'
 import { project } from './project.ts'
+import { practice } from './practice.ts'
 
 export const sql1: Course = {
   id: 'sql-1',
   title: 'Introduction to SQL',
-  blurb: 'Read, filter, sort and total real tables. You work with the data of a small café chain and finish by answering its owner\'s questions.',
+  blurb: 'Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.',
+  outcomes: ['Explore a database you have never seen', 'Filter, sort, group and total real records', 'Join tables to put names next to numbers', 'Fix broken queries, including the ones that give no error', 'Design and build a relational database of your own'],
   schema: 'sql-1',
-  units: [unit1, unit2, unit3, project],
+  units: [unit1, unit2, unit3, unit4, project, unit5].map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, steps: [...l.steps, ...(practice[l.id] ?? [])] })) })),
 }

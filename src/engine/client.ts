@@ -1,5 +1,15 @@
 import type { RunResult } from './run.ts'
 
+/** Start-up files, packed by scripts/pack-db.mjs. Kept so a restart is quick. */
+let files: Promise<Blob> | undefined
+async function loadFiles() {
+  const r = await fetch('./database.txt')
+  if (!r.ok) throw new Error(`The database files did not load (${r.status}).`)
+  const raw = Uint8Array.from(atob(await r.text()), (c) => c.charCodeAt(0))
+  return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+}
+const getFiles = () => files ??= loadFiles().catch((e) => { files = undefined; throw e })
+
 const LIMIT = 8000
 type State = 'off' | 'loading' | 'ready' | 'failed'
 let worker: Worker | null = null
@@ -29,6 +39,7 @@ export function boot() {
   const w = worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   booted = new Promise((resolve) => {
     const fail = (m: string) => { stop({ code: 'ENGINE', message: m }); set('failed'); resolve() }
+    getFiles().then((f) => w.postMessage({ files: f }), (e) => { if (worker === w) fail(e.message) })
     w.onerror = (e) => fail(e.message || 'The database could not start.')
     w.onmessage = ({ data }) => {
       if (data.ready) { set('ready'); resolve() }

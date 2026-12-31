@@ -2,19 +2,18 @@ import type { Unit } from '../types.ts'
 
 export const unit3: Unit = { title: 'Sorting and totals', lessons: [
   { id: 'sql-1-9', title: 'ORDER BY', summary: 'Sort results and find the top few', steps: [
-    { t: 'read', title: 'Sort with ORDER BY', body: 'A table has no fixed order. If order matters, ask for it with `ORDER BY`.\n\nIt sorts from small to large. Add `DESC` to go from large to small.', code: 'SELECT name, price\nFROM products\nORDER BY price DESC;', art: `  ASC   1 2 3   a b c   old -> new
-  DESC  3 2 1   c b a   new -> old` },
-    { t: 'choice', q: 'What happens if you write `ORDER BY price` with nothing after it?', options: [
+    { t: 'read', show: { k: 'tables', tables: [{ of: 'products', cols: ['name','price'], rows: [5,4,8], hi: ['price'], note: 'price DESC' }] }, title: 'Sort with ORDER BY', body: 'A table has no fixed order. If order matters, ask for it with `ORDER BY`.\n\nIt sorts from small to large. Add `DESC` to go from large to small.', code: 'SELECT name, price\nFROM products\nORDER BY price DESC;' },
+    { t: 'choice', show: { k: 'tables', tables: [{ of: 'products', cols: ['name','price'], rows: [1,2,3], hi: ['price'] }] }, q: 'What happens if you write `ORDER BY price` with nothing after it?', options: [
       { text: 'Lowest price first', ok: true, why: 'Right. Ascending is the default, so ASC is optional.' },
       { text: 'Highest price first', why: 'That needs DESC. Without it, SQL goes from low to high.' },
       { text: 'An error, because the direction is missing', why: 'The direction is optional. SQL uses ascending when you leave it out.' } ] },
-    { t: 'order', q: 'Build a query for the most expensive tea.', done: 'Filter, then sort, then take one. The clauses always go in this order.', lines: [
+    { t: 'order', show: { k: 'tables', tables: [{ of: 'products', cols: ['name','category','price'], rows: [6,7,8], row: 8 }] }, q: 'Build a query for the most expensive tea.', done: 'Filter, then sort, then take one. The clauses always go in this order.', lines: [
       { code: 'SELECT name, price', why: 'SELECT always opens the query.' },
       { code: 'FROM products', why: 'FROM follows the column list.' },
       { code: "WHERE category = 'Tea'", why: 'WHERE comes right after FROM, so rows are filtered before they are sorted.' },
       { code: 'ORDER BY price DESC', why: 'ORDER BY comes after WHERE and before LIMIT.' },
       { code: 'LIMIT 1;', why: 'LIMIT is last. It takes rows from the sorted list.' } ] },
-    { t: 'output', q: 'The three newest customers joined on 21 July, 7 June and 19 May. Who does this return?', code: 'SELECT name FROM customers ORDER BY joined DESC LIMIT 2;', options: [
+    { t: 'output', show: { k: 'tables', tables: [{ of: 'customers', cols: ['name','joined'], rows: [8,9,10], hi: ['joined'] }] }, q: 'The three newest customers joined on 21 July, 7 June and 19 May. Who does this return?', code: 'SELECT name FROM customers ORDER BY joined DESC LIMIT 2;', options: [
       { text: 'Miguel Ocampo, Bea Navarro', ok: true, why: 'Right. For dates, DESC means newest first: 21 July, then 7 June.' },
       { text: 'Andrea Villanueva, Marco Dela Cruz', why: 'Those two joined first. You would get them with ASC.' },
       { text: 'Bea Navarro, Miguel Ocampo', why: 'These are the right people the wrong way round. The newest, Miguel, comes first with DESC.' } ] },
@@ -28,21 +27,17 @@ export const unit3: Unit = { title: 'Sorting and totals', lessons: [
       { when: /^(?!.*desc)/i, why: 'Your list goes from low to high. Add DESC to put the highest stock first.', example: 'SELECT name, stock FROM products WHERE stock > 0 ORDER BY stock;' } ] } ] },
 
   { id: 'sql-1-10', title: 'Counting and adding up', summary: 'COUNT, SUM, AVG, MIN and MAX', steps: [
-    { t: 'read', title: 'Many rows in, one number out', body: 'These functions squeeze a whole column into one value:\n\n`COUNT` how many, `SUM` the total, `AVG` the average, `MIN` the smallest, `MAX` the largest.', code: 'SELECT COUNT(*) AS orders, SUM(total) AS sales, MAX(total) AS biggest\nFROM orders;', art: `  290 -.
-   95 --\\
-  255 ----> SUM --> one number
-  160 --/
-  ... -'` },
-    { t: 'output', q: 'Pastries cost 65, 55 and 75. What does this return?', code: "SELECT SUM(price) FROM products WHERE category = 'Pastry';", options: [
+    { t: 'read', show: { k: 'sum' }, title: 'Many rows in, one number out', body: 'These functions squeeze a whole column into one value:\n\n`COUNT` how many, `SUM` the total, `AVG` the average, `MIN` the smallest, `MAX` the largest.', code: 'SELECT COUNT(*) AS orders, SUM(total) AS sales, MAX(total) AS biggest\nFROM orders;' },
+    { t: 'output', show: { k: 'tables', tables: [{ of: 'products', cols: ['name','price'], rows: [9,10,11], hi: ['price'] }] }, q: 'Pastries cost 65, 55 and 75. What does this return?', code: "SELECT SUM(price) FROM products WHERE category = 'Pastry';", options: [
       { text: '195', ok: true, why: 'Right. 65 + 55 + 75 is 195.' },
       { text: '3', why: 'That is how many pastries there are, which is COUNT. SUM adds up the values.' },
       { text: '65', why: 'That is the average, which is AVG. SUM is the full total.' },
       { text: '65, 55, 75', why: 'Those are the separate prices. SUM turns them into one number.' } ] },
-    { t: 'choice', q: 'Three of the 10 customers have no email. What does `COUNT(email)` return?', options: [
+    { t: 'choice', show: { k: 'tables', tables: [{ of: 'customers', cols: ['name','email'], rows: [1,2,3,6], hi: ['email'] }] }, q: 'Three of the 10 customers have no email. What does `COUNT(email)` return?', options: [
       { text: '7', ok: true, why: 'Right. COUNT on a column skips NULLs.' },
       { text: '10', why: 'That is `COUNT(*)`, which counts rows. `COUNT(email)` counts only rows where email has a value.' },
       { text: '3', why: 'Those are the missing ones. COUNT counts values that exist.' } ] },
-    { t: 'blank', q: 'Find the average product price.', code: 'SELECT ___(price) AS average_price\nFROM products;', done: 'AVG adds the values and divides by how many there are.', blanks: [
+    { t: 'blank', show: { k: 'tables', tables: [{ of: 'products', cols: ['name','price'], rows: [1,2,3], hi: ['price'] }] }, q: 'Find the average product price.', code: 'SELECT ___(price) AS average_price\nFROM products;', done: 'AVG adds the values and divides by how many there are.', blanks: [
       [{ text: 'AVG', ok: true, why: 'AVG is short for average.' }, { text: 'AVERAGE', why: 'That is the spreadsheet name. In SQL it is AVG.' }, { text: 'SUM', why: 'SUM gives the total of all prices, not the average.' }, { text: 'COUNT', why: 'COUNT gives the number of prices, whatever they are.' }] ] },
     { t: 'fix', q: 'This should show the total sales from **paid** orders. It fails. Fix it.', start: "SELECT id, SUM(total) AS paid_sales\nFROM orders\nWHERE status = 'paid';", solution: "SELECT SUM(total) AS paid_sales FROM orders WHERE status = 'paid';", hint: 'You get one total. Which single id would sit next to it?', done: 'One total has no single id, so the id had to go.', mistakes: [
       { when: /select id/i, why: 'There are many ids but only one total, so SQL cannot put them on the same row. Remove `id`.', example: "SELECT id, SUM(total) AS paid_sales FROM orders WHERE status = 'paid';" },
@@ -52,16 +47,14 @@ export const unit3: Unit = { title: 'Sorting and totals', lessons: [
       { when: /max\(price\).*min\(price\)/i, why: 'The two are swapped. `cheapest` comes first and needs MIN, then `priciest` with MAX.', example: 'SELECT MAX(price) AS cheapest, MIN(price) AS priciest FROM products;' } ] } ] },
 
   { id: 'sql-1-11', title: 'Cleaner numbers', summary: 'ROUND results and count unique values', steps: [
-    { t: 'read', title: 'Round it off', body: 'Averages often come with a long tail of decimals. `ROUND(value, 2)` keeps two of them. You can put one function inside another: the inner one runs first.', code: 'SELECT AVG(total) AS raw, ROUND(AVG(total), 2) AS neat\nFROM orders;', art: `  ROUND( AVG(total) , 2 )
-         '---1---'
-  '----------2----------'` },
+    { t: 'read', show: { k: 'nest' }, title: 'Round it off', body: 'Averages often come with a long tail of decimals. `ROUND(value, 2)` keeps two of them. You can put one function inside another: the inner one runs first.', code: 'SELECT AVG(total) AS raw, ROUND(AVG(total), 2) AS neat\nFROM orders;' },
     { t: 'output', q: 'What does this return?', code: 'SELECT ROUND(87.456, 1);', options: [
       { text: '87.5', ok: true, why: 'Right. One decimal is kept, and .456 rounds up to .5.' },
       { text: '87.4', why: 'That cuts the rest off. ROUND looks at the next digit, 5, and rounds up.' },
       { text: '87', why: 'That is rounding to 0 decimals. The 1 keeps one.' },
       { text: '87.46', why: 'That is two decimals. The second value here is 1.' } ] },
     { t: 'read', title: 'Count each one once', body: '`COUNT(DISTINCT column)` counts different values. The `orders` table has 20 orders, but how many different customers placed them?', code: 'SELECT COUNT(customer_id) AS orders,\n       COUNT(DISTINCT customer_id) AS buyers\nFROM orders;' },
-    { t: 'choice', q: 'One customer ordered 3 times. How much do those orders add to `COUNT(DISTINCT customer_id)`?', options: [
+    { t: 'choice', show: { k: 'tables', tables: [{ of: 'orders', cols: ['id','customer_id','total'], rows: [1,5,15], hi: ['customer_id'] }] }, q: 'One customer ordered 3 times. How much do those orders add to `COUNT(DISTINCT customer_id)`?', options: [
       { text: '1', ok: true, why: 'Right. It is one customer, however often they come back.' },
       { text: '3', why: 'Plain COUNT would add 3. DISTINCT counts each customer once.' },
       { text: '0', why: 'Repeated values are not thrown away. One copy is kept and counted.' } ] },
@@ -74,14 +67,8 @@ export const unit3: Unit = { title: 'Sorting and totals', lessons: [
       { when: /count\((\*|product_id|id)\)/i, why: 'That counts all 20 orders, so popular products are counted many times. Add DISTINCT inside the brackets.', example: 'SELECT COUNT(product_id) AS products_sold FROM orders;' } ] } ] },
 
   { id: 'sql-1-12', title: 'Putting it together', summary: 'How the database really reads your query', steps: [
-    { t: 'read', title: 'Written order and working order', body: 'You write SELECT first, but the database does it nearly last. Knowing this explains many odd errors.', art: `  you write      it works
-  ---------      --------
-  SELECT         1 FROM      find the table
-  FROM           2 WHERE     drop rows
-  WHERE          3 SELECT    build columns
-  ORDER BY       4 ORDER BY  sort
-  LIMIT          5 LIMIT     cut` },
-    { t: 'choice', q: 'Why does this fail?', code: 'SELECT name, price * stock AS value\nFROM products\nWHERE value > 2000;', options: [
+    { t: 'read', show: { k: 'flow' }, title: 'Written order and working order', body: 'You write SELECT first, but the database does it nearly last. Knowing this explains many odd errors.' },
+    { t: 'choice', show: { k: 'tables', tables: [{ of: 'products', cols: ['name','price','stock'], rows: [1,2,3], hi: ['price','stock'] }] }, q: 'Why does this fail?', code: 'SELECT name, price * stock AS value\nFROM products\nWHERE value > 2000;', options: [
       { text: 'WHERE runs before the name `value` exists', ok: true, why: 'Right. Aliases are made in the SELECT step, which comes after WHERE. Repeat the calculation instead: `WHERE price * stock > 2000`.' },
       { text: 'You cannot do math on two columns', why: 'You can, and you have. The calculation is fine. The problem is using its new name too early.' },
       { text: '2000 needs quotes', why: 'Numbers do not take quotes.' } ] },
@@ -89,7 +76,7 @@ export const unit3: Unit = { title: 'Sorting and totals', lessons: [
       { text: 'Yes, because sorting happens after SELECT', ok: true, why: 'Right. By then the new name exists.' },
       { text: 'No, aliases only label the output', why: 'WHERE cannot use them, but ORDER BY runs later, once the name exists.' },
       { text: 'Only if the alias is in quotes', why: 'Quotes are not needed. The plain alias works.' } ] },
-    { t: 'order', q: 'Build a query for the 3 biggest paid orders.', done: 'All five clauses, in the order SQL expects.', lines: [
+    { t: 'order', show: { k: 'tables', tables: [{ of: 'orders', cols: ['id','status','total'], rows: [10,13,16], hi: ['total'] }] }, q: 'Build a query for the 3 biggest paid orders.', done: 'All five clauses, in the order SQL expects.', lines: [
       { code: 'SELECT id, total', why: 'SELECT and its columns open the query.' },
       { code: 'FROM orders', why: 'FROM comes straight after the columns.' },
       { code: "WHERE status = 'paid'", why: 'WHERE follows FROM.' },

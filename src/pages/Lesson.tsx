@@ -1,37 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { findLesson, lessonsOf, stepId } from '../content/catalog.ts'
 import { boot } from '../engine/client.ts'
-import { answer, finishLesson, getProgress, useProgress, visit } from '../lib/progress.ts'
-import { Art, Bar } from '../ui/bits.tsx'
-import { StepView } from '../ui/Step.tsx'
+import { answer, finishLesson, getProgress, saveWork, useProgress, visit } from '../lib/progress.ts'
+import { Bar, Icon } from '../ui/bits.tsx'
+import { TakeHome } from '../ui/TakeHome.tsx'
+import { Player } from '../ui/Player.tsx'
 
 export function LessonPage({ id }: { id: string }) {
   const { course, lesson, index } = findLesson(id)!
   const [i, setI] = useState(() => { const l = getProgress().last; return l?.lesson === id && l.step < lesson.steps.length && !getProgress().lessons[id] ? l.step : 0 })
   const [end, setEnd] = useState(false)
-  const top = useRef<HTMLElement>(null)
   const p = useProgress()
   useEffect(() => { boot() }, [])
-  useEffect(() => { if (!end) visit(id, i); scrollTo(0, 0); top.current?.focus({ preventScroll: true }) }, [id, i, end])
-  const all = lessonsOf(course), after = all[index + 1]
-  const last = i === lesson.steps.length - 1
-  // Finishing needs every question answered correctly, including ones that were skipped back to.
-  const open = lesson.steps.findIndex((s, k) => s.t !== 'read' && !p.steps[stepId(lesson, k)]?.ok)
-  const go = () => {
+  useEffect(() => { if (!end) visit(id, i) }, [id, i, end])
+  const all = lessonsOf(course), after = all[index + 1], last = i === lesson.steps.length - 1
+  const ok = (k: number) => lesson.steps[k].t === 'read' || !!p.steps[stepId(lesson, k)]?.ok
+  // Finishing needs every question answered correctly.
+  const open = lesson.steps.findIndex((_, k) => !ok(k))
+  const next = () => {
     if (!last) return setI(i + 1)
     if (open >= 0) return setI(open)
     finishLesson(id); setEnd(true)
   }
-  const complete = all.every((l) => p.lessons[l.id])
-  return <main className="wrap lesson" ref={top} tabIndex={-1}>
-    <header><a href={`#course-${course.id}`} aria-label="Close lesson">[x]</a><span>{lesson.title}</span><Bar done={end ? lesson.steps.length : i} total={lesson.steps.length} cells={14} />
-      <button className="btn quiet small" disabled={i === 0 || end} onClick={() => setI(i - 1)}>Back</button></header>
-    {end ? <div className="single finish">
-      <Art>{lesson.project ? `   \\(^_^)/\n  +---------+\n  | shipped |\n  +---------+` : `   (^_^)b\n  +--------+\n  |  done  |\n  +--------+`}</Art>
-      <h1>{lesson.project ? 'Project finished' : `${lesson.title}: done`}</h1>
-      <p>{complete ? `That was the last piece. Your ${course.title} certificate is ready.` : after ? `Up next: ${after.title}. ${after.summary}.` : 'Finish the remaining lessons to earn your certificate.'}</p>
-      <div className="actions">{complete ? <a className="btn" href="#certificates">Get your certificate</a> : after ? <a className="btn" href={`#${after.id}`}>Next lesson</a> : null}<a className="btn quiet" href={`#course-${course.id}`}>All lessons</a></div>
-    </div> : <StepView key={`${id}:${i}`} id={stepId(lesson, i)} step={lesson.steps[i]} onAnswer={(ok) => answer(stepId(lesson, i), ok)}
-      next={<button className="btn" onClick={go}>{last && open < 0 ? 'Finish lesson' : last ? 'Go to the question you missed' : 'Next'}</button>} />}
-  </main>
+  if (end) {
+    const done = all.filter((l) => p.lessons[l.id]).length, complete = done === all.length
+    const asked = lesson.steps.map((s, k) => ({ s, r: p.steps[stepId(lesson, k)] })).filter((x) => x.s.t !== 'read')
+    const first = asked.filter((x) => x.r?.tries === 1).length
+    return <main className="player finish"><div className="stage"><div>
+      <span className="seal"><Icon name="check" size={52} /></span>
+      <h1>{lesson.project ? 'Project finished' : `You finished ${lesson.title}`}</h1>
+      <p>{first === asked.length ? `All ${asked.length} questions right on the first try.` : `${first} of ${asked.length} right on the first try. The others are waiting in Review.`}</p>
+      {lesson.file && <TakeHome lesson={lesson} />}
+      <p className="where"><Bar done={done} total={all.length} /><span>{done} of {all.length} lessons in {course.title}</span></p>
+      {!complete && after && <a className="upnext" href={`#${after.id}`}><span>Up next</span><b>{after.title}</b><small>{after.summary}</small></a>}
+    </div></div><div className="tray"><div>{complete ? <a className="btn big" href="#certificates">Get your certificate</a> : after ? <a className="btn big" href={`#${after.id}`}>Start next lesson</a> : <a className="btn big" href={`#course-${course.id}`}>Finish the other lessons</a>}<a className="link" href={`#course-${course.id}`}>All lessons</a></div></div></main>
+  }
+  return <Player title={lesson.title} close={`#course-${course.id}`} xp={p.xp} at={i} total={lesson.steps.length} id={stepId(lesson, i)} step={lesson.steps[i]}
+    onAnswer={(right, sql) => { answer(stepId(lesson, i), right); if (right && sql && lesson.file) saveWork(stepId(lesson, i), sql) }} onNext={next} nextLabel={last && open < 0 ? 'Finish lesson' : last ? 'Go to the question you missed' : 'Continue'}
+    onBack={i ? () => setI(i - 1) : undefined} onForward={!last && ok(i) ? () => setI(i + 1) : undefined} />
 }

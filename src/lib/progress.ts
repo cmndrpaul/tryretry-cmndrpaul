@@ -9,10 +9,12 @@ export type Progress = {
   steps: Record<string, { tries: number; ok: boolean; review: boolean }>
   lessons: Record<string, string>
   certs: Record<string, Cert>
+  /** Accepted SQL from build projects, so it can be downloaded. */
+  work: Record<string, string>
   last?: { lesson: string; step: number }
 }
 const KEY = 'caret.progress'
-const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {} })
+const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {} })
 
 function load(): Progress {
   try {
@@ -47,6 +49,7 @@ export function answer(id: string, ok: boolean, inReview = false) {
     return ok && !was.ok ? earn(next, 10) : next
   })
 }
+export const saveWork = (id: string, sql: string) => update((p) => ({ ...p, work: { ...p.work, [id]: sql } }))
 export const visit = (lesson: string, step: number) => update((p) => ({ ...p, last: { lesson, step } }))
 export function finishLesson(id: string) {
   update((p) => p.lessons[id] ? p : earn({ ...p, lessons: { ...p.lessons, [id]: localDay() } }, 20))
