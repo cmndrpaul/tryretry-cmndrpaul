@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { brand } from '../brand.ts'
 import type { Table } from '../engine/run.ts'
 
 /** Course text supports `code`, **bold** and blank lines. */
@@ -26,7 +27,7 @@ export const Empty = ({ icon, title, text, children, page }: { icon: keyof typeo
   return <><span className="empty-icon"><Icon name={icon} size={30} /></span><Title>{title}</Title><p>{text}</p>{children}</>
 }
 
-export const Logo = () => <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--navy)" /><path d="M7.500 18.500L15 11l7.500 7.500" fill="none" stroke="var(--gold)" strokeWidth="3.400" strokeLinecap="round" strokeLinejoin="round" /></svg>
+export const Logo = () => <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--navy)" /><path d={brand.mark} fill="none" stroke="var(--gold)" strokeWidth="2.800" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
 export function Bar({ done, total }: { done: number; total: number }) {
   return <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Progress"><i style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></span>

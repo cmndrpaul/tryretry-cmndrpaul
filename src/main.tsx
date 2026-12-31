@@ -33,9 +33,9 @@ function Page({ route }: { route: string }) {
   return <Home />
 }
 
-const MODE = 'caret.mode'
+const MODE = 'tryloop.mode'
 const root = document.documentElement
-try { root.dataset.mode = localStorage.getItem(MODE) ?? '' } catch { /* follow the device */ }
+try { root.dataset.mode = localStorage.getItem(MODE) ?? localStorage.getItem('caret.mode') ?? '' } catch { /* follow the device */ }
 function ModeButton() {
   const [dark, setDark] = useState(() => getComputedStyle(root).colorScheme === 'dark' || (getComputedStyle(root).colorScheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
   const to = dark ? 'light' : 'dark'

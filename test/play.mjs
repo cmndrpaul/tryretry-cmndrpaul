@@ -13,7 +13,7 @@ const plain = (t) => t.replace(/`|\*\*/g, '')
 let checked = 0, script
 async function open(size, seed) {
   const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? 'light', isMobile: size[0] < 500, hasTouch: size[0] < 500 })
-  if (seed) await cx.addInitScript((s) => { if (!localStorage.getItem('caret.progress')) localStorage.setItem('caret.progress', s) }, JSON.stringify(seed))
+  if (seed) await cx.addInitScript((s) => { if (!localStorage.getItem('tryloop.progress')) localStorage.setItem('tryloop.progress', s) }, JSON.stringify(seed))
   const page = await cx.newPage()
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   const shot = (n, o = {}) => shots && page.screenshot({ path: `${shots}/${n}.png`, ...o })
@@ -84,6 +84,8 @@ async function motion() {
   const { page, shot } = await open([1366, 800], done(6)), say = (ok, what) => { if (!ok) errors.push(`motion: ${what}`) }
   const rising = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.translate) && a.playState === 'running').length)
   await page.goto(url); await page.waitForSelector('.hero h1'); say(await rising() > 3, 'nothing fades up on load')
+  // Progress saved under the app's first name is still there.
+  const moved = await b.newContext(); await moved.addInitScript((s) => localStorage.setItem('caret.progress', s), JSON.stringify(done(6))); const old = await moved.newPage(); await old.goto(url); say((await old.locator('.stats').innerText()).includes('420 XP'), 'earlier progress is lost'); await moved.close()
   await page.reload(); await page.waitForSelector('.hero h1'); say(await rising() > 3, 'nothing fades up after a reload'); await page.waitForTimeout(200); await shot('motion-load')
   const wait = await page.locator('[data-rise]').count(); say(wait > 10, 'nothing waits below'); await page.waitForTimeout(1500)
   await page.mouse.move(600, 500); await page.mouse.wheel(0, 900); await page.waitForTimeout(250); say(await rising() > 0 && await page.locator('[data-rise]').count() < wait, 'nothing fades up on scroll'); await shot('motion-scroll'); await rest(page, 'home')
@@ -116,9 +118,9 @@ async function stuck() {
   await page.goto(url)
   for (const l of lessons) for (const [i, s] of l.steps.entries()) if (s.t !== 'read' && !seen.has(s.t)) {
     seen.add(s.t)
-    await page.evaluate(([lesson, step]) => localStorage.setItem('caret.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i]).catch(() => {})
+    await page.evaluate(([lesson, step]) => localStorage.setItem('tryloop.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i]).catch(() => {})
     await page.goto(`${url}?${l.id}-${i}#${l.id}`)
-    if (!await page.evaluate(() => localStorage.getItem('caret.progress')?.includes('"at"'))) errors.push('no saved place')
+    if (!await page.evaluate(() => localStorage.getItem('tryloop.progress')?.includes('"at"'))) errors.push('no saved place')
     const help = page.getByRole('button', { name: 'Stuck?' })
     if (s.t === 'choice' || s.t === 'output') { for (const o of s.options.slice(1)) await help.click(); await page.locator('.option.bad').nth(s.options.length - 2).waitFor({ timeout: 2000 }).catch(() => errors.push(`stuck ${s.t}`)) }
     else if (s.t === 'write' || s.t === 'fix' || s.t === 'build') { await help.click(); await help.click(); await page.locator('.note pre').waitFor({ timeout: 2000 }).catch(() => errors.push(`stuck ${s.t}`)) }
@@ -133,9 +135,9 @@ async function certificate() {
   await page.waitForSelector('.paper canvas'); await shot('certificate')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()])
   pdf = { name: dl.suggestedFilename(), bytes: fs.statSync(await dl.path()).size }
-  const number = await page.evaluate((c) => JSON.parse(localStorage.getItem('caret.progress')).certs[c].id, id)
+  const number = await page.evaluate((c) => JSON.parse(localStorage.getItem('tryloop.progress')).certs[c].id, id)
   await page.reload(); await page.waitForSelector('.paper canvas')
-  if (number !== await page.evaluate((c) => JSON.parse(localStorage.getItem('caret.progress')).certs[c].id, id)) errors.push('certificate changed after a reload')
+  if (number !== await page.evaluate((c) => JSON.parse(localStorage.getItem('tryloop.progress')).certs[c].id, id)) errors.push('certificate changed after a reload')
   if (id !== 'sql-1') return
   // A question leaves the review list once it is answered correctly there.
   await page.goto(`${url}#review`); await page.getByRole('radio').filter({ hasText: 'Everything recorded about one product' }).click(); await page.getByRole('button', { name: 'Check', exact: true }).click()

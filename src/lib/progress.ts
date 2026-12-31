@@ -16,12 +16,12 @@ export type Progress = {
   /** Courses and job paths on the My Courses page, with the time they were last opened. */
   started: Record<string, number>; paths: Record<string, number>
 }
-const KEY = 'caret.progress'
+const KEY = 'tryloop.progress', OLD = 'caret.progress'
 const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, at: {}, started: {}, paths: {} })
 
 function load(): Progress {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    const p = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD) ?? 'null')
     if (p?.v === 1) {
       const { last, ...old } = { ...empty(), ...p }
       // Progress saved before My Courses existed still belongs there.

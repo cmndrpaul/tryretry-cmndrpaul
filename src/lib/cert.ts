@@ -21,7 +21,7 @@ export async function drawCert(c: Cert): Promise<HTMLCanvasElement> {
   }
   g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round'
   g.beginPath(); g.arc(side / 2, H / 2, 112, 0, 7); g.fill()
-  g.strokeStyle = '#0b1e3f'; g.lineWidth = 24; g.beginPath(); g.moveTo(side / 2 - 52, H / 2 + 26); g.lineTo(side / 2, H / 2 - 28); g.lineTo(side / 2 + 52, H / 2 + 26); g.stroke()
+  g.save(); g.translate(side / 2, H / 2); g.scale(9, 9); g.translate(-15, -15); g.strokeStyle = '#0b1e3f'; g.lineWidth = 2.6; g.stroke(new Path2D(brand.mark)); g.restore()
 
   g.textAlign = 'left'
   const text = (s: string, y: number, weight: number, size: number, font: string, color: string, max = W - x - 80) => {

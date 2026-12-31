@@ -1,4 +1,4 @@
-# Caret
+# Tryloop
 
 Interactive coding courses that run in the browser. All four Beginner courses are open: **SQL** (18 lessons, two projects), **PostgreSQL**, **MySQL** and **Python** (12 lessons and a project each). Every course ends with something the learner builds and downloads, and a certificate. Three job paths start with these courses.
 
@@ -19,7 +19,7 @@ Then open the address it prints.
 | What | Where |
 |---|---|
 | Colors | `src/theme.css` |
-| App name | `src/brand.ts` |
+| App name and logo | `src/brand.ts` |
 | Lessons | `src/content/<course>/`, written with the helpers in `make.ts` |
 | Course and career lists | `src/content/catalog.ts` |
 | Practice databases | `schema.ts`, `library.ts` or `data.ts` in each course |
