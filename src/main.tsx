@@ -7,6 +7,7 @@ import './theme.css'
 import './style.css'
 import { Icon, Logo } from './ui/bits.tsx'
 import { Field } from './ui/Field.tsx'
+import { fadeTo, watchRise } from './ui/motion.ts'
 import { brand } from './brand.ts'
 import { careers, courses, findLesson } from './content/catalog.ts'
 import { reviewIds, streak, useProgress } from './lib/progress.ts'
@@ -38,7 +39,7 @@ try { root.dataset.mode = localStorage.getItem(MODE) ?? '' } catch { /* follow t
 function ModeButton() {
   const [dark, setDark] = useState(() => getComputedStyle(root).colorScheme === 'dark' || (getComputedStyle(root).colorScheme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
   const to = dark ? 'light' : 'dark'
-  return <button className="mode" aria-label={`Switch to ${to} mode`} onClick={() => { root.dataset.mode = to; setDark(!dark); try { localStorage.setItem(MODE, to) } catch { /* lasts for this visit */ } }}><Icon name={dark ? 'sun' : 'moon'} size={20} /></button>
+  return <button className="mode" aria-label={`Switch to ${to} mode`} onClick={() => { fadeTo(() => { root.dataset.mode = to }); setDark(!dark); try { localStorage.setItem(MODE, to) } catch { /* lasts for this visit */ } }}><Icon name={dark ? 'sun' : 'moon'} size={20} /></button>
 }
 
 function App() {
@@ -50,10 +51,12 @@ function App() {
     {!(route === 'review' && due > 0) && <nav><div className="wrap">
       <a className="logo" href="#home" aria-label={`${brand.name} home`}><Logo /><span>{brand.name}</span></a>
       <div>{[['my-courses', 'My courses'], ['courses', 'Courses'], ['jobs', 'Job paths'], ['review', 'Review'], ['certificates', 'Certificates']].map(([to, name]) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
-      <span className="stats">{days > 0 && <span>{days} day streak</span>}<span>{p.xp} XP</span></span><ModeButton />
+      <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span><ModeButton />
     </div></nav>}
     <Page route={route} />
     {route !== 'review' && <footer className="site"><div className="wrap">Practice data is made up. Your code runs in your own browser, and your progress is saved there too.</div></footer>}
   </>
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const app = document.getElementById('root')!
+watchRise(app)
+createRoot(app).render(<App />)

@@ -1,5 +1,5 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=play, pages, stuck, flow or cert runs one part.
+// ONLY=motion, play, pages, stuck, flow or cert runs one part.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { courses, lessonsOf } from '../src/content/catalog.ts'
@@ -67,10 +67,46 @@ async function play(group, size) {
   }
 }
 
+/** Scrolls down like a person. Everything must have faded in by the end. */
+async function rest(page, tag) {
+  await page.waitForTimeout(300)
+  for (let y = 0, max = 1; y <= max; y += 450) { max = await page.evaluate((y) => { scrollTo(0, y); return document.documentElement.scrollHeight - innerHeight }, y); await page.waitForTimeout(60) }
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(100)
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
+  // Cards further along a carousel fade in when it is moved.
+  const left = await page.evaluate(() => [...document.querySelectorAll('[data-rise]')].filter((e) => !e.closest('.slide')).map((e) => e.className || e.tagName))
+  if (left.length) errors.push(`${tag}: still hidden: ${left}`)
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(80)
+}
+
+/** Fade up on load and on scroll, the line under the menu, hover effects, and none of it for people who turned motion off. */
+async function motion() {
+  const { page, shot } = await open([1366, 800], done(6)), say = (ok, what) => { if (!ok) errors.push(`motion: ${what}`) }
+  const rising = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.translate) && a.playState === 'running').length)
+  await page.goto(url); await page.waitForSelector('.hero h1'); say(await rising() > 3, 'nothing fades up on load')
+  await page.reload(); await page.waitForSelector('.hero h1'); say(await rising() > 3, 'nothing fades up after a reload'); await page.waitForTimeout(200); await shot('motion-load')
+  const wait = await page.locator('[data-rise]').count(); say(wait > 10, 'nothing waits below'); await page.waitForTimeout(1500)
+  await page.mouse.move(600, 500); await page.mouse.wheel(0, 900); await page.waitForTimeout(250); say(await rising() > 0 && await page.locator('[data-rise]').count() < wait, 'nothing fades up on scroll'); await shot('motion-scroll'); await rest(page, 'home')
+  const line = page.locator('nav .wrap > div a').nth(1), box = await line.boundingBox(), look = () => line.evaluate((e) => { const s = getComputedStyle(e, '::after'); return { x: new DOMMatrix(s.transform).a, from: parseFloat(s.transformOrigin) } })
+  say((await look()).x === 0, 'the line shows without hover'); await page.mouse.move(box.x + 20, box.y + 20); const xs = []; for (let i = 0; i < 9; i++) { xs.push(await look()); if (i === 3) await shot('motion-line'); await page.waitForTimeout(50) } await page.waitForTimeout(250)
+  say(xs.some((v) => v.x > .05 && v.x < .95) && xs.every((v, i) => !i || v.x >= xs[i - 1].x) && xs.at(-1).from === 0 && (await look()).x === 1, `line ${JSON.stringify(xs)}`)
+  await page.mouse.move(600, 700); await page.waitForTimeout(150); const out = await look(); say(out.x < 1 && out.from > 10, `line does not leave to the right ${JSON.stringify(out)}`); await page.waitForTimeout(500); say((await look()).x === 0, 'line stays')
+  for (const [r, what] of [['home', '.hero .btn'], ['courses', '.card .btn'], ['courses', '.card'], ['my-courses', '.row .btn']]) {
+    await page.goto(`${url}#${r}`); await rest(page, r); const el = page.locator(what).first(), a = await el.boundingBox()
+    // The very bottom edge must not flicker.
+    await page.mouse.move(a.x + 30, a.y + a.height - 1); await page.waitForTimeout(400); const ys = []; for (let i = 0; i < 6; i++) { ys.push((await el.boundingBox()).y); await page.waitForTimeout(40) }
+    say(ys.every((y) => y === ys[0]) && ys[0] < a.y, `${r} ${what} does not lift calmly: ${ys} from ${a.y}`); await shot(`motion-${r}`); await page.mouse.move(2, 2); await page.waitForTimeout(100)
+  }
+  await page.goto(`${url}#my-courses`); await rest(page, 'mine'); await page.locator('.row .menu > button').first().click(); await page.waitForTimeout(300); await shot('motion-menu'); await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click(); await page.waitForTimeout(500); say(await page.evaluate(() => document.documentElement.dataset.mode) === 'dark', 'dark mode'); await shot('motion-dark')
+  const cx = await b.newContext({ viewport: { width: 1366, height: 800 }, reducedMotion: 'reduce' }), calm = await cx.newPage(); await calm.goto(url); await calm.waitForSelector('.hero h1')
+  say(await calm.evaluate(() => document.querySelectorAll('[data-rise]').length + document.getAnimations().length) === 0, 'motion is off, but something moves or hides')
+}
+
 async function pages(size, name) {
   const { page, shot, wide } = await open(size, done(6))
   for (const r of ['home', 'my-courses', 'courses', 'jobs', 'job-data-scientist', `course-${id}`, 'review', 'certificates', `${id}-1`, `${id}-5`, `${id}-build`]) {
-    await page.goto(`${url}#${r}`); await page.waitForTimeout(500); await wide(`${name} ${r}`); await shot(`${name}-${r}`, { fullPage: !r.startsWith(id) && r !== 'review' })
+    await page.goto(`${url}#${r}`); await rest(page, `${name} ${r}`); await wide(`${name} ${r}`); await shot(`${name}-${r}`, { fullPage: !r.startsWith(id) && r !== 'review' })
   }
 }
 
@@ -130,7 +166,7 @@ async function flow() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { stuck, flow, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { motion, stuck, flow, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (!part || part === name) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)

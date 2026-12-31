@@ -12,7 +12,7 @@ export function Player(p: Props) {
     <header>
       <a className="quit" href={p.close} aria-label={`Close ${p.title}`}><Icon name="close" /><span>{p.title}</span></a>
       {p.step.t !== 'read' && <button className="stuck" onClick={() => setStuck(stuck + 1)}><Icon name="bulb" />Stuck?</button>}
-      <span className="xp">{p.xp} XP</span>
+      <span className="xp"><span key={p.xp} className="bump">{p.xp} XP</span></span>
       <div className="track"><button aria-label="Previous step" disabled={!p.onBack} onClick={p.onBack}><Icon name="left" size={26} /></button>
         <span role="progressbar" aria-label="Lesson progress" aria-valuemin={1} aria-valuemax={p.total} aria-valuenow={p.at + 1}><i style={{ width: `${((p.at + 1) / p.total) * 100}%` }} /></span>
         <button aria-label="Next step" disabled={!p.onForward} onClick={p.onForward}><Icon name="right" size={26} /></button></div>

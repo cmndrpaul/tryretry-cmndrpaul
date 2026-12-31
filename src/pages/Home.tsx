@@ -38,7 +38,7 @@ function Mistake() {
   const [at, setAt] = useState(1), t = tries[at]
   return <section className="wrap mistake"><div><h2>Pick a wrong one on purpose</h2><p>You learn more from a mistake when someone tells you what happened. That is how every exercise here works, with no lives to lose.</p></div>
     <div><p>Which line finds customers in Cebu City?</p>{tries.map((x, i) => <button key={x.text} aria-pressed={i === at} className={i === at ? (x.ok ? 'good' : 'bad') : ''} onClick={() => setAt(i)}><code>{x.text}</code></button>)}
-      <div className={`note ${t.ok ? 'good' : 'bad'}`} role="status"><Icon name={t.ok ? 'check' : 'close'} /><span><Inline text={t.why} /></span></div></div></section>
+      <div className={`note ${t.ok ? 'good' : 'bad'}`} role="status"><Icon name={t.ok ? 'check' : 'close'} /><span key={at} className="swap"><Inline text={t.why} /></span></div></div></section>
 }
 
 function Sample() {
