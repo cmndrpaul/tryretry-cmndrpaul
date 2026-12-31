@@ -42,6 +42,10 @@ describe('Python explanations', () => {
     ['print("Hi)', /quote is not closed/], ['print("Hi"', /bracket is not closed/], ['Print("Hi")', /does not know Print/], ['if True\n    print(1)', /colon is missing/], ['if True:\nprint(1)', /must be indented/], ['  print(1)', /Too many spaces/],
     ['print("a" + 1)', /do not mix/], ['print(1 + "a")', /do not mix/], ['x = [1]\nprint(x[3])', /position does not exist/], ['x = {}\nprint(x["a"])', /No key/], ['print(1/0)', /Division by zero/], ['int("abc")', /not a number/], ['x = 5\nif x = 5:\n    print(1)', /One = or two/],
     ['"a".push("b")', /It has no push/], ['print(“Hi”)', /Curly/], ['input()', /more input/], ['while True:\n    print("spam spam spam")', /without end/], ['print "Hi"', /needs brackets/], ['print("5" > 3)', /cannot be compared/],
+    ['open("no.csv")', /no file called no\.csv/], ['import json\njson.loads("")', /not valid JSON/], ['open("a", "w").read()', /opened for something else/], ['with open("a", "w") as f:\n    pass\nf.write("x")', /already closed/], ['open("a", "w", encoding="cp1252").write("ñ!")\nopen("a", encoding="utf-8").read()', /letters do not fit/],
+    ['assert 1 == 2', /test failed/], ['import nothere', /no module called nothere/], ['from math import nothere', /not in the module/], ['from decimal import Decimal\nDecimal("abc")', /not a number/], ['from decimal import Decimal\nDecimal("1") + 0.5', /Decimal and float/], ['a, b = 1, 2, 3', /number of names/],
+    ['def f(a):\n    pass\nf(b=1)', /does not take b/], ['def f(a):\n    pass\nf()', /value is missing/], ['print({[1]: 2})', /cannot be a key/], ['import json\njson.dumps({1, 2})', /JSON cannot store/], ['"3" * "4"', /cannot be multiplied/], ['from datetime import date\ndate(2026, 3, 5) + 1', /work with dates/], ['sorted([{}, {}])', /in order/], ['next(iter([]))', /nothing left/],
+    ['from dataclasses import dataclass\n@dataclass(frozen=True)\nclass A:\n    x: int\nA(1).x = 2', /x cannot be changed/], ['class A:\n    @property\n    def t(self):\n        return 1\nA().t = 2', /t is worked out/], ['def f():\n    pass\nf() + 1', /no value here/],
   ])('%s', async (code, title) => { const v = gradePython(step, code, runPython(await python(), '', code), 'Hi\n3\n'); expect(v.ok).toBe(false); expect(v.title).toMatch(title) })
 })
 
@@ -98,6 +102,9 @@ describe('Python in the browser', () => {
     await says("open('a.txt', 'w').write('hi')")
     expect(await says("import os\nprint(os.listdir())")).toBe('[]\n')
     expect(await says("print(open('a.txt').read())", "with open('a.txt', 'w') as f:\n    f.write('kept')")).toBe('kept\n')
+  })
+  it('reads the modules of the learner again on every run, and leaves nothing extra in the folder', async () => {
+    for (const n of [1, 2]) expect(await says('import os, prices\nprint(prices.x, os.listdir())', `open('prices.py', 'w').write('x = ${n}')`)).toBe(`${n} ['prices.py']\n`)
   })
   it('knows classes by name', async () => expect(await says("import pickle\nfrom dataclasses import dataclass\n@dataclass\nclass A:\n    x: int\nprint(pickle.loads(pickle.dumps(A(2))))")).toBe('A(x=2)\n'))
 })

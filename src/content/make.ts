@@ -2,7 +2,7 @@ import type { Check, Must, Option, Step } from './types.ts'
 
 /** Short ways to write course steps. In every list of answers the right one comes first. */
 type Pair = [text: string, why: string]
-type Extra = Pick<Step, 'show' | 'db' | 'inputs'>
+type Extra = Pick<Step, 'show' | 'db' | 'inputs' | 'files'>
 const options = (all: Pair[]): Option[] => all.map(([text, why], i) => (i ? { text, why } : { text, ok: true, why }))
 export const read = (title: string, body: string, code?: string, x?: Extra & { fails?: boolean }): Step => ({ t: 'read', title, body, code, ...x })
 export const ask = (q: string, answers: Pair[], x?: Extra & { code?: string }): Step => ({ t: 'choice', q, options: options(answers), ...x })

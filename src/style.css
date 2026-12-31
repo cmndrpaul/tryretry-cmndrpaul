@@ -85,6 +85,7 @@
   .slide { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 8px 2px 14px; margin: 6px -2px 0; scroll-padding: 2px; } .slide > * { flex: 0 0 min(362px, 84%); scroll-snap-align: start; }
 
   .printed pre { background: #0b1e3f; color: #edf0f6; border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow: auto; max-height: 260px; }
+  .file { margin-bottom: 14px; } .file pre { background: var(--tray); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.5; overflow: auto; max-height: 220px; }
   .typed { font-size: 15px; } .typed code { margin-left: 6px; } .sofar { margin-top: 14px; } .sofar summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; } .sofar summary::before { content: '+'; width: 20px; font: 700 18px var(--mono); color: var(--accent); } .sofar[open] summary::before { content: '-'; } .sofar pre { font-size: 14px; max-height: 260px; margin: 0; }
 
   .proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding-block: 44px 36px; } .proof p { margin: 10px 0 18px; max-width: 44ch; font-size: 17px; } .proof .paper { rotate: 2deg; }

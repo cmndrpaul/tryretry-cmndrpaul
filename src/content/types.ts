@@ -14,7 +14,7 @@ export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: '
 export type Check = { label: string; why: string; probe: string; rejects?: string; example: string }
 
 /** `db` picks one of the course's practice databases. Without it, a step uses `main`. */
-export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[] } & (
+export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]; /** Python only: files that are in the folder before the program runs, by name. The learner sees them. */ files?: Record<string, string> } & (
   | { t: 'read'; title: string; body: string; code?: string; /** The example shows an error on purpose. */ fails?: boolean }
   | { t: 'choice'; q: string; code?: string; options: Option[] }
   /** The tests run `code` and check that the right option is the true output. */
