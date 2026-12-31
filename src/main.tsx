@@ -58,7 +58,7 @@ function App() {
       {me.status === 'in' ? <a className="me" href="#account" aria-label="Your account" title={me.email}><span className="avatar">{me.email[0]?.toUpperCase()}</span></a> : <a className="me" href="#account" aria-current={route === 'account' ? 'page' : undefined}>Log in</a>}<ModeButton />
     </div></nav>
     <Page route={route} />
-    <footer className="site"><div className="wrap">Practice data is made up. {me.status === 'in' ? 'Your code runs in your own browser, and your progress is saved to your account.' : <>Your code runs in your own browser, and your progress is saved there too. <a className="link" href="#account">Log in</a> to keep it on every device.</>}</div></footer>
+    <footer className="site"><div className="wrap">Practice data is made up. {me.status === 'in' ? 'Progress is saved to your account.' : <>Progress stays in this browser until you <a className="link" href="#account">log in</a>.</>} <a className="link" href="privacy.html">Privacy</a></div></footer>
   </>
 }
 const app = document.getElementById('root')!
