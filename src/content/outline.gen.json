@@ -1,5 +1,211 @@
 [
  {
+  "id": "html-css",
+  "title": "HTML and CSS",
+  "blurb": "Your first web page, from an empty file to a finished site. No experience needed. You work for a small company that rents out cabins by a lake, and build the landing page they need: clear for guests, good on phones, and open to people who use a keyboard or a screen reader.",
+  "outcomes": [
+   "Structure a page so that people, search engines and screen readers understand it",
+   "Style text, colors and space with modern CSS",
+   "Build layouts with flexbox and grid",
+   "Make one page work on phones and large screens",
+   "Write forms that are easy to fill in, with a keyboard too",
+   "Find out why a style does not work"
+  ],
+  "lang": "web",
+  "units": [
+   {
+    "title": "Your first page",
+    "lessons": [
+     {
+      "id": "html-css-1",
+      "title": "What a page is made of",
+      "summary": "Tags, elements and nesting",
+      "steps": "read choice blank read order write read output fix"
+     },
+     {
+      "id": "html-css-2",
+      "title": "Headings and lists",
+      "summary": "Give a text an outline",
+      "steps": "read choice write read choice write fix"
+     },
+     {
+      "id": "html-css-3",
+      "title": "Links",
+      "summary": "Lead people to the next page",
+      "steps": "read blank choice write read choice write fix"
+     },
+     {
+      "id": "html-css-4",
+      "title": "Images",
+      "summary": "Pictures that everyone can use",
+      "steps": "read blank choice write read choice fix write"
+     },
+     {
+      "id": "html-css-5",
+      "title": "The page skeleton",
+      "summary": "What every real page needs",
+      "steps": "read choice order read choice write fix"
+     }
+    ]
+   },
+   {
+    "title": "Pages that make sense",
+    "lessons": [
+     {
+      "id": "html-css-6",
+      "title": "The parts of a page",
+      "summary": "header, nav, main, section, footer",
+      "steps": "read match choice write read blank write fix"
+     },
+     {
+      "id": "html-css-7",
+      "title": "Tables",
+      "summary": "Prices, times and other data",
+      "steps": "read output choice read blank write fix write"
+     },
+     {
+      "id": "html-css-8",
+      "title": "Forms",
+      "summary": "Fields, labels and a button",
+      "steps": "read blank choice write read match write fix"
+     },
+     {
+      "id": "html-css-9",
+      "title": "Forms that help",
+      "summary": "Choices, required fields, autofill",
+      "steps": "read choice write read write read fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Style with CSS",
+    "lessons": [
+     {
+      "id": "html-css-10",
+      "title": "Your first style rules",
+      "summary": "Selectors, properties and values",
+      "steps": "read blank write read match write read fix"
+     },
+     {
+      "id": "html-css-11",
+      "title": "Which rule wins",
+      "summary": "Specificity, inheritance",
+      "steps": "read output choice read write read choice fix"
+     },
+     {
+      "id": "html-css-12",
+      "title": "Colors",
+      "summary": "Contrast and custom properties",
+      "steps": "read choice read output fix read blank write"
+     },
+     {
+      "id": "html-css-13",
+      "title": "Text that reads well",
+      "summary": "Fonts, rem, line height, width",
+      "steps": "read choice read output write read write write"
+     },
+     {
+      "id": "html-css-14",
+      "title": "The box model",
+      "summary": "Padding, border, margin and width",
+      "steps": "read choice write read blank read output fix"
+     },
+     {
+      "id": "html-css-15",
+      "title": "Space and centering",
+      "summary": "Block, inline and margins",
+      "steps": "read choice read output read choice write write"
+     }
+    ]
+   },
+   {
+    "title": "Layout",
+    "lessons": [
+     {
+      "id": "html-css-16",
+      "title": "Flexbox",
+      "summary": "Things in a row",
+      "steps": "read choice write read match write read fix"
+     },
+     {
+      "id": "html-css-17",
+      "title": "Grid",
+      "summary": "Columns and rows",
+      "steps": "read output write read blank write choice fix"
+     },
+     {
+      "id": "html-css-18",
+      "title": "Images that fit and load fast",
+      "summary": "Sizes, cropping, lazy loading",
+      "steps": "read fix read choice write read choice write"
+     },
+     {
+      "id": "html-css-19",
+      "title": "Position",
+      "summary": "Badges, sticky headers, layers",
+      "steps": "read choice write read write blank choice fix"
+     }
+    ]
+   },
+   {
+    "title": "For every screen and every person",
+    "lessons": [
+     {
+      "id": "html-css-20",
+      "title": "Phone first",
+      "summary": "Media queries",
+      "steps": "read output order write choice fix write"
+     },
+     {
+      "id": "html-css-21",
+      "title": "Layouts that adapt alone",
+      "summary": "clamp, auto-fit and minmax",
+      "steps": "read output write read choice write read fix"
+     },
+     {
+      "id": "html-css-22",
+      "title": "Hover, focus and motion",
+      "summary": "React to the visitor",
+      "steps": "read write read choice fix read write read write"
+     },
+     {
+      "id": "html-css-23",
+      "title": "Dark mode",
+      "summary": "One page, two sets of colors",
+      "steps": "read blank read write choice fix write"
+     },
+     {
+      "id": "html-css-24",
+      "title": "Open to everyone",
+      "summary": "Keyboard and screen readers",
+      "steps": "read fix read write read write read write match"
+     }
+    ]
+   },
+   {
+    "title": "Your own website",
+    "lessons": [
+     {
+      "id": "html-css-project",
+      "title": "A week at Quillmere",
+      "summary": "Seven tasks with little help",
+      "project": true,
+      "steps": "write fix write write choice fix write"
+     },
+     {
+      "id": "html-css-build",
+      "title": "Build a landing page",
+      "summary": "The website of Quillmere Cabins",
+      "project": true,
+      "file": "quillmere.html",
+      "built": "landing page",
+      "steps": "read build build build build build build build build build build build build build build read read choice"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "mysql-1",
   "title": "Introduction to MySQL",
   "blurb": "Learn the database behind many websites. You question the data of a small cinema, then build the complete database of an online shop.",

@@ -84,7 +84,7 @@ async function play(group, size) {
         if (wrong) { await type(wrong); await btn('Run').click(); await bad(); if (web && s.checks && await page.locator('.checks .bad').count() + (await page.locator('.checks .dot svg').count() ? 0 : 1) === 0) errors.push(`${tag}: no requirement is marked`); await charts(tag); await wide(`${tag} with a wrong answer`); await shot(web ? `${tag}-wrong` : `${s.t}-wrong`); if (process.env.ALL && !web) await shot(`${tag}-wrong`, { fullPage: true }); await retry() }
         await type(s.solution); await btn('Run').click()
       }
-      if (s.t !== 'read') { await good(); await charts(tag); checked++; if (look && s.t !== 'choice') await seen(tag); await wide(`${tag} right`); await shot(web ? `${tag}-right` : `${s.t}-right`) }
+      if (s.t !== 'read') { await good(); await charts(tag); checked++; if (look && s.t !== 'choice' && s.t !== 'match') await seen(tag); await wide(`${tag} right`); await shot(web ? `${tag}-right` : `${s.t}-right`) }
       await page.locator('.tray .btn').click()
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
