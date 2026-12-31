@@ -117,6 +117,200 @@
   ]
  },
  {
+  "id": "pandas",
+  "title": "pandas",
+  "blurb": "Work with whole tables in Python: load them, find what is wrong, repair it honestly, and answer real questions. You work for the travel office of a city and turn messy survey answers into a clean dataset. Know lists, dictionaries, functions and simple errors in Python before you start.",
+  "outcomes": [
+   "Load a file and see quickly what is in it and what is missing",
+   "Choose rows and columns, and change them without surprises",
+   "Clean text, numbers, dates and doubles, and write down each decision",
+   "Group, compare and rank people in a few lines",
+   "Join tables without losing or multiplying rows",
+   "Build a cleaned survey dataset with checks and a log"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "A first look at a table",
+    "lessons": [
+     {
+      "id": "pandas-1",
+      "title": "Whole tables at once",
+      "summary": "Columns instead of loops",
+      "steps": "read blank read output write output write"
+     },
+     {
+      "id": "pandas-2",
+      "title": "Rows have names",
+      "summary": "The index, and how it lines things up",
+      "steps": "read blank read output write fix write choice"
+     },
+     {
+      "id": "pandas-3",
+      "title": "Read a file with care",
+      "summary": "What read_csv guesses, and where it is wrong",
+      "steps": "read choice read write read fix read output write"
+     },
+     {
+      "id": "pandas-4",
+      "title": "First looks",
+      "summary": "Meet a table before you use it",
+      "steps": "read choice read choice read write fix write"
+     }
+    ]
+   },
+   {
+    "title": "Choose what you need",
+    "lessons": [
+     {
+      "id": "pandas-5",
+      "title": "Pick columns and rows",
+      "summary": "By name with loc, by position with iloc",
+      "steps": "read choice read output write read fix write"
+     },
+     {
+      "id": "pandas-6",
+      "title": "Filter rows",
+      "summary": "A True or False for each row",
+      "steps": "read blank write read fix output read write"
+     },
+     {
+      "id": "pandas-7",
+      "title": "Shorter filters",
+      "summary": "isin, between and query",
+      "steps": "read fix output write read blank write choice"
+     },
+     {
+      "id": "pandas-8",
+      "title": "Sort and rank",
+      "summary": "Order, top lists and ties",
+      "steps": "read fix write read choice read output order write"
+     }
+    ]
+   },
+   {
+    "title": "New columns, safe changes",
+    "lessons": [
+     {
+      "id": "pandas-9",
+      "title": "New columns",
+      "summary": "Whole columns, assign and rename",
+      "steps": "read choice write read output write read fix"
+     },
+     {
+      "id": "pandas-10",
+      "title": "A value that depends",
+      "summary": "where, case_when and map",
+      "steps": "read output read write read blank fix write"
+     },
+     {
+      "id": "pandas-11",
+      "title": "Changes that really happen",
+      "summary": "loc, copies and pandas 3",
+      "steps": "read write read output fix read write choice"
+     }
+    ]
+   },
+   {
+    "title": "Clean what people typed",
+    "lessons": [
+     {
+      "id": "pandas-12",
+      "title": "Missing values",
+      "summary": "Find them, then decide honestly",
+      "steps": "read output read choice read write fix"
+     },
+     {
+      "id": "pandas-13",
+      "title": "Clean text",
+      "summary": "The same word, always written the same",
+      "steps": "read blank read output write read output write"
+     },
+     {
+      "id": "pandas-14",
+      "title": "Numbers inside text",
+      "summary": "to_numeric, codes, and what gets lost",
+      "steps": "read write read choice write read blank read fix"
+     },
+     {
+      "id": "pandas-15",
+      "title": "Dates in a column",
+      "summary": "Formats, bad dates and days between",
+      "steps": "read output fix read write read write read blank"
+     },
+     {
+      "id": "pandas-16",
+      "title": "Doubles and categories",
+      "summary": "One row per person, words with an order",
+      "steps": "read choice read fix read output write read write"
+     }
+    ]
+   },
+   {
+    "title": "Group, join, reshape",
+    "lessons": [
+     {
+      "id": "pandas-17",
+      "title": "Groups",
+      "summary": "One line for each group, with groupby",
+      "steps": "read blank read write output fix read write"
+     },
+     {
+      "id": "pandas-18",
+      "title": "Compare with the group",
+      "summary": "transform keeps every row",
+      "steps": "read output fix write read blank choice read write"
+     },
+     {
+      "id": "pandas-19",
+      "title": "Join two tables",
+      "summary": "merge, how, and rows without a partner",
+      "steps": "read choice read write read blank read fix"
+     },
+     {
+      "id": "pandas-20",
+      "title": "When a join goes wrong",
+      "summary": "Rows that multiply, and tables on top of each other",
+      "steps": "read output read choice write read read output write"
+     },
+     {
+      "id": "pandas-21",
+      "title": "Wide and long",
+      "summary": "pivot_table, melt and explode",
+      "steps": "read write read choice write read blank fix"
+     }
+    ]
+   },
+   {
+    "title": "Work you can repeat",
+    "lessons": [
+     {
+      "id": "pandas-22",
+      "title": "A cleaning you can trust",
+      "summary": "Steps, checks, a log and a clean file",
+      "steps": "read output order read fix read write read blank"
+     },
+     {
+      "id": "pandas-project",
+      "title": "Project: the parks of Velmora",
+      "summary": "Seven real questions with little help",
+      "project": true,
+      "steps": "write write write write write write write"
+     },
+     {
+      "id": "pandas-build",
+      "title": "Build a cleaned survey dataset",
+      "summary": "Two raw files in, one clean table and a log out",
+      "project": true,
+      "file": "my_survey_cleaner.py",
+      "built": "cleaned survey dataset",
+      "steps": "read build build build build read build build build build build build build choice read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "postgresql-1",
   "title": "Introduction to PostgreSQL",
   "blurb": "Learn the free database behind many modern apps. You question the data of a bike rental, then design a clinic database that makes double bookings impossible.",
