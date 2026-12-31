@@ -1,8 +1,23 @@
 import type { PGlite } from '@electric-sql/pglite'
 
 export type Table = { cols: string[]; rows: (string | null)[][] }
-export type RunError = { code: string; message: string; hint?: string; position?: number; /** When the mistake is not in the main file. */ file?: string }
-export type RunResult = { ok: true; table: Table | null; /** What a Python program printed. */ out?: string } | { ok: false; error: RunError; out?: string }
+export type RunError = { code: string; message: string; hint?: string; position?: number; /** When the mistake is not in the main file. */ file?: string; /** What was there, when a name was not found. */ clue?: { where: 'column' | 'row' | 'table' | 'file' | 'name'; wanted: string; names: string[]; more: boolean; near: string | null } }
+export type Package = 'numpy' | 'pandas' | 'matplotlib' | 'scipy' | 'scikit-learn'
+type End = number | null
+export type Axis = { label: string; /** False for a label that pandas added by itself. */ own: boolean; lo: End; hi: End; /** Which ends the program chose itself. */ set: [boolean, boolean]; /** Bars start here at 0. */ zero: boolean; scale: string; /** How it writes 1000, when the program chose a style. */ sample: string | null; ticks: End[] | null; names: string[]; flipped: boolean; dates?: string[] }
+type Mark = string | number | null
+export type Panel = {
+  kinds: string[]; title: string; x: Axis; y: Axis
+  bars: { of: string; way: 'up' | 'side'; items?: [Mark, End, number][]; bins?: [number, number, End][] }[]
+  lines: { of: string; at: [Mark, Mark][] }[]; points: { of: string; at: [Mark, Mark][] }[]
+  across: ['across' | 'up', Mark][]; slices: [string, number][]; boxes: { name: string; low: End; q1: End; middle: End; q3: End; high: End; far: number }[]
+  grid: (Mark | Mark[])[] | null; areas: number; legend: string[]; legendOwn: boolean; legendTitle: string; text: string[]; colors: string[]
+}
+/** A chart as data, so that two programs that draw the same chart in different ways are equal. */
+export type Chart = { title: string; parts: Panel[] }
+/** `w` and `h` are the size in inches that the program asked for. */
+export type RunImage = { src: string; alt: string; w: number; h: number; chart: Chart }
+export type RunResult = { ok: true; table: Table | null; /** What a Python program printed. */ out?: string; /** The charts of a Python program. */ images?: RunImage[] } | { ok: false; error: RunError; out?: string }
 
 /** Keep dates, numerics and big integers exactly as PostgreSQL prints them. */
 export const parsers = { 1082: (v: string) => v, 1114: (v: string) => v, 1184: (v: string) => v, 1700: (v: string) => v, 20: (v: string) => v, 114: (v: string) => v, 3802: (v: string) => v, 1009: (v: string) => v, 1007: (v: string) => v }

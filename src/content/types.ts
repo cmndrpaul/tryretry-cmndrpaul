@@ -1,4 +1,9 @@
+import type { Package } from '../engine/run.ts'
 import type { Db } from './db.ts'
+
+export type { Package }
+/** Text files that a Python program finds in its folder, by name: `{ 'sales.csv': 'day,cups\nMon,12\n' }`. */
+export type Files = Record<string, string>
 
 export type Lang = 'postgres' | 'mysql' | 'python' | 'js' | 'web' | 'react' | 'api'
 export type Option = { text: string; ok?: boolean; why: string }
@@ -19,7 +24,7 @@ export type Ask = string | { send: string; body?: unknown; headers?: Record<stri
 export type Reply = { send: string; sent?: string; status: number; type: string; text: string; extra: [string, string][] }
 
 /** `db` picks one of the course's practice databases. Without it, a step uses `main`. */
-export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]; /** Python only: files that are in the folder before the program runs, by name. The learner sees them. */ files?: Record<string, string>
+export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]; /** Python only: files for this step, next to the ones of the course. */ files?: Files
   /** Another language than the rest of the course. */ lang?: Lang
   /** Files that are there already, written with `files`, `html`, `css`, `script` or `jsx`. The learner can read them. */ page?: string
   /** The file that code without a file name belongs to, such as `style.css`. */ file?: string
@@ -47,6 +52,6 @@ export type Step = { show?: Show; db?: string; /** What the learner "types" when
 
 export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** Another language than the rest of the course. */ lang?: Lang; /** File name for the learner's finished script. */ file?: string; /** What the file is, such as "library database". */ built?: string; /** Web and React: pictures whose names the code puts together, such as `images/${id}.webp`. They travel inside the downloaded file. */ pictures?: string[]; /** Last lines of the downloaded file. */ ending?: string; /** How the tests try the finished file: answers it gets, and text it must print. */ proof?: { inputs?: string[]; has?: string } }
 export type Unit = { title: string; lessons: Lesson[] }
-export type Course = { id: string; title: string; blurb: string; outcomes: string[]; lang: Lang; dbs: Record<string, Db>; units: Unit[] }
+export type Course = { id: string; title: string; blurb: string; outcomes: string[]; lang: Lang; dbs: Record<string, Db>; units: Unit[]; /** Python only: what the programs import. Downloaded when a lesson opens. */ packages?: Package[]; /** Python only: files that every step can read. */ files?: Files }
 export type CodeStep = Extract<Step, { t: 'write' | 'fix' }>
 export type BuildStep = Extract<Step, { t: 'build' }>

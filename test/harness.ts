@@ -5,11 +5,11 @@ import { loadPyodide } from 'pyodide'
 import { Lite4MariaDB } from 'lite4mariadb'
 import { readCourse } from '../src/content/all.ts'
 import { cards, lessonsOf } from '../src/content/catalog.ts'
-import { dbOf } from '../src/content/dbs.ts'
+import { dbOf, filesOf } from '../src/content/dbs.ts'
 import { isPage, isWeb, langOf, langs } from '../src/content/langs.ts'
 import { parts } from '../src/content/files.ts'
 import { scriptOf } from '../src/content/script.ts'
-import type { BuildStep, CodeStep, Course, Lang, Step } from '../src/content/types.ts'
+import type { BuildStep, CodeStep, Course, Files, Lang, Package, Step } from '../src/content/types.ts'
 import { explainError, grade, gradeBuild } from '../src/engine/grade.ts'
 import { closeBrowser, webExplain, webMark, webRun } from './browser.ts'
 import { engineText, runJs } from './sandbox.ts'
@@ -19,13 +19,14 @@ import { explain, mark as markWeb, runStep, type Done, type Mark, type Tools } f
 import { lines } from '../src/engine/grade-js.ts'
 import { gradePython } from '../src/engine/grade-python.ts'
 import { runMysql } from '../src/engine/mysql.ts'
-import { runPython } from '../src/engine/python.ts'
+import { install, prepare, runPython, warm as ready } from '../src/engine/python.ts'
+import { closure, packages } from '../src/engine/wheels.ts'
 import { parsers, resetSql, runSql, type RunResult } from '../src/engine/run.ts'
 
 /** Each engine starts when a test first needs it. */
 const once = <T,>(f: () => Promise<T>) => { let p: Promise<T> | undefined; return () => p ??= f() }
 export const pg = once(() => PGlite.create({ parsers })), my = once(() => PGlite.create({ parsers })), python = once(() => loadPyodide()), maria = once(() => Lite4MariaDB.create())
-export const runIn = async (lang: Lang, from: string, code: string, inputs?: string[]): Promise<RunResult> => lang === 'python' ? runPython(await python(), from, code, inputs) : lang === 'mysql' ? runMysql(await my(), from, code) : runSql(await pg(), from, code)
+export const runIn = async (lang: Lang, from: string, code: string, inputs?: string[], files?: Files): Promise<RunResult> => lang === 'python' ? python().then((py) => { prepare(py, `${from}\n${code}`); return runPython(py, from, code, inputs, files) }) : lang === 'mysql' ? runMysql(await my(), from, code) : runSql(await pg(), from, code)
 /** JavaScript runs in the very file the browser uses, and server programs get a fresh PostgreSQL. */
 export const jsTools: Tools = { js: async (kind, job, seed) => { const db = kind === 'api' ? await pg() : undefined; if (db) await resetSql(db, seed); return runJs(kind, job, db) }, page: async () => { throw new Error('Pages run in the browser') } }
 let line: Promise<unknown> = Promise.resolve()
@@ -33,8 +34,15 @@ let line: Promise<unknown> = Promise.resolve()
 export const markIn = (lang: Lang, s: CodeStep | BuildStep, code: string, db: { seed: string; tables: Record<string, string[]> }): Promise<Mark> => (isPage(lang) ? webMark(s as Step, code, lang) : (line = line.then(() => markWeb(s, code, lang, inLine, db))) as Promise<Mark>)
 const inLine: Tools = { ...jsTools, js: (() => { let last: Promise<unknown> = Promise.resolve(); return (kind, job, seed) => { const r = last.then(() => jsTools.js(kind, job, seed)); last = r.catch(() => {}); return r } })() }
 export const runWeb = (lang: Lang, s: Step, code: string, seed: string, more?: object): Promise<Done> => (isPage(lang) ? webRun(s, code, lang, more) : runStep(s, code, lang, inLine, seed, more))
+/** The same packages as in the browser, and only the ones that are asked for. */
+const have = new Set<string>()
+export async function need(names: readonly Package[] = []) {
+  const py = await python()
+  for (const n of closure(names)) if (!have.has(n)) { install(py, new Uint8Array(readFileSync(new URL(`../public/py/${packages[n].file}`, import.meta.url))).buffer); have.add(n) }
+  if (names.length) ready(py, names)
+}
 /** Starts what a course needs, so the first test is not the slow one. */
-const warm = (lang: Lang) => isPage(lang) ? webRun({ t: 'read', title: '', body: '' }, lang === 'web' ? '<p>a</p>' : 'export default () => <p>a</p>', lang) : isWeb(lang) ? jsTools.js(lang, { before: '', code: 'console.log(1)' }, '') : Promise.all([runIn(lang, '', lang === 'python' ? 'print(1)' : 'SELECT 1'), lang === 'mysql' && maria()])
+const warm = async (lang: Lang, names?: Package[]) => isPage(lang) ? webRun({ t: 'read', title: '', body: '' }, lang === 'web' ? '<p>a</p>' : 'export default () => <p>a</p>', lang) : isWeb(lang) ? jsTools.js(lang, { before: '', code: 'console.log(1)' }, '') : lang === 'python' && names?.length ? need(names) : Promise.all([runIn(lang, '', lang === 'python' ? 'print(1)' : 'SELECT 1'), lang === 'mysql' && maria()])
 export const tableOf = (r: RunResult, sql: string) => { if (!r.ok || !r.table) throw new Error(`${sql}\n${JSON.stringify(r)}`); return r.table }
 /** The same SQL on real MariaDB. Returns rows as text, or the error. */
 async function real(from: string, sql: string): Promise<{ rows: (string | null)[][] } | { error: string }> {
@@ -58,15 +66,18 @@ async function agrees(from: string, sql: string) {
 
 
 /** Plays every step of one course with right and wrong answers. */
-export async function testCourse(id: string, sample?: Course) { const course = sample ?? await readCourse(id); describe(course.title, () => {
-  beforeAll(() => Promise.all([...new Set(lessonsOf(course).flatMap((l) => l.steps.map((s) => langOf(course, l, s))))].map(warm)), 90000)
+export async function testCourse(id: string) { play(await readCourse(id), true) }
+/** `listed` is false for the small sample courses in test/samples, which are not in the app. */
+export function play(course: Course, listed = false) { const { id } = course; describe(course.title, () => {
+  beforeAll(async () => { await Promise.all([...new Set(lessonsOf(course).flatMap((l) => l.steps.map((s) => langOf(course, l, s))))].map((l) => warm(l, course.packages))) }, 180000)
   afterAll(closeBrowser)
-  it.skipIf(sample)('is on the list of courses, with the same name', () => { expect(course.id).toBe(id); expect(cards[id]?.title).toBe(course.title); for (const l of lessonsOf(course)) expect(l.id.startsWith(`${id}-`), l.id).toBe(true); expect(new Set(lessonsOf(course).map((l) => l.id)).size).toBe(lessonsOf(course).length) })
+  if (listed) it('is on the list of courses, with the same name', () => { expect(course.id).toBe(id); expect(cards[id]?.title).toBe(course.title); for (const l of lessonsOf(course)) expect(l.id.startsWith(`${id}-`), l.id).toBe(true); expect(new Set(lessonsOf(course).map((l) => l.id)).size).toBe(lessonsOf(course).length) })
   for (const lesson of lessonsOf(course)) lesson.steps.forEach((s, i) => it(`${lesson.title} ${i + 1} ${s.t}`, async () => {
     const { data, seed, tables } = dbOf(course, s), lang = langOf(course, lesson, s), isPy = langs[lang].text
     if (isWeb(lang) && s.t !== 'match') { await testWeb(course, s, lang); return }
-    const go = (code: string) => runIn(lang, seed, code, s.inputs)
-    const shown = async (code: string) => { const r = await go(code); if (isPy) { expect(r.ok, `${code}\n${JSON.stringify(r)}`).toBe(true); expect(r.out, code).toBeTruthy(); return r.out!.trimEnd().split('\n').join(', ') } return tableOf(r, code).rows.map((x) => x.map((v) => v ?? 'NULL').join(' | ')).join(', ') }
+    const run = (from: string, code: string, inputs?: string[]) => runIn(lang, from, code, inputs, filesOf(course, s))
+    const go = (code: string) => run(seed, code, s.inputs)
+    const shown = async (code: string) => { const r = await go(code); if (isPy) { expect(r.ok, `${code}\n${JSON.stringify(r)}`).toBe(true); expect(r.out || (r.ok && r.images), code).toBeTruthy(); return r.out!.trimEnd().split('\n').join(', ') } return tableOf(r, code).rows.map((x) => x.map((v) => v ?? 'NULL').join(' | ')).join(', ') }
     const same = async (code: string) => { if (lang === 'mysql') await agrees(seed, code) }
     if (s.show?.k === 'tables') for (const t of s.show.tables) {
       const ids = data[t.of].rows.map((r) => r[0])
@@ -81,11 +92,11 @@ export async function testCourse(id: string, sample?: Course) { const course = s
       return
     }
     if (s.t === 'build') {
-      const mark = (code: string) => gradeBuild(s, code, (from, q, inputs) => runIn(lang, from, q, inputs), tables, lang)
+      const mark = (code: string) => gradeBuild(s, code, run, tables, lang)
       expect((await mark(s.solution)).passed, 'model answer passes').toEqual(s.checks.map(() => true))
       expect((await mark(s.start)).verdict.ok, 'starting code does not pass').toBe(false)
       for (const [k, c] of s.checks.entries()) { const m = await mark(c.example); expect(m.passed[k], c.label).toBe(false); expect(m.verdict.why, c.label).toBe(c.why); if (lang === 'mysql') await agrees(s.setup, `${s.solution.replace(/;\s*$/, '')};\n${c.probe}`) }
-      if (s.demo) { const r = await runIn(lang, `${s.setup}\n${s.solution}`, s.demo, s.inputs); expect(r.ok, JSON.stringify(r)).toBe(true) }
+      if (s.demo) { const r = await run(`${s.setup}\n${s.solution}`, s.demo, s.inputs); expect(r.ok, JSON.stringify(r)).toBe(true) }
       return
     }
     if (s.t === 'choice' || s.t === 'output') {
@@ -108,8 +119,8 @@ export async function testCourse(id: string, sample?: Course) { const course = s
     const verdict = async (code: string) => {
       const got = await go(code)
       if (!isPy) return grade(s, code, got, want!, tables, lang)
-      const extra = got.ok && s.probe ? { mine: await runIn(lang, seed + code, s.probe.code, s.inputs), want: await runIn(lang, seed + s.solution, s.probe.code, s.inputs) } : undefined
-      return gradePython(s, code, got, model.out!, extra)
+      const extra = got.ok && s.probe ? { mine: await run(code, s.probe.code, s.inputs), want: await run(s.solution, s.probe.code, s.inputs) } : undefined
+      return gradePython(s, code, got, model, extra)
     }
     const v = await verdict(s.solution)
     expect(v.ok, `model answer passes: ${v.why}`).toBe(true); await same(s.solution)
@@ -120,15 +131,17 @@ export async function testCourse(id: string, sample?: Course) { const course = s
       expect(v.why, m.example).toBe(m.why)
     }
   }), 20000)
+  if (listed) it('has a project to download', () => { expect(lessonsOf(course).some((l) => l.file)).toBe(true) })
   for (const lesson of lessonsOf(course).filter((l) => l.file)) it(`the finished ${lesson.built} can be downloaded and runs from nothing`, async () => {
     expect(lesson.built).toBeTruthy()
     const lang = langOf(course, lesson), isPy = langs[lang].text, work = Object.fromEntries(lesson.steps.flatMap((s, i) => 'solution' in s ? [[`${lesson.id}:${i}`, s.solution]] : []))
     if (isWeb(lang)) { const file = await takeHome(lesson, work, lang, dbOf(course, lesson.steps.find((s) => s.t === 'build')!).seed, { picture: async (p) => `data:image/webp;base64,${readFileSync(pictureFile(p)).toString('base64')}`, react: async () => engineText('react-small') }), flat = (t: string) => t.replace(/<\\\//g, '</').replace(/\s+/g, '')
       for (const s of lesson.steps) if (s.t === 'build') for (const p of parts(s.solution, 'main')) if (!/images\//.test(p.text)) expect(flat(file), 'the file holds every answer').toContain(flat(p.text))
       await tryFile(lesson, lang, file); return }
-    const script = scriptOf(lesson, work, lang)
+    const script = scriptOf(lesson, work, course)
     const r = await runIn(lang, '', script, lesson.proof?.inputs)
     expect(r.ok, JSON.stringify(r)).toBe(true)
+    if (isPy && /pyplot/.test(script)) expect(script, 'on a real computer, a chart only appears with plt.show() or a saved picture').toMatch(/\.show\(|savefig\(/)
     if (isPy) expect(r.out).toContain(lesson.proof!.has)
     if (lang === 'mysql') expect(await real('', script)).toHaveProperty('rows')
   }, 40000)

@@ -3,12 +3,13 @@ import { findLesson, lessonsOf, stepId } from '../content/catalog.ts'
 import { langOf } from '../content/langs.ts'
 import { useCourse } from '../content/load.ts'
 import type { Course } from '../content/types.ts'
-import { boot } from '../engine/client.ts'
+import { boot, ready } from '../engine/client.ts'
 import { answer, finishLesson, getProgress, missing, saveWork, useProgress, visit } from '../lib/progress.ts'
 import { Bar, Empty, Icon } from '../ui/bits.tsx'
 import { Locked } from '../ui/Cards.tsx'
 import { TakeHome } from '../ui/TakeHome.tsx'
 import { Player } from '../ui/Player.tsx'
+import { Waiting } from '../ui/Waiting.tsx'
 
 export function LessonPage({ id }: { id: string }) {
   // Checked once, when the page opens, so a lesson never closes while somebody is in it.
@@ -21,15 +22,12 @@ function Ready({ id }: { id: string }) {
   return isCourse(course) ? <Open id={id} course={course} /> : <Waiting close={`#course-${name}`} error={course} />
 }
 const isCourse = (c?: Course | Error): c is Course => !!c && !(c instanceof Error)
-/** Shown for a moment while the lessons of a course load, or longer when they cannot. */
-export function Waiting({ close, error }: { close: string; error?: Course | Error }) {
-  return <main className="wrap empty">{error ? <Empty page icon="book" title="This course did not load" text="Check your internet connection, then try again. Your progress is saved."><div className="actions"><button className="btn" onClick={() => location.reload()}>Try again</button><a className="link" href={close}>Go back</a></div></Empty> : <span className="sr" role="status">Loading the lesson</span>}</main>
-}
 function Open({ id, course }: { id: string; course: Course }) {
   const { index } = findLesson(id)!, lesson = lessonsOf(course)[index]
   const [i, setI] = useState(() => { const l = getProgress().at[course.id]; return l?.lesson === id && l.step < lesson.steps.length && !getProgress().lessons[id] ? l.step : 0 })
   const [end, setEnd] = useState(false)
   const p = useProgress()
+  useEffect(() => { const lang = langOf(course, lesson); void ready(lang, lang === 'python' ? course.packages : []) }, [course])
   useEffect(() => { if (!end) visit(course.id, id, i) }, [id, i, end])
   const all = lessonsOf(course), after = all[index + 1], last = i === lesson.steps.length - 1
   const ok = (k: number) => lesson.steps[k].t === 'read' || !!p.steps[stepId(lesson, k)]?.ok

@@ -1,4 +1,4 @@
-import { testCourse } from '../../harness.ts'
+import { play } from '../../harness.ts'
 import course from './index.ts'
 
-await testCourse('react-sample', course)
+play(course)

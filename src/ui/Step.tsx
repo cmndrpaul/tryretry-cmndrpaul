@@ -4,13 +4,14 @@ import { isPage, isWeb, langOf, langs } from '../content/langs.ts'
 import { loaded } from '../content/load.ts'
 import type { CodeStep, Course, Option, Step } from '../content/types.ts'
 import type { Db } from '../content/db.ts'
-import { dbOf } from '../content/dbs.ts'
-import { runner } from '../engine/client.ts'
+import { dbOf, filesIn, filesOf } from '../content/dbs.ts'
+import { ready, runner } from '../engine/client.ts'
 import { gradePython } from '../engine/grade-python.ts'
 import { RAW } from '../engine/mysql.ts'
 import { explainError, grade, gradeBuild, type Marked, type Verdict } from '../engine/grade.ts'
-import type { Table } from '../engine/run.ts'
+import type { RunImage, RunResult, Table } from '../engine/run.ts'
 import { Icon, Inline, Printed, Result, Rich } from './bits.tsx'
+import { Charts, Folder } from './Data.tsx'
 import { Editor } from './Editor.tsx'
 import { Picture } from './Picture.tsx'
 
@@ -26,10 +27,15 @@ export type StepProps = {
 // Pages and JavaScript bring a compiler and more editor languages, so they are loaded only when a lesson needs them.
 const CodeStep = lazy(() => import('./CodeStep.tsx')), Shown = lazy(() => import('./CodeStep.tsx').then((m) => ({ default: m.Shown })))
 const Here = createContext<{ course: Course; lesson?: LessonInfo }>(null!)
-export function useKit(step?: Step) {
-  const { course, lesson } = useContext(Here), lang = langOf(course, lesson, step)
-  return { lang, py: langs[lang].text, run: useMemo(() => runner(lang), [lang]), db: dbOf(course, step ?? { t: 'read', title: '', body: '' }) }
+export function useKit(step: Step) {
+  const { course, lesson } = useContext(Here), lang = langOf(course, lesson, step), packages = lang === 'python' ? course.packages : undefined
+  return { lang, py: langs[lang].text, run: useMemo(() => runner(lang, packages, filesOf(course, step)), [course, step]), db: dbOf(course, step), packages,
+    /** False when the Python packages did not arrive. The editor says so, and it does not count as a try. */
+    here: async () => !packages?.length || !(await ready(lang, packages)) }
 }
+/** Tables keep their columns in line and scroll. Other text wraps. */
+const wide = (packages: unknown, text: string) => !!packages && /\S {2,}\S/.test(text)
+function Folders({ step }: { step: Step }) { const files = filesIn(useContext(Here).course, step); return Object.keys(files).length ? <Folder files={files} /> : null }
 
 /** Same shuffle every time for the same question, so answers do not jump around. */
 function shuffled<T>(items: T[], key: string): T[] {
@@ -61,9 +67,7 @@ export function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }
 
 export const Body = ({ step, children, wide }: { step: Step; children?: ReactNode; /** Room for a preview beside the code. */ wide?: boolean }) => <div className={wide ? 'stage wide' : 'stage'}><div>
   {step.show && <Picture show={step.show} data={dbOf(useContext(Here).course, step).data} />}
-  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{step.t !== 'read' && <Files step={step} />}{children}</div></div>
-/** The files a program finds in its folder. */
-const Files = ({ step }: { step: Step }) => <>{Object.entries(step.files ?? {}).map(([name, text]) => <figure key={name} className="result file"><figcaption>{name} <span>file</span></figcaption><pre tabIndex={0}>{text.replace(/\n$/, '')}</pre></figure>)}</>
+  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{step.t !== 'read' && <Folders step={step} />}{children}</div></div>
 
 const hereOf = (id: string) => { const l = findLesson(id.split(':')[0])!; return { course: loaded(l.course.id)!, lesson: l.lesson } }
 export function StepView(p: StepProps) {
@@ -85,27 +89,30 @@ function Kind(p: StepProps) {
 type P<T extends Step['t']> = StepProps & { step: Extract<Step, { t: T }> }
 
 function Read({ step, onNext, nextLabel }: P<'read'>) {
-  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div><Files step={step} />{step.code && <Sandbox step={step} code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
+  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div><Folders step={step} />{step.code && <Sandbox step={step} code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
 }
 
 function Sandbox({ step, code }: { step: Step; code: string }) {
-  const { lang, py, run, db: { seed, tables } } = useKit(step)
+  const { lang, py, run, db: { seed, tables }, packages, here } = useKit(step)
   const [text, setText] = useState(code)
   const [n, setN] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [out, setOut] = useState<{ table?: Table; text?: string; v?: Verdict }>({})
+  const [out, setOut] = useState<{ table?: Table; text?: string; images?: RunImage[]; v?: Verdict }>({}), box = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (out.images) box.current?.scrollIntoView({ block: 'nearest' }) }, [out])
   const go = async () => {
     if (busy) return
     setBusy(true)
-    const r = await run(seed, text, step.inputs)
+    const r = await here() ? await run(seed, text, step.inputs) : undefined
     setBusy(false)
+    if (!r) return
     if (!r.ok) setOut({ text: r.out, v: explainError(r.error, text, tables, lang) })
-    else if (py) setOut(r.out ? { text: r.out } : { v: { ok: false, title: 'Nothing was printed', why: 'It ran, but there is nothing to show. Add a `print(...)`.' } })
+    else if (py) setOut(r.out || r.images ? { text: r.out, images: r.images } : { v: { ok: false, title: 'Nothing was printed', why: 'It ran, but there is nothing to show. Add a `print(...)`.' } })
     else setOut(r.table?.cols.length ? { table: r.table } : { v: { ok: false, title: 'No result came back', why: 'That ran, but there are no rows to show. Try a SELECT.' } })
   }
   return <>
-    <Editor key={n} value={code} onChange={setText} onRun={go} onReset={() => { setN(n + 1); setText(code); setOut({}) }} busy={busy} lang={lang} schema={tables} label="Example code, you can edit it" />
-    {out.text && <Printed text={out.text} label="Output" />}
+    <Editor key={n} value={code} onChange={setText} onRun={go} onReset={() => { setN(n + 1); setText(code); setOut({}) }} busy={busy} lang={lang} schema={tables} packages={packages} label="Example code, you can edit it" />
+    {out.text && <Printed text={out.text} label="Output" wide={wide(packages, out.text)} />}
+    {out.images && <div className="drawn" ref={box}><Charts images={out.images} label="Chart" /></div>}
     {out.table && <Result table={out.table} label="Result" />}
     {out.v && <div className="note bad" role="status"><strong>{out.v.title}</strong><Rich text={out.v.why} /></div>}
   </>
@@ -200,12 +207,12 @@ function Order({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'order'>) {
 }
 
 function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: CodeStep & Step }) {
-  const { lang, py, run, db } = useKit(step), { seed, tables } = db
+  const { lang, py, run, db, packages, here } = useKit(step), { seed, tables } = db, model = useRef<RunResult>(undefined)
   const [text, setText] = useState(step.start)
   const [reset, setReset] = useState({ n: 0, value: step.start })
   const [busy, setBusy] = useState(false)
   const [help, setHelp] = useState(0)
-  const [out, setOut] = useState<{ v: Verdict; got?: Table; want?: Table; said?: string; aim?: string }>()
+  const [out, setOut] = useState<{ v: Verdict; got?: Table; want?: Table; said?: string; aim?: string; mine?: RunImage[]; goal?: RunImage[] }>()
   const [seen, setSeen] = useState(false)
   const alive = useRef(true), box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }) }, [out])
@@ -214,14 +221,17 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
   const check = async () => {
     if (busy) return
     setBusy(true)
-    const got = await run(seed, text, step.inputs), want = await run(seed, step.solution, step.inputs)
-    const extra = py && got.ok && step.probe ? { mine: await run(seed + text, step.probe.code, step.inputs), want: await run(seed + step.solution, step.probe.code, step.inputs) } : undefined
+    if (!await here()) { if (alive.current) setBusy(false); return }
+    // The model answer to a Python task is the same every time.
+    const got = await run(seed, text, step.inputs), want = model.current ?? await run(seed, step.solution, step.inputs)
+    if (py && want.ok) model.current = want
+    const extra = py && got.ok && step.probe ? { mine: await run(text, step.probe.code, step.inputs), want: await run(step.solution, step.probe.code, step.inputs) } : undefined
     if (!alive.current) return
     setBusy(false); setSeen(false)
     if (py && want.ok) {
-      const v = gradePython(step, text, got, want.out ?? '', extra)
+      const v = gradePython(step, text, got, want, extra)
       if (text.trim()) onAnswer(v.ok, text)
-      setOut({ v, said: got.out, aim: v.ok ? undefined : want.out }); return
+      setOut({ v, said: got.out, aim: v.ok ? undefined : want.out, mine: got.ok ? got.images : undefined, goal: v.ok ? undefined : want.images }); return
     }
     if (!want.ok || !want.table) { setOut({ v: { ok: false, title: py ? 'Python is not ready' : 'The database is not ready', why: want.ok ? 'Try again.' : `${want.error.message} Try again, or reload the page. Your progress is saved.` } }); return }
     const v = grade(step, text, got, want.table, tables, lang)
@@ -233,9 +243,11 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
     {!py && <Peek data={db.data} first={/from (\w+)/i.exec(step.solution)?.[1]} />}
     {step.inputs && <p className="typed">When your program asks, it gets: {step.inputs.map((x) => <code key={x}>{x}</code>)}</p>}
     {help > 0 && <div className="note"><strong>Hint</strong><p><Inline text={step.hint} /></p>{help > 1 && <><p>One way to write it. Try typing it yourself:</p><pre>{py || step.solution.includes('\n') ? step.solution : step.solution.replace(/ (FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT) /g, '\n$1 ')}</pre></>}</div>}
-    <Editor key={reset.n} value={reset.value} onChange={(t) => { setText(t); if (out && !out.v.ok) setSeen(true) }} onRun={check} busy={busy} lang={lang} schema={tables} label={py ? 'Your code' : 'Your query'}
+    <Editor key={reset.n} value={reset.value} onChange={(t) => { setText(t); if (out && !out.v.ok) setSeen(true) }} onRun={check} busy={busy} lang={lang} schema={tables} packages={packages} label={py ? 'Your code' : 'Your query'}
       onReset={() => { setReset({ n: reset.n + 1, value: step.start }); setText(step.start); setSeen(true) }} />
-    {out && (out.said || out.aim) && <div className="compare" ref={box}>{out.said && <Printed text={out.said} label="Your output" />}{out.aim && <Printed text={out.aim} label="Expected output" />}</div>}
+    {out && (out.said || out.aim || out.mine || out.goal) && <div className="compare" ref={box}>
+      {(out.said || out.mine) && <div>{out.said && <Printed text={out.said} label="Your output" wide={wide(packages, out.said)} />}<Charts images={out.mine} label="Your chart" /></div>}
+      {(out.aim || out.goal) && <div>{out.aim && <Printed text={out.aim} label="Expected output" wide={wide(packages, out.aim)} />}<Charts images={out.goal} label="Expected chart" /></div>}</div>}
     {out && (out.got || out.want) && <div className="compare" ref={box}>{out.got && <Result table={out.got} label="Your result" />}{out.want && <Result table={out.want} label="Expected result" />}</div>}
   </Body><Tray verdict={out && (!seen || out.v.ok) ? out.v : undefined} check={{ label: 'Continue', disabled: true, on: check }} onRetry={retry} onNext={onNext} nextLabel={nextLabel}><small>{busy ? 'Checking your code' : 'Press Run to check your code'}</small></Tray></>
 }
@@ -257,8 +269,8 @@ const PARTS = `SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_g
 
 /** A build: the learner's SQL makes a database, and each requirement is tested on it. */
 function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
-  const { lang, py, run } = useKit(step)
-  const [said, setSaid] = useState<string>(), box = useRef<HTMLDivElement>(null)
+  const { lang, py, run, packages, here } = useKit(step)
+  const [said, setSaid] = useState<string>(), [drawn, setDrawn] = useState<RunImage[]>(), box = useRef<HTMLDivElement>(null)
   const [text, setText] = useState(step.start)
   const [reset, setReset] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -269,7 +281,7 @@ function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
   const alive = useRef(true), tables = useMemo(() => shape.reduce<Record<string, string[]>>((t, r) => ({ ...t, [r[0]!]: [...(t[r[0]!] ?? []), r[1]!] }), {}), [shape])
   const isOld = (t: string) => step.setup.includes(`TABLE ${t} `) || step.setup.includes(`VIEW ${t} `) || step.setup.includes(`FUNCTION ${t}(`) || step.setup.includes(`TRIGGER ${t}\n`) || step.setup.includes(`TRIGGER ${t} `)
   const look = async (sql: string) => {
-    if (py) { if (sql.trim()) { const r = step.demo ? await run(`${step.setup}\n${sql}`, step.demo, step.inputs) : await run(step.setup, sql); if (alive.current) setSaid(r.out) } return }
+    if (py) { if (sql.trim()) { const r = step.demo ? await run(`${step.setup}\n${sql}`, step.demo, step.inputs) : await run(step.setup, sql); if (alive.current) { setSaid(r.out); setDrawn(r.ok ? r.images : undefined) } } return }
     const r = await run(step.setup, `${sql}\n;${lang === 'mysql' ? RAW : ''}${SHAPE}`); if (alive.current && r.ok && r.table) setShape(r.table.rows)
     if (lang === 'postgres' && /create\s+(or\s+replace\s+)?(function|trigger)/i.test(step.setup + sql)) { const p = await run(step.setup, `${sql}\n;${PARTS}`); if (alive.current && p.ok && p.table) setParts(p.table.rows) } }
   useEffect(() => { alive.current = true; look(''); return () => { alive.current = false } }, [])
@@ -278,6 +290,7 @@ function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
   const check = async () => {
     if (busy) return
     setBusy(true)
+    if (!await here()) { if (alive.current) setBusy(false); return }
     const m = await gradeBuild(step, text, run, tables, lang)
     if (!alive.current) return
     await look(text)
@@ -289,9 +302,9 @@ function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
     <ul className="checks" aria-label="What it needs">{step.checks.map((c, i) => <li key={c.label} className={!out ? '' : out.passed[i] ? 'good' : out.passed.length > i ? 'bad' : ''}><span className="dot">{out && out.passed.length > i && <Icon name={out.passed[i] ? 'check' : 'close'} size={14} />}</span>{c.label}</li>)}</ul>
     {help > 0 && <div className="note"><strong>Hint</strong><p><Inline text={step.hint} /></p>{help > 1 && <><p>One way to write it. Try typing it yourself:</p><pre>{step.solution}</pre></>}</div>}
     {py && step.setup.trim() && <details className="sofar"><summary>Your program so far</summary><pre className="code">{step.setup.trim()}</pre></details>}
-    <Editor key={reset} value={step.start} onChange={(t) => { setText(t); if (out && !out.verdict.ok) setSeen(true) }} onRun={check} busy={busy} lang={lang} schema={tables} label="Your code"
+    <Editor key={reset} value={step.start} onChange={(t) => { setText(t); if (out && !out.verdict.ok) setSeen(true) }} onRun={check} busy={busy} lang={lang} schema={tables} packages={packages} label="Your code"
       onReset={() => { setReset(reset + 1); setText(step.start); setSeen(true) }} />
-    {said && <div className="compare" ref={box}><Printed text={said} label={step.demo ? 'Your program, tried out' : 'Your output'} /></div>}
+    {(said || drawn) && <div className="compare" ref={box}>{said && <Printed text={said} label={step.demo ? 'Your program, tried out' : 'Your output'} wide={wide(packages, said)} />}{drawn && <div><Charts images={drawn} label="Your chart" /></div>}</div>}
     {shape.length > 0 && <section className="blueprint"><h2>Your database now</h2><div>{Object.keys(tables).sort((a, b) => +isOld(a) - +isOld(b)).map((t) => { const mine = shape.filter((r) => r[0] === t)
       return <article key={t} className={isOld(t) ? '' : 'new'}><b>{t}{mine[0][6] !== 'r' && <small> {mine[0][6] === 'm' ? 'materialized view' : 'view'}</small>}</b><ul>{mine.map((r) => <li key={r[1]}><span>{r[1]}</span><i>{r[5] ? `points at ${r[5]}` : r[4] === 'true' ? `${r[2]}, key` : `${r[2]}${r[3] === 'true' ? ', required' : ''}`}</i></li>)}</ul></article> })}{parts.map((p) => <article key={p.join()} className={isOld(p[0]!) ? '' : 'new'}><b>{p[0]}<small> {p[3] === 't' ? 'trigger' : 'function'}</small></b><ul>{(p[3] === 't' ? [['on', p[1]], ['calls', p[2]]] : [['takes', p[1] || 'nothing'], ['returns', p[2]]]).map(([a, x]) => <li key={a}><span>{a}</span><i>{x}</i></li>)}</ul></article>)}</div></section>}
   </Body><Tray verdict={out && (!seen || out.verdict.ok) ? out.verdict : undefined} check={{ label: 'Continue', disabled: true, on: check }} onRetry={() => { setSeen(true); document.querySelector<HTMLElement>('.cm-content')?.focus() }} onNext={onNext} nextLabel={nextLabel}><small>{busy ? py ? 'Testing your program' : 'Testing your database' : 'Press Run to build and test it'}</small></Tray></>

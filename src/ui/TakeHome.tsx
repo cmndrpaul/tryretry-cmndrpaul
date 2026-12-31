@@ -20,7 +20,7 @@ export function TakeHome({ lesson }: { lesson: LessonInfo }) {
   const { work } = useProgress(), [msg, setMsg] = useState(''), { course } = findLesson(lesson.id)!, lang = langOf(course, lesson)
   const make = async () => {
     const all = await loadCourse(course.id), full = lessonsOf(all).find((l) => l.id === lesson.id)!
-    if (!isWeb(lang)) return scriptOf(full, work, lang)
+    if (!isWeb(lang)) return scriptOf(full, work, all)
     return (await import('../engine/takehome.ts')).takeHome(full, work, lang, dbOf(all, full.steps.find((s) => s.t === 'build') ?? full.steps[0]).seed, { picture, react: async () => (await import('../engine/gen/react-small.txt?raw')).default })
   }
   const get = async () => { try { await save(new Blob([await make()], { type: /\.html$/.test(lesson.file!) ? 'text/html' : 'text/plain' }), lesson.file!); setMsg('') } catch (e) { setMsg(`The file was not saved. ${(e as Error)?.message ?? ''}`) } }

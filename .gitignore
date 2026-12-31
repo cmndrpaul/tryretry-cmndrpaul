@@ -1,8 +1,8 @@
 node_modules
 dist
 dist-email
+dist-samples
 .env*
 public/*.txt
 .taste-skill
 src/engine/gen
-dist-samples

@@ -182,9 +182,9 @@ node scripts/outline.mjs && npx tsc --noEmit && npx vitest run test/courses/<id>
 Pages are tested in a real Chromium, so Playwright must be installed. To look at the sample courses in the app:
 
 ```bash
-npx vite build -c vite.samples.config.ts && npx vite preview -c vite.samples.config.ts --port 4184
+npx vite build -c test/samples/vite.config.ts --outDir dist-samples && npx vite preview -c test/samples/vite.config.ts --outDir dist-samples --port 4185
 ```
 
 ```bash
-SAMPLES=1 URL=http://localhost:4184/ COURSE=web-sample ONLY=play WIDTH=375 THEME=dark node test/play.mjs <folder for pictures>
+URL=http://localhost:4185/ COURSE=web-sample ONLY=play WIDTH=375 DARK=1 node test/play.mjs <folder for pictures>
 ```
