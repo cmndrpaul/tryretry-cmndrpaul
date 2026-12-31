@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { courses, findLesson, lessonsOf, stepId } from '../content/catalog.ts'
+import { courses, findLesson, lessonsOf, needs, stepId } from '../content/catalog.ts'
 
 export type Cert = { id: string; course: string; name: string; date: string }
 export type Progress = {
@@ -40,7 +40,7 @@ function update(f: (p: Progress) => Progress) {
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* see load */ }
   subs.forEach((s) => s())
 }
-window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); subs.forEach((s) => s()) } })
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); subs.forEach((s) => s()) } })
 
 export const getProgress = () => state
 export const setProgress = (p: Progress) => update(() => p)
@@ -86,9 +86,14 @@ export function courseProgress(p: Progress, id: string) {
   const done = all.filter((l) => p.lessons[l.id]).length
   return { done, total: all.length, next: all.find((l) => !p.lessons[l.id]) }
 }
+/** Finished means every lesson and project. A certificate counts too, so lessons added later never close a course again. */
+export const finished = (p: Progress, id: string) => { if (!courses[id]) return false; if (p.certs[id]) return true; const c = courseProgress(p, id); return c.done === c.total }
+/** Courses that must be finished first. An empty list means the course is open. */
+export const missing = (p: Progress, id: string) => (finished(p, id) ? [] : needs(id).filter((x) => !finished(p, x)))
 export const reviewIds = (p: Progress) => Object.keys(p.steps).filter((id) => {
   if (!p.steps[id].review) return false
-  const [l, i] = id.split(':')
+  const [l, i] = id.split(':'), course = findLesson(l)?.course.id
+  if (!course || missing(p, course).length) return false
   const step = findLesson(l)?.lesson.steps[+i]
   return !!step && step.t !== 'read'
 })

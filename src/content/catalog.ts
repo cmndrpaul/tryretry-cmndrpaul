@@ -66,6 +66,15 @@ const place = Object.keys(cards)
 /** Courses that are open, in the order of the lists above. */
 export const courses: Record<string, CourseInfo> = Object.fromEntries(info.sort((a, b) => place.indexOf(a.id) - place.indexOf(b.id)).map((c) => [c.id, c]))
 
+/** What must be finished before a course opens. Every level needs the level before it. Beginner courses are always open. */
+const before = (path: string) => careers.find((k) => k.id === path)!.path.slice(0, -1).map((c) => c.id)
+const skills: Record<string, string[]> = {
+  'data-modeling': ['sql-2'], pipelines: ['python-2', 'sql-2'], warehousing: ['data-modeling'], 'de-project': before('data-engineer'),
+  pandas: ['python-2'], statistics: ['pandas'], charts: ['pandas'], 'machine-learning': ['statistics'], 'ds-project': before('data-scientist'),
+  'backend-apis': ['javascript'], react: ['html-css', 'javascript'], 'git-testing': ['python-1'], 'se-project': before('software-engineer'),
+}
+export const needs = (id: string): string[] => { const m = /^(.+)-([234])$/.exec(id); return m && languages.some((l) => l.id === m[1]) ? [`${m[1]}-${+m[2] - 1}`] : skills[id] ?? [] }
+
 export const lessonsOf = <L,>(c: { units: { lessons: L[] }[] }): L[] => c.units.flatMap((u) => u.lessons)
 const index = new Map<string, { course: CourseInfo; lesson: LessonInfo; index: number }>()
 for (const course of Object.values(courses)) lessonsOf(course).forEach((lesson, i) => index.set(lesson.id, { course, lesson, index: i }))

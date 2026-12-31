@@ -63,6 +63,9 @@
   .langs li em { font-style: normal; font-weight: 600; margin-top: 2px; } .langs li > div { border: 1.5px dashed color-mix(in srgb, var(--dim) 55%, transparent); background: var(--bg); } .langs li span { color: var(--dim); }
   .langs li a { background: var(--navy); color: #edf0f6; padding-right: 40px; } .langs li a span { color: #c6d0e2; } .langs li a b { color: var(--gold); } .langs li a svg { position: absolute; right: 12px; top: 50%; translate: 0 -50%; } .langs li a:hover { background: color-mix(in srgb, var(--navy), #fff 10%); }
 
+  .langs li a.shut { background: var(--bg); color: var(--ink); border: 1.5px dashed color-mix(in srgb, var(--dim) 55%, transparent); } .langs li a.shut :is(span, svg) { color: var(--dim); } .langs li a.shut b { color: inherit; } .langs li a.shut:hover { background: var(--card); }
+  .locked { display: grid; gap: 12px; justify-items: start; max-width: 520px; } .locked > p:first-child { display: flex; gap: 9px; align-items: flex-start; } .locked > p > svg { flex: none; margin-top: 3px; } .empty .locked svg { display: none; } .empty .locked .where { max-width: 380px; grid-template-columns: minmax(80px, 1fr) auto; } .locked .where { margin: 0; width: 100%; } .empty .locked { margin-inline: auto; justify-items: center; }
+  .soon span { text-align: center; } a.soon:hover { color: var(--accent); } .path a:not([href]) { cursor: default; opacity: .75; }
   @media (min-width: 861px) { .langs article { display: grid; grid-row: span 5; grid-template-rows: subgrid; } .langs > div { row-gap: 6px; } .langs ol { grid-row: span 4; grid-template-rows: subgrid; } .langs li > * { height: 100%; } }
 
   .explore, .mine, .course, .certs { background: var(--bg); box-shadow: 0 0 22px 14px var(--bg); }
@@ -157,6 +160,7 @@
   .certs { padding-block: 12px 32px; } .certs section { background: var(--card); border-radius: 20px; padding: 20px; margin-top: 14px; max-width: 860px; display: grid; gap: 12px; justify-items: start; } .certs .paper { width: 100%; } .certs h2 { font-size: 24px; }
   /* Nothing here yet: in the middle of the screen, or of its place on a page with more below. */
   .empty, .blank { display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; } .empty > p, .blank > p { max-width: 46ch; text-wrap: balance; color: var(--dim); } .empty > .btn, .blank > :is(.btn, .actions) { margin-top: 6px; } .blank .actions { justify-content: center; }
+  main { width: 100%; }
   .empty { width: 100%; min-height: calc(100dvh - 2 * var(--top)); padding-block: 24px; background: radial-gradient(420px 260px, var(--bg) 66%, transparent); } :root { --top: 68px; --top-small: 56px; } #root { min-height: 100dvh; display: flex; flex-direction: column; } #root > .site { margin-top: auto; } #root:has(> .player) > :is(nav, .site, .field) { display: none; }
   .blank { min-height: 246px; padding: 20px 18px; margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; } .blank h2 { font-size: 22px; }
   .empty-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--mark); color: var(--accent); }

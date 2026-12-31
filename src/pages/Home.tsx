@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { courses, languages, levels } from '../content/catalog.ts'
 import { drawCert } from '../lib/cert.ts'
-import { courseProgress, useProgress } from '../lib/progress.ts'
+import { courseProgress, missing, useProgress } from '../lib/progress.ts'
 import { Bar, Icon, Inline } from '../ui/bits.tsx'
 import { Explore } from '../ui/Explore.tsx'
 import { Shelf } from '../ui/Shelf.tsx'
@@ -20,9 +20,10 @@ export function Home() {
     <section className="wrap langs"><h2>Every course ends with something you built</h2>
       <div>{languages.map((l) => <article key={l.id}><h3>{l.name}</h3><ol>{levels.map((lv, i) => {
         const id = `${l.id}-${i + 1}`, inner = <><b>{lv}</b><span>{l.topics[i]}</span><em>Build: {l.builds[i][0].toLowerCase() + l.builds[i].slice(1)}</em></>
-        return <li key={lv}>{courses[id] ? <a href={`#course-${id}`}>{inner}<Icon name="right" size={18} /></a> : <div>{inner}</div>}</li>
+        const locked = missing(p, id).length > 0
+        return <li key={lv}>{courses[id] ? <a className={locked ? 'shut' : ''} href={`#course-${id}`}>{inner}{locked && <span className="sr">Locked. Finish {levels[i - 1]} first.</span>}<Icon name={locked ? 'lock' : 'right'} size={18} /></a> : <div>{inner}</div>}</li>
       })}</ol></article>)}</div>
-      <p>Every Beginner course is open. New courses open all the time, and the outlined ones are being written.</p>
+      <p>Every Beginner course is open. Finish a level to open the next one.</p>
     </section>
     <div className="band"><Explore kind="jobs" title="Heading for a job? Follow its path" /></div>
     <section className="wrap proof"><div><h2>Leave with proof, and with the work itself</h2><p>Every course ends with something you built: a library database, a shop dashboard, a clinic or a cashier program. Download it as a file, together with a certificate in your name.</p><a className="btn" href="#certificates">Your certificates</a></div><Sample /></section>

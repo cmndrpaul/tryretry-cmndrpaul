@@ -3,12 +3,18 @@ import { findLesson, lessonsOf, stepId } from '../content/catalog.ts'
 import { useCourse } from '../content/load.ts'
 import type { Course } from '../content/types.ts'
 import { boot } from '../engine/client.ts'
-import { answer, finishLesson, getProgress, saveWork, useProgress, visit } from '../lib/progress.ts'
+import { answer, finishLesson, getProgress, missing, saveWork, useProgress, visit } from '../lib/progress.ts'
 import { Bar, Empty, Icon } from '../ui/bits.tsx'
+import { Locked } from '../ui/Cards.tsx'
 import { TakeHome } from '../ui/TakeHome.tsx'
 import { Player } from '../ui/Player.tsx'
 
 export function LessonPage({ id }: { id: string }) {
+  // Checked once, when the page opens, so a lesson never closes while somebody is in it.
+  const { course } = findLesson(id)!, [open] = useState(() => !missing(getProgress(), course.id).length)
+  return open ? <Ready id={id} /> : <main className="wrap empty"><Empty page icon="lock" title={`${course.title} is still locked`} text=""><Locked id={course.id} /></Empty></main>
+}
+function Ready({ id }: { id: string }) {
   const { course: { id: name, lang } } = findLesson(id)!, course = useCourse(name)
   useEffect(() => { boot(lang) }, [])
   return isCourse(course) ? <Open id={id} course={course} /> : <Waiting close={`#course-${name}`} error={course} />

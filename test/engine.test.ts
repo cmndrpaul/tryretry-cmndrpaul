@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readAll, readCourse } from '../src/content/all.ts'
-import { careers, courses, lessonsOf } from '../src/content/catalog.ts'
+import { cards, careers, courses, languages, lessonsOf, needs } from '../src/content/catalog.ts'
 import { scriptOf } from '../src/content/script.ts'
 import { library } from '../src/content/sql-1/library.ts'
 import { seed, tables } from '../src/content/sql-1/schema.ts'
@@ -8,6 +8,7 @@ import { explainError, grade } from '../src/engine/grade.ts'
 import { gradePython } from '../src/engine/grade-python.ts'
 import { runMysql } from '../src/engine/mysql.ts'
 import { runPython } from '../src/engine/python.ts'
+import { missing, type Progress } from '../src/lib/progress.ts'
 import { my, python, runIn, tableOf } from './harness.ts'
 
 const sql1 = await readCourse('sql-1')
@@ -100,4 +101,13 @@ describe('Python in the browser', () => {
     expect(await says("print(open('a.txt').read())", "with open('a.txt', 'w') as f:\n    f.write('kept')")).toBe('kept\n')
   })
   it('knows classes by name', async () => expect(await says("import pickle\nfrom dataclasses import dataclass\n@dataclass\nclass A:\n    x: int\nprint(pickle.loads(pickle.dumps(A(2))))")).toBe('A(x=2)\n'))
+})
+
+describe('what has to be finished first', () => {
+  const nobody = { v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, started: {}, paths: {} } as unknown as Progress
+  const after = (n: number) => ({ ...nobody, lessons: Object.fromEntries(lessonsOf(courses['sql-1']).slice(0, n).map((l) => [l.id, '2026-01-02'])) })
+  it('opens Beginner courses to everybody, and every other level after the one before', () => { for (const l of languages) { expect(missing(nobody, `${l.id}-1`)).toEqual([]); for (const n of [2, 3, 4]) expect(missing(nobody, `${l.id}-${n}`)).toEqual([`${l.id}-${n - 1}`]) } })
+  it('opens only after the last lesson and project', () => { const all = lessonsOf(courses['sql-1']).length; for (let n = 0; n < all; n++) expect(missing(after(n), 'sql-2'), `${n} lessons`).toEqual(['sql-1']); expect(missing(after(all), 'sql-2')).toEqual([]) })
+  it('names real courses and never goes in a circle', () => { const walk = (id: string, seen: string[]): void => { expect(cards[id], id).toBeTruthy(); expect(seen).not.toContain(id); needs(id).forEach((x) => walk(x, [...seen, id])) }; Object.keys(cards).forEach((id) => walk(id, [])) })
+  it('never asks a job path for something its steps do not lead to', () => { for (const k of careers) k.path.forEach((c, i) => { const have = new Set<string>(); const add = (id: string) => { have.add(id); needs(id).forEach(add) }; k.path.slice(0, i).forEach((x) => add(x.id)); const lang = /^(.+)-\d$/.exec(c.id)?.[1]; for (const n of needs(c.id)) if (!lang || !n.startsWith(lang)) expect([...have], `${k.id}: ${c.id}`).toContain(n) }) })
 })

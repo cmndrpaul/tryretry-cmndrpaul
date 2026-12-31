@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cards, careers, courses } from '../content/catalog.ts'
-import { courseProgress, hide, startOver, startPath, useProgress } from '../lib/progress.ts'
+import { courseProgress, finished, hide, missing, startOver, startPath, useProgress } from '../lib/progress.ts'
 import { Bar, Empty, Icon } from '../ui/bits.tsx'
-import { Badge, CourseCard, finished, PathCard, pathProgress } from '../ui/Cards.tsx'
+import { Badge, CourseCard, names, PathCard, pathProgress } from '../ui/Cards.tsx'
 
 export function MyCourses() {
   const p = useProgress(), [tab, setTab] = useState<'now' | 'done'>('now')
+  const shut = (id: string) => +!!missing(p, id).length
   const mine = [...Object.keys(p.started).filter((id) => courses[id]).map((id) => ({ id, when: p.started[id], done: finished(p, id), path: false })),
-    ...careers.filter((k) => k.id in p.paths).map((k) => { const c = pathProgress(p, k); return { id: k.id, when: p.paths[k.id], done: c.done === c.total, path: true } })].sort((a, b) => +a.path - +b.path || b.when - a.when)
+    ...careers.filter((k) => k.id in p.paths).map((k) => { const c = pathProgress(p, k); return { id: k.id, when: p.paths[k.id], done: c.done === c.total, path: true } })].sort((a, b) => +a.path - +b.path || shut(a.id) - shut(b.id) || b.when - a.when)
   const now = mine.filter((m) => !m.done), done = mine.filter((m) => m.done), list = tab === 'now' ? now : done
   // Next open courses of the learner's paths come first.
   const wanted = careers.filter((k) => k.id in p.paths).flatMap((k) => k.path.map((c) => c.id))
-  const next = [...new Set([...wanted, ...Object.keys(courses)])].filter((id) => courses[id] && !(id in p.started) && !finished(p, id))
+  const next = [...new Set([...wanted, ...Object.keys(courses)])].filter((id) => courses[id] && !(id in p.started) && !finished(p, id) && !missing(p, id).length)
   const paths = careers.filter((k) => !(k.id in p.paths))
   return <main className="wrap mine"><h1>My courses</h1>
     <div className="switch" role="tablist" aria-label="My courses">{([['now', 'In progress', now.length], ['done', 'Complete', done.length]] as const).map(([id, name, n]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}<b>{n}</b></button>)}</div>
@@ -24,12 +25,12 @@ export function MyCourses() {
 }
 
 function Row({ badge, over, title, go, label, menu, onGo, done, total, unit, extra }: { badge: ReactNode; over: string; title: string; go: string; label: string; menu: ReactNode; onGo?: () => void; done: number; total: number; unit: string; extra?: string }) {
-  return <article className="row"><div>{badge}<div><small>{over}</small><h2>{title}</h2></div><a className="btn" href={go} onClick={onGo} aria-label={`${label}: ${title}`}>{label}{label === 'Resume' && <Icon name="right" size={18} />}</a>{menu}</div>
+  return <article className="row"><div>{badge}<div><small>{over}</small><h2>{title}</h2></div><a className={`btn ${label === 'Locked' ? 'quiet' : ''}`} href={go} onClick={onGo} aria-label={`${label}: ${title}`}>{label}{label === 'Resume' && <Icon name="right" size={18} />}</a>{menu}</div>
     <p><b>{Math.floor((done / total) * 100)}%</b>{done} of {total} {unit}{extra && <span>{extra}</span>}</p><Bar done={done} total={total} /></article>
 }
 function CourseRow({ id, first }: { id: string; first: boolean }) {
-  const p = useProgress(), c = courseProgress(p, id), card = cards[id], done = c.done === c.total
-  return <Row badge={<Badge mark={card.mark} level={card.level} />} over={done ? 'Complete' : first ? 'Continue' : card.level} title={card.title} go={`#course-${id}`} label={done ? 'Look back' : 'Resume'} done={c.done} total={c.total} unit="lessons" extra={c.next && `Next: ${c.next.title}`}
+  const p = useProgress(), c = courseProgress(p, id), card = cards[id], done = finished(p, id), locked = missing(p, id)
+  return <Row badge={<Badge mark={card.mark} level={card.level} />} over={done ? 'Complete' : first && !locked.length ? 'Continue' : card.level} title={card.title} go={`#course-${id}`} label={locked.length ? 'Locked' : done ? 'Look back' : 'Resume'} done={c.done} total={c.total} unit="lessons" extra={locked.length ? `Finish ${names(locked)} first` : c.next && `Next: ${c.next.title}`}
     menu={<Menu name={card.title} items={[...(done ? [{ label: 'See certificate', on: () => { location.hash = 'certificates' } }] : []), { label: 'Remove from my courses', on: () => hide(id) }, { label: 'Start over', sure: 'Yes, clear my progress', on: () => startOver(id) }]} />} />
 }
 function PathRow({ id }: { id: string }) {

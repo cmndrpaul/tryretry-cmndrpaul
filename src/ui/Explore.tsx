@@ -20,8 +20,8 @@ export function Explore({ kind, start, title }: { kind: 'courses' | 'jobs'; star
   return <section className="wrap explore"><div className="head"><h1>{title}</h1><span>{kind === 'jobs' ? `${all.length} job paths` : `${all.length * levels.length} courses`}</span></div>
     <div className="finder"><div role="tablist" aria-label={title}>{all.map((g) => <button key={g.id} role="tab" aria-selected={!q && g.id === tab} onClick={() => { setTab(g.id); setFind('') }}>{g.name}</button>)}</div>
       <label><Icon name="search" size={18} /><input type="search" aria-label="Search courses" placeholder="Search courses" value={find} onChange={(e) => setFind(e.target.value)} /></label></div>
-    {shown.map(({ g, cards }) => { const on = g.career && g.id in p.paths, c = g.career && pathProgress(p, g.career)
-      return <section key={g.id} role="tabpanel" aria-label={g.name}><div className="head"><div><h2>{g.name} <i>{cards.length}</i></h2><p>{g.about}{c && ` ${g.cards.filter((x) => courses[x.id]).length} of ${c.total} steps are open now.`}</p></div>
+    {shown.map(({ g, cards }) => { const on = g.career && g.id in p.paths, c = g.career && pathProgress(p, g.career), ready = g.cards.filter((x) => courses[x.id]).length
+      return <section key={g.id} role="tabpanel" aria-label={g.name}><div className="head"><div><h2>{g.name} <i>{cards.length}</i></h2><p>{g.about}{c && ready < c.total && ` ${ready} of ${c.total} steps are ready now.`}</p></div>
         {g.career && c!.next && <a className="btn" href={`#course-${c!.next.id}`} onClick={() => { if (!on) begin(g.career!) }}>{on ? 'Continue this path' : 'Start this path'}</a>}</div>
         <div className="cards">{cards.map(({ card, n }) => <CourseCard key={card.id} card={card} n={g.career && n} />)}</div></section> })}
     {!shown.length && <div className="blank"><Empty icon="search" title={`Nothing matches "${find.trim()}"`} text="Try a shorter word, or a language such as Python."><button className="btn quiet" onClick={() => setFind('')}>Show everything</button></Empty></div>}
