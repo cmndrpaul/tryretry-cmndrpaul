@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { askGoogle, forgot, logIn, logOut, newPassword, signUp, useAccount, withGoogle } from '../lib/account.ts'
-import { useProgress } from '../lib/progress.ts'
+import { EMAIL, askGoogle, forgot, logIn, logOut, newPassword, signUp, useAccount, withGoogle } from '../lib/account.ts'
+import { setName, useProgress } from '../lib/progress.ts'
 import { Icon } from '../ui/bits.tsx'
 
 type Mode = 'in' | 'up' | 'forgot'
@@ -19,7 +19,17 @@ const Password = ({ value, set, fresh }: { value: string; set: (v: string) => vo
 export function AccountPage() {
   const a = useAccount()
   if (a.status === 'starting') return <Gate><p role="status">Opening your account...</p></Gate>
-  return a.status === 'out' ? <Door notice={a.notice} google={a.google} /> : a.reset ? <Choose /> : <Mine />
+  return a.status === 'out' ? !EMAIL ? <GoogleDoor notice={a.notice} /> : <Door notice={a.notice} google={a.google} /> : a.reset ? <Choose /> : <Mine />
+}
+
+const Agree = () => <small>By continuing, you agree to our <a className="link" href="terms">Terms</a> and <a className="link" href="privacy">Privacy</a>.</small>
+function GoogleDoor({ notice }: { notice: string }) {
+  const { busy, wrong, send } = useSend(), p = useProgress()
+  return <Gate><h1>Log in</h1>
+    <p>{p.xp ? `Your ${p.xp} XP and everything you finished here will move into your account.` : 'Your courses, XP and certificates on every device.'}</p>
+    {notice && <p className="note">{notice}</p>}
+    <button className="btn quiet google" disabled={busy} onClick={() => void send(withGoogle)}><Google />{busy ? 'One moment...' : 'Continue with Google'}</button>
+    <Wrong text={wrong} /><small>New here? The same button creates your account.</small><Agree /></Gate>
 }
 
 function Door({ notice, google }: { notice: string; google: boolean }) {
@@ -48,7 +58,7 @@ function Door({ notice, google }: { notice: string; google: boolean }) {
       <button className="btn" disabled={busy}>{busy ? 'One moment...' : mode === 'in' ? 'Log in' : mode === 'up' ? 'Create account' : 'Send the link'}</button>
     </form>
     {mode !== 'up' && <button className="link" onClick={() => go(mode === 'in' ? 'forgot' : 'in')}>{mode === 'in' ? 'Forgot password?' : 'Back to log in'}</button>}
-    {mode !== 'forgot' && <small>By continuing, you agree to our <a className="link" href="terms">Terms</a> and <a className="link" href="privacy">Privacy</a>.</small>}
+    {mode !== 'forgot' && <Agree />}
   </Gate>
 }
 
@@ -58,9 +68,19 @@ function Choose() {
     <Password value={password} set={setPassword} fresh /><Wrong text={wrong} /><button className="btn" disabled={busy}>{busy ? 'One moment...' : 'Save password'}</button></form></Gate>
 }
 
+/** One name for every certificate, also the ones already earned. */
+function NameForm({ start }: { start: string }) {
+  const [typed, change] = useState<string>(), name = typed ?? start, [said, setSaid] = useState(''), certs = Object.keys(useProgress().certs).length
+  return <form className="name" onSubmit={(e) => { e.preventDefault(); const n = name.trim(); if (!n) return; setName(n); change(undefined); setSaid(certs ? 'Saved. Your certificates show this name now.' : 'Saved. Your certificates will show this name.') }}>
+    <label htmlFor="my-name">Name on your certificates</label>
+    <div><input id="my-name" value={name} maxLength={60} autoComplete="name" placeholder="Your full name" onChange={(e) => { change(e.target.value); setSaid('') }} /><button className="btn" disabled={!name.trim()}>Save</button></div>
+    <small role="status">{said || 'Write it the way an employer should read it.'}</small></form>
+}
+
 function Mine() {
   const a = useAccount(), p = useProgress(), { busy, wrong: failed, send } = useSend(), wrong = a.sync === 'saved' ? '' : failed
-  return <Gate><span className="avatar big">{a.email[0]?.toUpperCase()}</span><h1>Your account</h1><p className="who">{a.email}</p>
+  return <Gate><span className="avatar big">{(p.name || a.name || a.email)[0]?.toUpperCase()}</span><h1>Settings</h1><p className="who">{a.email}</p>
+    <NameForm start={p.name || a.name} />
     <dl><div><dt>XP</dt><dd>{p.xp}</dd></div><div><dt>Lessons done</dt><dd>{Object.keys(p.lessons).length}</dd></div><div><dt>Certificates</dt><dd>{Object.keys(p.certs).length}</dd></div></dl>
     {!wrong && <p className={`note ${a.sync === 'saved' ? 'good' : ''}`} role="status">{a.sync === 'saved' ? 'All your progress is saved to your account.' : a.sync === 'saving' ? 'Saving your progress...' : 'Your newest progress is saved in this browser only. We will keep trying to add it to your account.'}</p>}
     <Wrong text={wrong} />

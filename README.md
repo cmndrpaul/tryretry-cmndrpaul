@@ -27,7 +27,7 @@ Then open the address it prints.
 | Answer checking and explanations | `src/engine/grade.ts` |
 | Photos and their sources | `src/photos/` |
 | Saved progress | `src/lib/progress.ts` |
-| Login and saving to an account | `src/lib/account.ts`, `src/lib/merge.ts` |
+| Login and saving to an account | `src/lib/account.ts`, `src/lib/merge.ts`. People log in with Google. Set `VITE_EMAIL_LOGIN=on` to bring back email and password, once Supabase can send email to everyone |
 | Privacy, cookies and terms | `public/*.html` |
 | Database table and rules for Supabase | `supabase/setup.sql` |
 

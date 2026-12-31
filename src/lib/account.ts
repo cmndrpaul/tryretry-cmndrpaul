@@ -5,15 +5,17 @@ import { emptyProgress, getProgress, onProgress, setProgress, tidy, type Progres
 
 /** Both are public by design. The rules in supabase/setup.sql protect the data. Never put a secret key here. */
 const PROJECT = 'https://vkohkdbrxjynpofjgeex.supabase.co', KEY = 'sb_publishable_Dt_kXkn2PzPag62KqYklng_8kffifRA'
+/** Email and password are hidden until the app can send email to everyone. VITE_EMAIL_LOGIN=on brings them back. */
+export const EMAIL = import.meta.env.VITE_EMAIL_LOGIN === 'on'
 const SESSION = 'learn.auth', SYNC = 'learn.sync', KEPT = 'learn.kept.'
 
 export type Account = {
-  status: 'starting' | 'out' | 'in'; id: string; email: string
+  status: 'starting' | 'out' | 'in'; id: string; email: string; /** As Google sends it. The learner can choose another one. */ name: string
   sync: 'saving' | 'saved' | 'waiting'
   /** The learner opened the link for a new password. */
   reset: boolean; google: boolean; notice: string
 }
-let state: Account = { status: 'out', id: '', email: '', sync: 'saving', reset: false, google: false, notice: '' }
+let state: Account = { status: 'out', id: '', email: '', name: '', sync: 'saving', reset: false, google: false, notice: '' }
 const subs = new Set<() => void>()
 const set = (next: Partial<Account>) => { if (Object.entries(next).some(([k, v]) => state[k as keyof Account] !== v)) { state = { ...state, ...next }; subs.forEach((s) => s()) } }
 export const useAccount = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
@@ -32,9 +34,9 @@ const connect = () => client ??= import('@supabase/supabase-js').then(({ createC
 }).catch((e) => { client = undefined; throw e })
 
 function welcome(session: Session | null) {
-  if (!session) return set({ status: 'out', id: '', email: '', reset: false })
+  if (!session) return set({ status: 'out', id: '', email: '', name: '', reset: false })
   const isNew = state.id !== session.user.id
-  set({ status: 'in', id: session.user.id, email: session.user.email ?? '', notice: '' })
+  set({ status: 'in', id: session.user.id, email: session.user.email ?? '', name: String(session.user.user_metadata?.full_name ?? '').trim().slice(0, 60), notice: '' })
   if (isNew) { set({ sync: 'saving' }); void sync(true) }
 }
 
@@ -133,7 +135,7 @@ export const newPassword = async (password: string) => { const wrong = await att
 export async function logOut(anyway = false) {
   if (!anyway && !await sync()) return 'Your latest progress is not in your account yet, so you are still logged in. Check your connection and try again.'
   await attempt((c) => c.auth.signOut({ scope: 'local' }))
-  set({ status: 'out', id: '', email: '' })
+  set({ status: 'out', id: '', email: '', name: '' })
   write(SYNC, null); write(SESSION, null); setProgress(emptyProgress())
   return ''
 }
@@ -146,7 +148,7 @@ export async function askGoogle() {
 /** Continues an earlier login, or finishes one that came back from an email or from Google. */
 export function startAccount() {
   const query = new URLSearchParams(location.search), hash = new URLSearchParams(location.hash.slice(1)), failed = query.get('error_description') ?? hash.get('error_description')
-  if (failed) { history.replaceState(null, '', `${location.pathname}#account`); set({ notice: /expired|invalid/i.test(failed) ? 'That link has expired or was already used. Log in, or ask for a new link.' : `The login did not work: ${failed}` }) }
+  if (failed) { history.replaceState(null, '', `${location.pathname}#account`); set({ notice: !EMAIL ? 'The login did not finish. Try again.' : /expired|invalid/i.test(failed) ? 'That link has expired or was already used. Log in, or ask for a new link.' : `The login did not work: ${failed}` }) }
   const back = query.has('code')
   if (!back && !read(SESSION)) return
   set({ status: 'starting' })
@@ -154,6 +156,6 @@ export function startAccount() {
   connect().then((c) => c.auth.getSession()).then(({ data }) => {
     if (!back || data.session) return
     history.replaceState(null, '', location.pathname + location.hash); location.hash = 'account'
-    set({ status: 'out', notice: 'Now log in with your email and password. If you wanted a new password, ask for the link again and open it in this same browser.' })
+    set({ status: 'out', notice: !EMAIL ? 'The login did not finish. Try again in this same browser.' : 'Now log in with your email and password. If you wanted a new password, ask for the link again and open it in this same browser.' })
   }).catch(() => set({ status: 'out', notice: back ? offline : '' }))
 }

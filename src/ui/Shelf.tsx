@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { data } from '../content/sql-1/schema.ts'
-import { photo } from './photos.ts'
+import { photo, photoAlt } from './photos.ts'
 
 type Item = { id: number; name: string; category: string; price: number }
 const items: Item[] = data.products.rows.map((r) => ({ id: r[0] as number, name: r[1] as string, category: r[2] as string, price: r[3] as number }))
@@ -27,7 +27,7 @@ export function Shelf() {
   return <div className="shelf">
     <div className="asks" role="group" aria-label="Ask the menu a question">{asks.map((a, i) => <button key={a.label} aria-pressed={i === at} onClick={() => ask(i)}>{a.label}</button>)}</div>
     <pre><b>SELECT</b> name, price <b>FROM</b> products <span key={at} className="swap"><b>{asks[at].sql[0]}</b> {asks[at].sql[1]}</span>;</pre>
-    <ol ref={grid}>{list.map((x) => <li key={x.id} data-id={x.id} className={hit.includes(x) ? '' : 'out'}><img src={photo(x.id)} alt="" width="160" height="160" /><span>{x.name}</span><b>{x.price}</b></li>)}</ol>
+    <ol ref={grid}>{list.map((x) => <li key={x.id} data-id={x.id} className={hit.includes(x) ? '' : 'out'}><img src={photo(x.id)} alt={photoAlt[x.id]} width="160" height="160" /><span>{x.name}</span><b>{x.price}</b></li>)}</ol>
     <p role="status">{hit.length} of {items.length} rows returned</p>
   </div>
 }

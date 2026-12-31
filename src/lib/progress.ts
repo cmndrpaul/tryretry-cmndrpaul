@@ -101,6 +101,5 @@ export function issueCert(course: string, name: string) {
   const id = `${course.toUpperCase()}-${[...crypto.getRandomValues(new Uint8Array(8))].map((b) => abc[b % abc.length]).join('')}`
   update((p) => ({ ...p, name, certs: { ...p.certs, [course]: { id, course, name, date: localDay() } } }))
 }
-/** Correct the name without changing the number or date. */
-export const renameCert = (course: string, name: string) =>
-  update((p) => ({ ...p, name, certs: { ...p.certs, [course]: { ...p.certs[course], name } } }))
+/** The learner's name, here and on every certificate. Numbers and dates stay the same. */
+export const setName = (name: string) => update((p) => ({ ...p, name, certs: Object.fromEntries(Object.entries(p.certs).map(([k, c]) => [k, { ...c, name }])) }))

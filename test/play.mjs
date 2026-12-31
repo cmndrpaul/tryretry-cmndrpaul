@@ -1,5 +1,6 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=motion, empty, play, pages, stuck, flow, cert or account runs one part.
+// ONLY=icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
+// `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { courses, lessonsOf } from '../src/content/catalog.ts'
@@ -105,6 +106,18 @@ async function motion() {
   say(await calm.evaluate(() => document.querySelectorAll('[data-rise]').length + document.getAnimations().length) === 0, 'motion is off, but something moves or hides')
 }
 
+/** The logo in the browser tab on every page, and words for every picture. */
+async function icons() {
+  const { page } = await open([1280, 800], { ...done(lessons.length), certs: { [id]: { id: 'TEST', course: id, name: 'Sample Learner', date: '2026-01-02' } } })
+  for (const r of ['#home', '#my-courses', '#courses', '#jobs', '#account', '#certificates', `#course-${id}`, `#${lessons[0].id}`, '#sql-1-4', 'privacy', 'cookies', 'terms', '404']) {
+    await page.goto(url + r); await page.waitForTimeout(400)
+    const found = await page.evaluate(async () => { const links = [...document.querySelectorAll('link[rel~=icon], link[rel=apple-touch-icon]')]
+      return { icons: await Promise.all(links.map((l) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth > 0); i.onerror = () => ok(false); i.src = l.href }))),
+        silent: [...document.querySelectorAll('img, canvas, svg')].filter((e) => !(e.tagName === 'IMG' ? e.alt.trim() : e.getAttribute('aria-label')) && !e.closest('[aria-hidden=true], [role=img][aria-label]')).map((e) => e.outerHTML.slice(0, 90)) } })
+    if (found.icons.length !== 3 || found.icons.includes(false)) errors.push(`${r}: tab icon ${found.icons}`); if (found.silent.length) errors.push(`${r}: no words for ${found.silent}`)
+  }
+}
+
 async function pages(size, name) {
   const { page, shot, wide } = await open(size, done(6))
   for (const r of ['home', 'my-courses', 'courses', 'jobs', 'job-data-scientist', `course-${id}`, 'review', 'certificates', `${id}-1`, `${id}-5`, `${id}-build`]) {
@@ -176,19 +189,25 @@ async function flow() {
   await page.goto(`${url}#my-courses`); await pct('Introduction to SQL').getByRole('button').click(); await shot('flow-menu'); await page.getByRole('button', { name: 'Start over' }).click(); await must(page.getByRole('button', { name: 'Yes, clear my progress' }))
   await page.getByRole('button', { name: 'Remove from my courses' }).click(); if (await page.locator('.row').count() !== 4) errors.push('flow: remove did not work')
   await page.goto(`${url}#courses`); await page.getByRole('searchbox').fill('logic'); await must(page.getByText('Advanced Python')); await page.getByRole('searchbox').fill('zzz'); await must(page.getByText('Nothing matches')); await page.getByRole('button', { name: 'Show everything' }).click(); await must(page.locator('.card'), 4)
-  await page.getByRole('button', { name: 'Expert' }).click(); if (await page.locator('.card').count() !== 1) errors.push('flow: level filter')
+  for (const [w, one] of [[1366, true], [1024, true], [768, true], [375, false]]) for (const r of ['courses', 'jobs', 'home']) {
+    await page.setViewportSize({ width: w, height: 800 }); await page.goto(`${url}#${r}`); await page.waitForTimeout(900)
+    const [t, f] = [await page.locator('.finder [role=tab]').last().boundingBox(), await page.locator('.finder label').boundingBox()]
+    if ((Math.abs(t.y + t.height / 2 - f.y - f.height / 2) < 2) !== one) errors.push(`flow: search and tabs at ${w} on ${r}: ${t.y}, ${f.y}`); if (r === 'jobs') { await page.waitForTimeout(700); await shot(`finder-${w}`) }
+  }
+  await page.setViewportSize({ width: 1366, height: 800 })
   await page.getByRole('button', { name: 'Switch to' }).click()
 }
 
 /** A stand-in for Supabase, so tests never create accounts or send email. The real rules are tested in account.test.ts. */
 function cloud() {
   const users = {}, rows = {}, server = { users, rows, down: false, race: null, mails: [], google: false }
-  const session = (u) => ({ access_token: `h.${Buffer.from(JSON.stringify({ sub: u.id, exp: 4e9 })).toString('base64url')}.s`, token_type: 'bearer', expires_in: 3600, expires_at: 4e9, refresh_token: u.id, user: { id: u.id, email: u.email, aud: 'authenticated', app_metadata: {}, user_metadata: {}, identities: [], created_at: '2026-01-01' } })
+  const session = (u) => ({ access_token: `h.${Buffer.from(JSON.stringify({ sub: u.id, exp: 4e9 })).toString('base64url')}.s`, token_type: 'bearer', expires_in: 3600, expires_at: 4e9, refresh_token: u.id, user: { id: u.id, email: u.email, aud: 'authenticated', app_metadata: {}, user_metadata: { full_name: u.name }, identities: [], created_at: '2026-01-01' } })
   server.join = async (cx) => cx.route('https://*.supabase.co/**', async (r) => {
     if (server.down) return r.abort()
     const q = r.request(), u = new URL(q.url()), body = q.postDataJSON?.() ?? null, send = (status, json) => r.fulfill({ status, json, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*', 'x-supabase-api-version': '2024-01-01' } })
     const no = (code) => send(400, { code, message: code })
     if (q.method() === 'OPTIONS') return send(200, {})
+    if (u.pathname.endsWith('/authorize')) return r.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(server.back)})</script>` })
     if (u.pathname.endsWith('/settings')) return send(200, { external: { google: server.google } })
     if (u.pathname.endsWith('/signup')) { users[body.email] ??= { id: `id-${body.email}`, email: body.email, password: body.password }; server.mails.push(body.email); return send(200, { ...session(users[body.email]).user }) }
     if (u.pathname.endsWith('/recover')) { server.mails.push(body.email); return send(200, {}) }
@@ -205,7 +224,45 @@ function cloud() {
   return server
 }
 
-/** Create an account, keep what was done before, use two devices at once, lose the connection, log out. */
+/** Flat at the top. After scrolling: stuck to the top, smaller, glass, with a line. The page itself must not jump. */
+async function header() {
+  for (const size of [[1366, 800], [1366, 800, 'dark'], [375, 760]]) {
+    const { page, shot, wide } = await open(size, done(6)), n = `header-${size[0]}${size[2] ?? ''}`, say = (ok, what) => { if (!ok) errors.push(`${n}: ${what}`) }, clear = (c) => /, 0\)$|\/ 0\)$|^transparent$/.test(c)
+    const look = () => page.evaluate(() => { const e = document.querySelector('.top'), s = getComputedStyle(e), r = e.getBoundingClientRect(); return { y: r.top, h: r.height, blur: s.backdropFilter, line: s.borderBottomColor, bg: s.backgroundColor, shadow: s.boxShadow, read: +new DOMMatrix(getComputedStyle(e, '::before').transform).a.toFixed(2), first: document.querySelector('main').getBoundingClientRect().top + scrollY, page: document.documentElement.scrollHeight } })
+    for (const r of ['home', 'courses', `course-${id}`]) {
+      await page.goto(`${url}#${r}`); await rest(page, `${n} ${r}`); await page.waitForTimeout(400); const a = await look(); await shot(`${n}-${r}-top`)
+      say(a.y === 0 && a.blur === 'none' && clear(a.line) && a.shadow === 'none' && a.read === 0, `${r} at the top: ${JSON.stringify(a)}`)
+      const moving = page.evaluate(async () => { const e = document.querySelector('main'), out = []; for (let i = 0; i < 25; i++) { await new Promise(requestAnimationFrame); out.push(Math.round((e.getBoundingClientRect().top + scrollY) * 10) / 10) } return out })
+      await page.evaluate(() => scrollTo(0, 420)); const tops = await moving; await page.waitForTimeout(400); const c = await look(); await shot(`${n}-${r}-down`); await wide(`${n} ${r}`)
+      say(c.y === 0 && c.blur.includes('blur(7px)') && !clear(c.line) && c.shadow !== 'none' && c.read > 0 && (size[0] < 500 ? c.h === a.h : c.h < a.h - 8), `${r} after scrolling: ${JSON.stringify(c)}`)
+      say(tops.every((t) => Math.abs(t - a.first) <= 1.5) && c.page === a.page, `${r} jumps: ${tops} from ${a.first}, page ${a.page} to ${c.page}`)
+      await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(500); say((await look()).read === 1, `${r} gold line at the end`)
+      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500); const d = await look(); say(clear(d.line) && d.blur === 'none' && d.h === a.h, `${r} back at the top: ${JSON.stringify(d)}`)
+    }
+    // Opening a lesson and coming back, then another page, starts flat again.
+    await page.evaluate(() => scrollTo(0, 500)); await page.evaluate((l) => { location.hash = l }, `${id}-1`); await page.waitForSelector('.player'); await page.evaluate(() => { location.hash = 'courses' }); await page.waitForSelector('.top'); await page.waitForTimeout(500); say(clear((await look()).line), 'line shows on a fresh page')
+    await page.evaluate(() => scrollTo(0, 300)); await page.waitForTimeout(400); say(!clear((await look()).line), 'dead after a lesson')
+  }
+}
+
+/** What learners see today: one Google button, and a name they can change for every certificate. */
+async function google() {
+  const say = (ok, what) => { if (!ok) errors.push(`google: ${what}`) }, me = 'learner@example.com'
+  for (const size of [[1366, 800], [375, 760, 'dark']]) {
+    const srv = cloud(), { page, shot, wide } = await open(size, done(lessons.length)), n = `google-${size[0]}`; page.setDefaultTimeout(8000); await srv.join(page.context())
+    srv.users[me] = { id: 'id-1', email: me, name: 'Learner From Google' }; srv.back = `${url}?code=good`
+    const field = page.getByLabel('Name on your certificates'), saved = () => page.evaluate(() => { const p = JSON.parse(localStorage.getItem('learn.progress')); return [p.name, ...Object.values(p.certs).map((c) => c.name)] })
+    await page.goto(`${url}?error=access_denied&error_description=Denied`); await page.getByText('did not finish').waitFor(); say(await page.locator('.gate input').count() === 0, 'email form shows')
+    await page.waitForTimeout(700); await shot(`${n}-in`); await wide(n); await page.getByRole('button', { name: 'Continue with Google' }).click(); await page.getByRole('heading', { name: 'My courses' }).waitFor(); await page.locator('.me .avatar').waitFor()
+    await page.goto(`${url}#certificates`); const first = page.getByLabel('Your full name'); say(await first.inputValue() === 'Learner From Google', 'Google name is not offered'); await page.getByRole('button', { name: 'Create certificate' }).click(); await page.locator('.paper canvas').waitFor()
+    await page.locator('.me').click(); await page.getByRole('heading', { name: 'Settings' }).waitFor(); await field.fill('  Maria Santos Reyes '); await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByText('certificates show this name').waitFor()
+    say(JSON.stringify(await saved()) === '["Maria Santos Reyes","Maria Santos Reyes"]', `name: ${JSON.stringify(await saved())}`); await page.getByText('All your progress is saved').waitFor(); await page.waitForTimeout(600); await shot(`${n}-settings`); await wide(`${n} settings`)
+    say(srv.rows['id-1'].data.name === 'Maria Santos Reyes', 'name is not in the account'); await page.reload(); await field.waitFor(); say(await field.inputValue() === 'Maria Santos Reyes', 'name is gone after a reload')
+    await page.goto(`${url}#certificates`); await page.getByRole('img', { name: /Maria Santos Reyes completed/ }).waitFor(); await shot(`${n}-certificate`)
+  }
+}
+
+/** The build with VITE_EMAIL_LOGIN=on. Create an account, keep what was done before, use two devices at once, lose the connection, log out. */
 async function account() {
   const srv = cloud(), say = (ok, what) => { if (!ok) errors.push(`account: ${what}`) }, me = 'learner@example.com', mine = () => srv.rows[`id-${me}`]
   const device = async (size, seed) => { const d = await open(size, seed); d.page.setDefaultTimeout(8000); await srv.join(d.page.context()); d.btn = (name) => d.page.getByRole('button', { name, exact: true }); d.local = () => d.page.evaluate(() => JSON.parse(localStorage.getItem('learn.progress')))
@@ -241,18 +298,18 @@ async function account() {
   srv.users['other@example.com'] = { id: 'id-other', email: 'other@example.com', password: 'another long one', confirmed: true }; await a.fill('another long one', 'other@example.com'); await a.page.locator('form .btn').click(); await a.page.getByRole('heading', { name: 'My courses' }).waitFor(); await a.saved(); say(srv.rows['id-other'].data.xp === 0 && Object.keys(mine().data.lessons).length === 5, 'accounts are mixed'); await a.btn('Log out').click(); await a.page.getByRole('heading', { name: 'Welcome back' }).waitFor()
   await a.btn('Forgot password?').click(); await a.page.getByLabel('Email').fill(me); await a.page.locator('form .btn').click(); await a.page.getByRole('heading', { name: 'Check your email' }).waitFor()
   await a.page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.includes('code-verifier')); if (!k) throw new Error('no reset request') })
-  await a.page.goto(`${url}?code=good#home`); await a.page.getByRole('heading', { name: 'Choose a new password' }).waitFor({ timeout: 8000 }).catch(() => say(false, 'no form for a new password')); await a.page.waitForTimeout(500); await a.shot('account-reset'); await a.page.getByLabel(/password/i).fill('brand new password'); await a.btn('Save password').click(); await a.page.getByRole('heading', { name: 'Your account' }).waitFor(); say(srv.users[me].password === 'brand new password', 'password not changed')
+  await a.page.goto(`${url}?code=good#home`); await a.page.getByRole('heading', { name: 'Choose a new password' }).waitFor({ timeout: 8000 }).catch(() => say(false, 'no form for a new password')); await a.page.waitForTimeout(500); await a.shot('account-reset'); await a.page.getByLabel(/password/i).fill('brand new password'); await a.btn('Save password').click(); await a.page.getByRole('heading', { name: 'Settings' }).waitFor(); say(srv.users[me].password === 'brand new password', 'password not changed')
   const c = await device([1366, 800, 'dark']); await c.page.goto(`${url}?code=other#home`); await c.page.getByText('Now log in with').waitFor({ timeout: 8000 }).catch(() => say(false, 'no help for a link opened elsewhere')); await c.page.goto(`${url}?error=access_denied&error_description=Email+link+is+invalid+or+has+expired#x`); await c.page.getByText('link has expired').waitFor({ timeout: 8000 }).catch(() => say(false, 'no help for an old link')); await c.page.waitForTimeout(900); await c.shot('account-dark')
   for (const w of [600, 768, 900, 1024]) { await a.page.setViewportSize({ width: w, height: 800 }); await a.page.goto(`${url}#courses`); await a.page.waitForTimeout(200); await a.wide(`menu at ${w}`); if (await a.page.locator('.top .wrap > div a').evaluateAll((l) => l.some((e) => e.getClientRects().length && e.offsetHeight > 46))) say(false, `menu wraps at ${w}`); await a.page.waitForTimeout(700); if (w === 768) await a.shot('account-768') }
-  await a.page.goto(`${url}#courses`); const by = a.page.locator('.site .by'); say(await by.getAttribute('href') === 'https://johnpaulgonzaga.vercel.app' && (await by.innerText()) === 'John Paul Gonzaga', 'built by')
+  await a.page.goto(`${url}#courses`); const by = a.page.locator('.site .by'); say(await by.getAttribute('href') === 'https://johnpaulgonzaga.vercel.app' && (await by.innerText()) === 'John Paul Gonzaga' && /^© \d{4} Tryretry by John Paul Gonzaga$/.test(await a.page.locator('.site span').innerText()), 'credit')
   for (const [name, title] of [['Privacy', 'Privacy at Tryretry'], ['Cookies', 'Cookies at Tryretry'], ['Terms', 'Terms of Tryretry']]) for (const d of [a, b2]) { await d.page.goto(`${url}#courses`); await d.page.locator('.site').getByRole('link', { name, exact: true }).click(); await d.page.getByRole('heading', { level: 1, name: title }).waitFor(); if (new URL(d.page.url()).pathname !== `/${name.toLowerCase()}`) say(false, `${name} address`); await d.wide(name); if (await d.page.locator('footer nav a').count() !== 3) say(false, `${name} footer`); await d.shot(`page-${name}-${d === a ? 'wide' : 'phone'}`, { fullPage: true }); await d.page.getByText('Back to Tryretry').click(); await d.page.locator('.hero h1').waitFor() }
   known()
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { motion, empty, stuck, flow, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { icons, motion, header, empty, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
-for (const [name, go] of Object.entries(jobs)) if (!part || part === name) await go()
+for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account') await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
 console.log(id, part ?? 'all', { lessons: lessons.length, checked, pdf, errors })
 await b.close(); process.exit(errors.length ? 1 : 0)

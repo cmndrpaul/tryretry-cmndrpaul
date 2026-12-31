@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-email
 .env*
 public/*.txt
 .taste-skill

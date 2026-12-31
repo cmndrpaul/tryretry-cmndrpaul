@@ -1,4 +1,4 @@
-/** The name and logo. Change them here and they change in the app and on certificates. The page title and tab icon are in index.html. */
+/** The name and logo. Change them here and they change in the app and on certificates. The page title is in index.html, and the tab icons are public/icon.svg, favicon.ico and apple-touch-icon.png. */
 export const brand = {
   name: 'Tryretry',
   /** An arrow that goes around: try, see why, try again. Drawn in a 30 by 30 box. */
