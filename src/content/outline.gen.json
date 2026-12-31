@@ -1,0 +1,692 @@
+[
+ {
+  "id": "mysql-1",
+  "title": "Introduction to MySQL",
+  "blurb": "Learn the database behind many websites. You question the data of a small cinema, then build the complete database of an online shop.",
+  "outcomes": [
+   "Explore a database you have never seen",
+   "Filter, sort, group and join data",
+   "Work with text, dates and empty values",
+   "Design linked tables with rules",
+   "Change data safely with transactions",
+   "Build an online shop database"
+  ],
+  "lang": "mysql",
+  "units": [
+   {
+    "title": "Asking questions",
+    "lessons": [
+     {
+      "id": "mysql-1-1",
+      "title": "Meet MySQL",
+      "summary": "Look around and read a table",
+      "steps": "read read choice read blank fix write"
+     },
+     {
+      "id": "mysql-1-2",
+      "title": "Filtering rows",
+      "summary": "WHERE, AND, OR, IN, BETWEEN",
+      "steps": "read output read choice fix write"
+     },
+     {
+      "id": "mysql-1-3",
+      "title": "Searching and sorting",
+      "summary": "LIKE, ORDER BY and LIMIT",
+      "steps": "read choice read output order write"
+     },
+     {
+      "id": "mysql-1-4",
+      "title": "Counting and grouping",
+      "summary": "COUNT, SUM, GROUP BY, HAVING",
+      "steps": "read output read blank choice write"
+     },
+     {
+      "id": "mysql-1-5",
+      "title": "Joining tables",
+      "summary": "Names next to ids",
+      "steps": "read choice read fix read write"
+     }
+    ]
+   },
+   {
+    "title": "MySQL's own tools",
+    "lessons": [
+     {
+      "id": "mysql-1-6",
+      "title": "Working with text",
+      "summary": "CONCAT, UPPER, LENGTH and friends",
+      "steps": "read choice output read blank write"
+     },
+     {
+      "id": "mysql-1-7",
+      "title": "Dates and times",
+      "summary": "YEAR, DATE_FORMAT, DATEDIFF",
+      "steps": "read read output read choice write"
+     },
+     {
+      "id": "mysql-1-8",
+      "title": "Empty values and choices",
+      "summary": "IFNULL, IF and CASE",
+      "steps": "read output read choice blank write"
+     }
+    ]
+   },
+   {
+    "title": "Designing tables",
+    "lessons": [
+     {
+      "id": "mysql-1-9",
+      "title": "Creating tables",
+      "summary": "AUTO_INCREMENT, VARCHAR, DECIMAL, ENUM",
+      "steps": "read choice read output build build"
+     },
+     {
+      "id": "mysql-1-10",
+      "title": "Connecting tables",
+      "summary": "FOREIGN KEY",
+      "steps": "read choice blank build build"
+     },
+     {
+      "id": "mysql-1-11",
+      "title": "Changing data safely",
+      "summary": "UPDATE and DELETE with care",
+      "steps": "read choice output build build"
+     },
+     {
+      "id": "mysql-1-12",
+      "title": "All or nothing",
+      "summary": "Transactions: COMMIT and ROLLBACK",
+      "steps": "read choice output blank build"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "mysql-1-build",
+      "title": "Build an online shop database",
+      "summary": "Products, customers, orders and totals",
+      "project": true,
+      "file": "my-online-shop.sql",
+      "built": "online shop database",
+      "steps": "read build choice build build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "postgresql-1",
+  "title": "Introduction to PostgreSQL",
+  "blurb": "Learn the free database behind many modern apps. You question the data of a bike rental, then design a clinic database that makes double bookings impossible.",
+  "outcomes": [
+   "Find, sort, count and join data",
+   "Use dates, booleans and other PostgreSQL types",
+   "Design tables with rules that refuse bad data",
+   "Change data safely with transactions",
+   "Insert or update in one step with ON CONFLICT",
+   "Build a clinic booking database"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Asking questions",
+    "lessons": [
+     {
+      "id": "postgresql-1-1",
+      "title": "Meet PostgreSQL",
+      "summary": "Tables, rows and your first query",
+      "steps": "read choice read blank fix write"
+     },
+     {
+      "id": "postgresql-1-2",
+      "title": "Filtering rows",
+      "summary": "Keep only the rows you need",
+      "steps": "read choice read output fix write"
+     },
+     {
+      "id": "postgresql-1-3",
+      "title": "Searching and sorting",
+      "summary": "ILIKE, ORDER BY and LIMIT",
+      "steps": "read choice read read order write write"
+     },
+     {
+      "id": "postgresql-1-4",
+      "title": "Counting and grouping",
+      "summary": "Totals, and one total per group",
+      "steps": "read output read choice blank write"
+     },
+     {
+      "id": "postgresql-1-5",
+      "title": "Joining tables",
+      "summary": "Put names next to ids",
+      "steps": "read choice fix read read write"
+     }
+    ]
+   },
+   {
+    "title": "What PostgreSQL does well",
+    "lessons": [
+     {
+      "id": "postgresql-1-6",
+      "title": "Dates and numbers",
+      "summary": "Count days, format and convert",
+      "steps": "read output read read choice blank write"
+     },
+     {
+      "id": "postgresql-1-7",
+      "title": "True, false and unknown",
+      "summary": "boolean columns, NULL and COALESCE",
+      "steps": "read read output read read choice write"
+     }
+    ]
+   },
+   {
+    "title": "Designing tables",
+    "lessons": [
+     {
+      "id": "postgresql-1-8",
+      "title": "Creating tables",
+      "summary": "Types, and ids that count by themselves",
+      "steps": "read choice choice build read build"
+     },
+     {
+      "id": "postgresql-1-9",
+      "title": "Rules that protect data",
+      "summary": "UNIQUE, CHECK and DEFAULT",
+      "steps": "read choice output blank build"
+     },
+     {
+      "id": "postgresql-1-10",
+      "title": "Connecting tables",
+      "summary": "Foreign keys",
+      "steps": "read choice choice build build"
+     },
+     {
+      "id": "postgresql-1-11",
+      "title": "Changing data safely",
+      "summary": "UPDATE, DELETE and undo",
+      "steps": "read choice read output build build"
+     },
+     {
+      "id": "postgresql-1-12",
+      "title": "Insert or update",
+      "summary": "ON CONFLICT, the famous upsert",
+      "steps": "read choice choice blank build"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "postgresql-1-build",
+      "title": "Build a clinic booking database",
+      "summary": "No double bookings, ever",
+      "project": true,
+      "file": "my-clinic-database.sql",
+      "built": "clinic database",
+      "steps": "read build choice build build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "python-1",
+  "title": "Introduction to Python",
+  "blurb": "Write real programs from the first lesson. You make decisions, repeat work and organize code, then build a cashier that applies discount rules.",
+  "outcomes": [
+   "Write and run your own Python programs",
+   "Make decisions with if, and, or, not",
+   "Work through lists and dictionaries with loops",
+   "Write functions that you can test",
+   "Read error messages and fix bugs",
+   "Build a cashier program with real rules"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "Your first programs",
+    "lessons": [
+     {
+      "id": "python-1-1",
+      "title": "Printing and text",
+      "summary": "Tell the computer to show something",
+      "steps": "read choice blank write read output fix"
+     },
+     {
+      "id": "python-1-2",
+      "title": "Variables",
+      "summary": "Give a value a name and use it again",
+      "steps": "read output read output choice order write"
+     },
+     {
+      "id": "python-1-3",
+      "title": "Numbers and math",
+      "summary": "Add, divide, round and find what is left",
+      "steps": "read output read blank choice write write"
+     },
+     {
+      "id": "python-1-4",
+      "title": "Working with text",
+      "summary": "Build sentences and ask questions",
+      "steps": "read output blank read read output write"
+     }
+    ]
+   },
+   {
+    "title": "Making decisions",
+    "lessons": [
+     {
+      "id": "python-1-5",
+      "title": "If this, then that",
+      "summary": "Run code only when something is true",
+      "steps": "read choice output read output fix write"
+     },
+     {
+      "id": "python-1-6",
+      "title": "Combining conditions",
+      "summary": "and, or, not, and true or false values",
+      "steps": "read output blank choice read fix write"
+     }
+    ]
+   },
+   {
+    "title": "Lists and loops",
+    "lessons": [
+     {
+      "id": "python-1-7",
+      "title": "Lists",
+      "summary": "Keep many values in one variable",
+      "steps": "read output read blank read choice write"
+     },
+     {
+      "id": "python-1-8",
+      "title": "For loops",
+      "summary": "Do something for every item",
+      "steps": "read output read order read output fix write"
+     },
+     {
+      "id": "python-1-9",
+      "title": "While loops",
+      "summary": "Repeat until something changes",
+      "steps": "read output choice read blank write"
+     }
+    ]
+   },
+   {
+    "title": "Organizing code",
+    "lessons": [
+     {
+      "id": "python-1-10",
+      "title": "Functions",
+      "summary": "Give a piece of work a name",
+      "steps": "read output read choice blank read fix write"
+     },
+     {
+      "id": "python-1-11",
+      "title": "Dictionaries",
+      "summary": "Look things up by name",
+      "steps": "read output read choice read order write"
+     },
+     {
+      "id": "python-1-12",
+      "title": "Finding and fixing errors",
+      "summary": "Read error messages, catch mistakes",
+      "steps": "read choice choice read output fix write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "python-1-build",
+      "title": "Build a cashier program",
+      "summary": "Prices, discount rules and a receipt",
+      "project": true,
+      "file": "my_cashier.py",
+      "built": "cashier program",
+      "steps": "read build build build read build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sql-1",
+  "title": "Introduction to SQL",
+  "blurb": "Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.",
+  "outcomes": [
+   "Explore a database you have never seen",
+   "Filter, sort, group and total real records",
+   "Join tables to put names next to numbers",
+   "Fix broken queries, including the ones that give no error",
+   "Design and build a relational database of your own"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Reading a table",
+    "lessons": [
+     {
+      "id": "sql-1-1",
+      "title": "Tables, rows and columns",
+      "summary": "What a database looks like inside",
+      "steps": "read choice read match read choice blank write read choice fix"
+     },
+     {
+      "id": "sql-1-2",
+      "title": "Choosing columns",
+      "summary": "Ask only for what you need",
+      "steps": "read choice order fix choice write read fix write"
+     },
+     {
+      "id": "sql-1-3",
+      "title": "Math and new names",
+      "summary": "Calculate in a query and name the result with AS",
+      "steps": "read output choice blank fix write read output write write"
+     },
+     {
+      "id": "sql-1-4",
+      "title": "Unique values and LIMIT",
+      "summary": "Remove repeats and take a small sample",
+      "steps": "read output read choice choice write read choice write write"
+     }
+    ]
+   },
+   {
+    "title": "Filtering rows",
+    "lessons": [
+     {
+      "id": "sql-1-5",
+      "title": "WHERE",
+      "summary": "Keep only the rows that match",
+      "steps": "read choice output blank fix write read write write"
+     },
+     {
+      "id": "sql-1-6",
+      "title": "AND, OR, NOT",
+      "summary": "Combine conditions safely",
+      "steps": "read choice read choice fix write read write write"
+     },
+     {
+      "id": "sql-1-7",
+      "title": "IN, BETWEEN and LIKE",
+      "summary": "Shorter ways to match lists, ranges and patterns",
+      "steps": "read output read choice fix write read write write"
+     },
+     {
+      "id": "sql-1-8",
+      "title": "Missing values",
+      "summary": "Why NULL is not zero and not empty",
+      "steps": "read choice output blank fix write read output write"
+     }
+    ]
+   },
+   {
+    "title": "Sorting and totals",
+    "lessons": [
+     {
+      "id": "sql-1-9",
+      "title": "ORDER BY",
+      "summary": "Sort results and find the top few",
+      "steps": "read choice order output read fix write read write write"
+     },
+     {
+      "id": "sql-1-10",
+      "title": "Counting and adding up",
+      "summary": "COUNT, SUM, AVG, MIN and MAX",
+      "steps": "read output choice blank fix write read write write write"
+     },
+     {
+      "id": "sql-1-11",
+      "title": "Cleaner numbers",
+      "summary": "ROUND results and count unique values",
+      "steps": "read output read choice fix write read write write"
+     },
+     {
+      "id": "sql-1-12",
+      "title": "Putting it together",
+      "summary": "How the database really reads your query",
+      "steps": "read choice choice order fix write read write write"
+     }
+    ]
+   },
+   {
+    "title": "Working like an analyst",
+    "lessons": [
+     {
+      "id": "sql-1-13",
+      "title": "Totals per group",
+      "summary": "GROUP BY and HAVING, the heart of every report",
+      "steps": "read choice blank fix read choice order write write"
+     },
+     {
+      "id": "sql-1-14",
+      "title": "Joining two tables",
+      "summary": "Put names next to id numbers",
+      "steps": "read choice blank read fix choice choice write write"
+     },
+     {
+      "id": "sql-1-15",
+      "title": "Debugging",
+      "summary": "Find out what is wrong, quickly and calmly",
+      "steps": "read fix choice fix read fix fix fix"
+     }
+    ]
+   },
+   {
+    "title": "First project",
+    "lessons": [
+     {
+      "id": "sql-1-project",
+      "title": "The Monday report",
+      "summary": "Answer eight real questions from the café owner",
+      "project": true,
+      "steps": "read write write write write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Building a database",
+    "lessons": [
+     {
+      "id": "sql-1-16",
+      "title": "Creating tables",
+      "summary": "Design a table, choose types and add rows",
+      "steps": "read choice choice build read build build"
+     },
+     {
+      "id": "sql-1-17",
+      "title": "Relationships",
+      "summary": "Foreign keys, and where each fact belongs",
+      "steps": "read choice choice read read build build"
+     },
+     {
+      "id": "sql-1-18",
+      "title": "Changing data safely",
+      "summary": "UPDATE and DELETE without disasters",
+      "steps": "read choice read build build choice build"
+     },
+     {
+      "id": "sql-1-build",
+      "title": "Build a library database",
+      "summary": "Design it, build it, fill it, join it, and take it home",
+      "project": true,
+      "file": "my-library-database.sql",
+      "built": "library database",
+      "steps": "read choice choice build build build build read build write write read build"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sql-2",
+  "title": "Intermediate SQL",
+  "blurb": "Answer the questions that need more than one table. You work for an outdoor shop, learn to spot numbers that are quietly wrong, and build a dashboard from three databases. Know SELECT, WHERE, GROUP BY and a first JOIN before you start.",
+  "outcomes": [
+   "Pick the right join, and find what is missing",
+   "Catch joins that double your totals",
+   "Use CASE, dates and stacked results in reports",
+   "Ask questions inside questions with subqueries",
+   "Split big queries into clear steps with CTEs",
+   "Build a dashboard that joins three databases"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Every kind of join",
+    "lessons": [
+     {
+      "id": "sql-2-1",
+      "title": "LEFT JOIN",
+      "summary": "Keep every row, even without a match",
+      "steps": "read read output choice blank write fix choice"
+     },
+     {
+      "id": "sql-2-2",
+      "title": "Finding what is missing",
+      "summary": "Customers without orders, and the WHERE trap",
+      "steps": "read blank write read read output fix write"
+     },
+     {
+      "id": "sql-2-3",
+      "title": "RIGHT and FULL JOIN",
+      "summary": "Gaps on the other side, and on both",
+      "steps": "read choice read choice blank write write"
+     },
+     {
+      "id": "sql-2-4",
+      "title": "Joining many tables",
+      "summary": "Follow the ids from table to table",
+      "steps": "read choice order blank write write fix write"
+     },
+     {
+      "id": "sql-2-5",
+      "title": "A table joined to itself",
+      "summary": "Self joins, and every possible pair",
+      "steps": "read choice blank output write read choice write"
+     }
+    ]
+   },
+   {
+    "title": "Numbers you can trust",
+    "lessons": [
+     {
+      "id": "sql-2-6",
+      "title": "Totals that include zero",
+      "summary": "COUNT, SUM and COALESCE after a LEFT JOIN",
+      "steps": "read output read blank write write fix"
+     },
+     {
+      "id": "sql-2-7",
+      "title": "When joins multiply",
+      "summary": "The bug that doubles your revenue",
+      "steps": "read output choice read blank fix write read"
+     },
+     {
+      "id": "sql-2-8",
+      "title": "CASE",
+      "summary": "Put decisions inside a query",
+      "steps": "read output blank choice write read write fix"
+     },
+     {
+      "id": "sql-2-9",
+      "title": "Stacking results",
+      "summary": "UNION, INTERSECT and EXCEPT",
+      "steps": "read output choice read blank write write fix"
+     },
+     {
+      "id": "sql-2-10",
+      "title": "Working with dates",
+      "summary": "Group by month, count days, compare periods",
+      "steps": "read choice output blank write read write fix"
+     }
+    ]
+   },
+   {
+    "title": "Queries inside queries",
+    "lessons": [
+     {
+      "id": "sql-2-11",
+      "title": "One value from a query",
+      "summary": "Compare each row with an average or a maximum",
+      "steps": "read choice blank output write fix write"
+     },
+     {
+      "id": "sql-2-12",
+      "title": "Lists from a query",
+      "summary": "IN with a subquery, and why NOT IN is risky",
+      "steps": "read choice blank write output read fix write"
+     },
+     {
+      "id": "sql-2-13",
+      "title": "EXISTS",
+      "summary": "Ask yes or no for each row",
+      "steps": "read choice blank fix write read write"
+     },
+     {
+      "id": "sql-2-14",
+      "title": "A query as a table",
+      "summary": "Subqueries in FROM",
+      "steps": "read choice order blank write fix write"
+     }
+    ]
+   },
+   {
+    "title": "Big queries in small steps",
+    "lessons": [
+     {
+      "id": "sql-2-15",
+      "title": "WITH: name a step",
+      "summary": "Your first CTE",
+      "steps": "read order blank choice write write fix"
+     },
+     {
+      "id": "sql-2-16",
+      "title": "Steps that build on steps",
+      "summary": "Several CTEs in one query",
+      "steps": "read choice fix blank write write"
+     },
+     {
+      "id": "sql-2-17",
+      "title": "Debugging long queries",
+      "summary": "Find the step that goes wrong",
+      "steps": "read choice output fix read choice write"
+     },
+     {
+      "id": "sql-2-project",
+      "title": "The investor meeting",
+      "summary": "Seven questions, no help",
+      "project": true,
+      "steps": "read write write write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "sql-2-18",
+      "title": "Views and several databases",
+      "summary": "Save a query, and reach into other systems",
+      "steps": "read choice build build read read choice blank output write"
+     },
+     {
+      "id": "sql-2-build",
+      "title": "Build a shop dashboard",
+      "summary": "Three databases, one clear page",
+      "project": true,
+      "file": "my-shop-dashboard.sql",
+      "built": "shop dashboard",
+      "steps": "read build build read build build build choice build build build write fix read"
+     }
+    ]
+   }
+  ]
+ }
+]

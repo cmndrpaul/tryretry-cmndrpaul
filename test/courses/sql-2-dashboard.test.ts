@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite'
 import { expect, test } from 'vitest'
-import { dashboard, finished } from '../src/content/sql-2/company.ts'
+import { dashboard, finished } from '../../src/content/sql-2/company.ts'
 
 test('the finished dashboard shows what its views return', async () => {
   const db = new PGlite(); await db.exec(finished.seed)

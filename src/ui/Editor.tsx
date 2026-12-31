@@ -4,6 +4,7 @@ import { EditorState } from '@codemirror/state'
 import { indentWithTab } from '@codemirror/commands'
 import { python } from '@codemirror/lang-python'
 import { keymap, lineNumbers, placeholder } from '@codemirror/view'
+import { langs } from '../content/langs.ts'
 import type { Lang } from '../content/types.ts'
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { sql, SQLDialect } from '@codemirror/lang-sql'
@@ -54,7 +55,7 @@ export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, la
     return () => removeEventListener('keydown', esc)
   }, [big])
   return <div className={`editor ${big ? 'big' : ''}`}>
-    <header><span>{lang === 'python' ? 'Python' : 'SQL'}</span><button aria-label={big ? 'Make the editor smaller' : 'Make the editor bigger'} aria-pressed={big} onClick={() => setBig(!big)}><Icon name={big ? 'close' : 'expand'} size={18} /></button></header>
+    <header><span>{langs[lang].name}</span><button aria-label={big ? 'Make the editor smaller' : 'Make the editor bigger'} aria-pressed={big} onClick={() => setBig(!big)}><Icon name={big ? 'close' : 'expand'} size={18} /></button></header>
     <div ref={host} />
     <footer><button onClick={onReset}><Icon name="reset" size={18} />Reset code</button><button className="run" onClick={go} disabled={busy}>{busy ? 'Running' : 'Run'}<Icon name="play" size={20} /></button></footer>
   </div>

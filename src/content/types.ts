@@ -34,7 +34,7 @@ export type Step = { show?: Show; db?: string; /** What the learner "types" when
   | { t: 'match'; q: string; rows: { label: string; answer: string; why: string }[]; bank: string[]; done: string }
 )
 
-export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** File name for the learner's finished script. */ file?: string; /** What the file is, such as "library database". */ built?: string; /** Last lines of the downloaded file. */ ending?: string }
+export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** File name for the learner's finished script. */ file?: string; /** What the file is, such as "library database". */ built?: string; /** Last lines of the downloaded file. */ ending?: string; /** How the tests try the finished file: answers it gets, and text it must print. */ proof?: { inputs?: string[]; has?: string } }
 export type Unit = { title: string; lessons: Lesson[] }
 export type Course = { id: string; title: string; blurb: string; outcomes: string[]; lang: Lang; dbs: Record<string, Db>; units: Unit[] }
 export type CodeStep = Extract<Step, { t: 'write' | 'fix' }>

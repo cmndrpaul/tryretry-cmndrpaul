@@ -1,11 +1,9 @@
-import type { Course, Lesson } from './types.ts'
-import { mysql1 } from './mysql-1/index.ts'
-import { postgresql1 } from './postgresql-1/index.ts'
-import { python1 } from './python-1/index.ts'
-import { sql1 } from './sql-1/index.ts'
-import { sql2 } from './sql-2/index.ts'
+import type { Course, Lesson, Step, Unit } from './types.ts'
+import list from './outline.gen.json' with { type: 'json' }
 
-export const courses: Record<string, Course> = Object.fromEntries([sql1, sql2, postgresql1, mysql1, python1].map((c) => [c.id, c]))
+/** What the app knows about a course before its lessons are loaded. */
+export type LessonInfo = Omit<Lesson, 'steps' | 'ending' | 'proof'> & { steps: { t: Step['t'] }[] }
+export type CourseInfo = Pick<Course, 'id' | 'title' | 'blurb' | 'outcomes' | 'lang'> & { units: (Omit<Unit, 'lessons'> & { lessons: LessonInfo[] })[] }
 
 export const levels = ['Beginner', 'Intermediate', 'Advanced', 'Expert'] as const
 export type Level = (typeof levels)[number]
@@ -62,8 +60,14 @@ export const careers: Career[] = [
     skill('se-project', 'SE', 'Build a booking app', 'Expert', 'Everything together: a booking app with a database, an API and a website.') ] },
 ]
 
-export const lessonsOf = (c: Course) => c.units.flatMap((u) => u.lessons)
-const index = new Map<string, { course: Course; lesson: Lesson; index: number }>()
+for (const k of careers) for (const c of k.path) cards[c.id] ??= c
+const info = list.map((c) => ({ ...c, units: c.units.map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, steps: l.steps.split(' ').map((t) => ({ t })) })) })) })) as CourseInfo[]
+const place = Object.keys(cards)
+/** Courses that are open, in the order of the lists above. */
+export const courses: Record<string, CourseInfo> = Object.fromEntries(info.sort((a, b) => place.indexOf(a.id) - place.indexOf(b.id)).map((c) => [c.id, c]))
+
+export const lessonsOf = <L,>(c: { units: { lessons: L[] }[] }): L[] => c.units.flatMap((u) => u.lessons)
+const index = new Map<string, { course: CourseInfo; lesson: LessonInfo; index: number }>()
 for (const course of Object.values(courses)) lessonsOf(course).forEach((lesson, i) => index.set(lesson.id, { course, lesson, index: i }))
 export const findLesson = (id: string) => index.get(id)
-export const stepId = (l: Lesson, i: number) => `${l.id}:${i}`
+export const stepId = (l: { id: string }, i: number) => `${l.id}:${i}`

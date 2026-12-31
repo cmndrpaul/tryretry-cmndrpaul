@@ -1,6 +1,6 @@
 # Tryretry
 
-Interactive coding courses that run in the browser. All four Beginner courses are open: **SQL** (18 lessons, two projects), **PostgreSQL**, **MySQL** and **Python** (12 lessons and a project each). **Intermediate SQL** is open too (18 lessons, two projects), and ends with a dashboard that joins three databases. Every course ends with something the learner builds and downloads, and a certificate. Three job paths start with these courses.
+Interactive coding courses that run in the browser. They teach **SQL**, **PostgreSQL**, **MySQL** and **Python** from Beginner upward, and the skills for three jobs. Every course ends with something the learner builds and downloads, and a certificate. Three job paths start with these courses.
 
 ## Run it
 
@@ -20,7 +20,7 @@ Then open the address it prints.
 |---|---|
 | Colors | `src/theme.css` |
 | App name and logo | `src/brand.ts` |
-| Lessons | `src/content/<course>/`, written with the helpers in `make.ts` |
+| Lessons | `src/content/<course>/`, written with the helpers in `make.ts`. How to write one: `docs/writing-a-course.md` |
 | Course and career lists | `src/content/catalog.ts` |
 | Practice databases | `schema.ts`, `library.ts` or `data.ts` in each course |
 | Engines | `src/engine/`: PostgreSQL (PGlite), Python (Pyodide), and MySQL answers on top of PostgreSQL (`mysql.ts`) |

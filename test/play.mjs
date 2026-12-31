@@ -3,13 +3,15 @@
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-import { courses, lessonsOf } from '../src/content/catalog.ts'
+import { readCourse } from '../src/content/all.ts'
+import { courses, languages, lessonsOf } from '../src/content/catalog.ts'
+import { langs } from '../src/content/langs.ts'
 let chromium
 try { ({ chromium } = await import('playwright')) } catch { ({ chromium } = createRequire('/')('playwright')) }
 const shots = process.argv[2], url = process.env.URL ?? 'http://localhost:4173/'
 if (shots) fs.mkdirSync(shots, { recursive: true })
 const b = await chromium.launch(), errors = []
-const id = process.env.COURSE ?? 'sql-1', course = courses[id], lessons = lessonsOf(course), isPy = course.lang === 'python'
+const id = process.env.COURSE ?? 'sql-1', course = await readCourse(id), lessons = lessonsOf(course), isPy = langs[course.lang].text
 const plain = (t) => t.replace(/`|\*\*/g, '')
 let checked = 0, script
 async function open(size, seed) {
@@ -64,7 +66,7 @@ async function play(group, size) {
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
     await page.waitForSelector('.finish')
-    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); if (!script.includes({ 'sql-1': 'CREATE VIEW open_loans', 'sql-2': 'CREATE VIEW data_problems', 'postgresql-1': 'CREATE VIEW schedule', 'mysql-1': 'CREATE VIEW low_stock', 'python-1': 'cashier(member=True)' }[id])) errors.push('script is incomplete') }
+    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); const last = lesson.steps.findLast((x) => x.t === 'build').solution; if (!script.replace(/\s+/g, '').includes(last.replace(/[\s;]+$/, '').replace(/\s+/g, ''))) errors.push('script is incomplete') }
   }
 }
 
@@ -177,7 +179,7 @@ async function flow() {
   await page.goto(`${url}#my-courses`); await must(page.getByText('Nothing started yet')); await shot('flow-empty')
   for (const [tab, title] of [['PostgreSQL', 'Introduction to PostgreSQL'], ['MySQL', 'Introduction to MySQL'], ['Python', 'Introduction to Python'], ['SQL', 'Introduction to SQL']]) {
     await page.goto(`${url}#courses`); await page.getByRole('tab', { name: tab, exact: true }).click()
-    if (await page.locator('.card .btn').count() !== (tab === 'SQL' ? 2 : 1)) errors.push(`${tab}: wrong number of open courses`)
+    if (await page.locator('.card .btn').count() !== languages.find((l) => l.name === tab).titles.filter((_, i) => courses[`${languages.find((l) => l.name === tab).id}-${i + 1}`]).length) errors.push(`${tab}: wrong number of open courses`)
     await page.locator('.card .btn').first().click(); await page.getByRole('heading', { level: 1, name: title }).waitFor()
     if (tab === 'MySQL') { await link('Start lesson 1').click(); await page.getByRole('button', { name: 'Continue' }).click(); await page.locator('.quit').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor() }
   }

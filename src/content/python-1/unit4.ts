@@ -73,7 +73,7 @@ const main = 'def cashier(member):\n    order = {}\n    while True:\n        ite
 const fake = (answers: string[]) => `answers = ${JSON.stringify(answers)}\ndef input(q=""):\n    return answers.pop(0)\n`
 
 export const unit5: Unit = { title: 'Your project', lessons: [
-  { id: 'python-1-build', title: 'Build a cashier program', summary: 'Prices, discount rules and a receipt', project: true, built: 'cashier program', file: 'my_cashier.py', ending: '# Start the program\ncashier(member=True)', steps: chain('', [
+  { id: 'python-1-build', title: 'Build a cashier program', summary: 'Prices, discount rules and a receipt', project: true, built: 'cashier program', proof: { inputs: ['tea', '2', 'done'], has: 'To pay: 171.00' }, file: 'my_cashier.py', ending: '# Start the program\ncashier(member=True)', steps: chain('', [
     read('The café needs a cashier', 'The café still adds up orders on paper, and the discounts are often wrong. You will write the program that does it.\n\nIt grows step by step. Each step keeps what you wrote before, and a checklist tries your code with orders you have not seen. At the end you can download the whole program.'),
     { t: 'build', q: 'Start with the menu. Make a dictionary called `MENU`: latte 150, mocha 165, tea 90, bagel 85.', start: 'MENU = {\n    \n}', solution: menu, demo: 'print(MENU)', hint: 'Each line is a key in quotes, a colon, the price, and a comma.', done: 'The menu is the only place with prices. To change a price, you change one line.', checks: [
       check('All four items are on the menu', 'Compare the names with the task. They are written in small letters.', 'print(sorted(MENU))', 'MENU = {"latte": 150, "mocha": 165, "tea": 90}'),

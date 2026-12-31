@@ -9,7 +9,7 @@ import { unit5 } from './unit5.ts'
 import { project } from './project.ts'
 import { practice } from './practice.ts'
 
-export const sql1: Course = {
+const course: Course = {
   id: 'sql-1',
   title: 'Introduction to SQL',
   blurb: 'Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.',
@@ -18,3 +18,4 @@ export const sql1: Course = {
   dbs: { main: { data, seed, tables }, library },
   units: [unit1, unit2, unit3, unit4, project, unit5].map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, steps: [...l.steps, ...(practice[l.id] ?? [])] })) })),
 }
+export default course

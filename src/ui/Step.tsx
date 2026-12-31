@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { findLesson } from '../content/catalog.ts'
+import { langs } from '../content/langs.ts'
+import { loaded } from '../content/load.ts'
 import type { CodeStep, Course, Option, Step } from '../content/types.ts'
 import type { Db } from '../content/db.ts'
 import { dbOf } from '../content/dbs.ts'
@@ -24,7 +26,7 @@ export type StepProps = {
 const Here = createContext<Course>(null!)
 function useKit(step?: Step) {
   const course = useContext(Here), { lang } = course
-  return { lang, py: lang === 'python', run: useMemo(() => runner(lang), [lang]), db: dbOf(course, step ?? { t: 'read', title: '', body: '' }) }
+  return { lang, py: langs[lang].text, run: useMemo(() => runner(lang), [lang]), db: dbOf(course, step ?? { t: 'read', title: '', body: '' }) }
 }
 
 /** Same shuffle every time for the same question, so answers do not jump around. */
@@ -59,7 +61,7 @@ const Body = ({ step, children }: { step: Step; children?: ReactNode }) => <div 
   {step.show && <Picture show={step.show} data={dbOf(useContext(Here), step).data} />}
   <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{children}</div></div>
 
-export const StepView = (p: StepProps) => <Here value={findLesson(p.id.split(':')[0])!.course}><Kind {...p} /></Here>
+export const StepView = (p: StepProps) => <Here value={loaded(findLesson(p.id.split(':')[0])!.course.id)!}><Kind {...p} /></Here>
 function Kind(p: StepProps) {
   const { step } = p
   if (step.t === 'read') return <Read {...p} step={step} />

@@ -1,17 +1,28 @@
 import { useEffect, useState } from 'react'
 import { findLesson, lessonsOf, stepId } from '../content/catalog.ts'
+import { useCourse } from '../content/load.ts'
+import type { Course } from '../content/types.ts'
 import { boot } from '../engine/client.ts'
 import { answer, finishLesson, getProgress, saveWork, useProgress, visit } from '../lib/progress.ts'
-import { Bar, Icon } from '../ui/bits.tsx'
+import { Bar, Empty, Icon } from '../ui/bits.tsx'
 import { TakeHome } from '../ui/TakeHome.tsx'
 import { Player } from '../ui/Player.tsx'
 
 export function LessonPage({ id }: { id: string }) {
-  const { course, lesson, index } = findLesson(id)!
+  const { course: { id: name, lang } } = findLesson(id)!, course = useCourse(name)
+  useEffect(() => { boot(lang) }, [])
+  return isCourse(course) ? <Open id={id} course={course} /> : <Waiting close={`#course-${name}`} error={course} />
+}
+const isCourse = (c?: Course | Error): c is Course => !!c && !(c instanceof Error)
+/** Shown for a moment while the lessons of a course load, or longer when they cannot. */
+export function Waiting({ close, error }: { close: string; error?: Course | Error }) {
+  return <main className="wrap empty">{error ? <Empty page icon="book" title="This course did not load" text="Check your internet connection, then try again. Your progress is saved."><div className="actions"><button className="btn" onClick={() => location.reload()}>Try again</button><a className="link" href={close}>Go back</a></div></Empty> : <span className="sr" role="status">Loading the lesson</span>}</main>
+}
+function Open({ id, course }: { id: string; course: Course }) {
+  const { index } = findLesson(id)!, lesson = lessonsOf(course)[index]
   const [i, setI] = useState(() => { const l = getProgress().at[course.id]; return l?.lesson === id && l.step < lesson.steps.length && !getProgress().lessons[id] ? l.step : 0 })
   const [end, setEnd] = useState(false)
   const p = useProgress()
-  useEffect(() => { boot(course.lang) }, [])
   useEffect(() => { if (!end) visit(course.id, id, i) }, [id, i, end])
   const all = lessonsOf(course), after = all[index + 1], last = i === lesson.steps.length - 1
   const ok = (k: number) => lesson.steps[k].t === 'read' || !!p.steps[stepId(lesson, k)]?.ok
@@ -30,7 +41,7 @@ export function LessonPage({ id }: { id: string }) {
       <span className="seal"><Icon name="check" size={52} /></span>
       <h1>{lesson.project ? 'Project finished' : `You finished ${lesson.title}`}</h1>
       <p>{first === asked.length ? `All ${asked.length} questions right on the first try.` : `${first} of ${asked.length} right on the first try. The others are waiting in Review.`}</p>
-      {lesson.file && <TakeHome lesson={lesson} lang={course.lang} />}
+      {lesson.file && <TakeHome lesson={lesson} />}
       <p className="where"><Bar done={done} total={all.length} /><span>{done} of {all.length} lessons in {course.title}</span></p>
       {!complete && after && <a className="upnext" href={`#${after.id}`}><span>Up next</span><b>{after.title}</b><small>{after.summary}</small></a>}
     </div></div><div className="tray"><div>{complete ? <a className="btn big" href="#certificates">Get your certificate</a> : after ? <a className="btn big" href={`#${after.id}`}>Start next lesson</a> : <a className="btn big" href={`#course-${course.id}`}>Finish the other lessons</a>}<a className="link" href={`#course-${course.id}`}>All lessons</a></div></div></main>

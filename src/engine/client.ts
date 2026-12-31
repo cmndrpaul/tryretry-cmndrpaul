@@ -1,6 +1,6 @@
+import type { Lang } from '../content/types.ts'
 import type { RunResult } from './run.ts'
 
-export type Lang = 'postgres' | 'mysql' | 'python'
 /** Start-up files, packed by scripts/pack.mjs. Kept so a restart is quick. */
 const files: Record<string, Promise<Blob> | undefined> = {}
 async function load(name: string) {
