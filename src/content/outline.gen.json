@@ -117,6 +117,194 @@
   ]
  },
  {
+  "id": "mysql-2",
+  "title": "Intermediate MySQL",
+  "blurb": "Run the data of an evening school like a professional. You question many tables at once, learn what is special about MySQL, and build an enrolment system that refuses bad data. Know SELECT, a first JOIN and CREATE TABLE before you start, as in Introduction to MySQL.",
+  "outcomes": [
+   "Join many tables, and find what is missing",
+   "Catch totals that are quietly too high",
+   "Ask hard questions with subqueries, steps and rankings",
+   "Know what MySQL does its own way with dates and text",
+   "Design tables whose rules cannot be broken",
+   "Build a school enrolment system"
+  ],
+  "lang": "mysql",
+  "units": [
+   {
+    "title": "Joins you can trust",
+    "lessons": [
+     {
+      "id": "mysql-2-1",
+      "title": "Follow the keys",
+      "summary": "Join as many tables as the question needs",
+      "steps": "read choice order read output blank write write"
+     },
+     {
+      "id": "mysql-2-2",
+      "title": "What is missing",
+      "summary": "LEFT JOIN, and the WHERE that undoes it",
+      "steps": "read output read blank write read fix write"
+     },
+     {
+      "id": "mysql-2-3",
+      "title": "A table joined to itself",
+      "summary": "Mentors, pairs and overlapping dates",
+      "steps": "read choice fix write read choice write"
+     },
+     {
+      "id": "mysql-2-4",
+      "title": "Totals that are too high",
+      "summary": "When a join repeats rows",
+      "steps": "read output choice read fix write write"
+     },
+     {
+      "id": "mysql-2-5",
+      "title": "Stacking results",
+      "summary": "UNION, and the FULL JOIN that MySQL lacks",
+      "steps": "read output choice blank read fix write"
+     }
+    ]
+   },
+   {
+    "title": "Questions inside questions",
+    "lessons": [
+     {
+      "id": "mysql-2-6",
+      "title": "Subqueries",
+      "summary": "Use one answer inside another query",
+      "steps": "read output read fix read write fix"
+     },
+     {
+      "id": "mysql-2-7",
+      "title": "Is there one, or none?",
+      "summary": "EXISTS, and the NOT IN trap",
+      "steps": "read choice order output read fix write write"
+     },
+     {
+      "id": "mysql-2-8",
+      "title": "Name your steps",
+      "summary": "WITH turns a long query into steps",
+      "steps": "read choice blank read fix write write"
+     },
+     {
+      "id": "mysql-2-9",
+      "title": "Count by condition",
+      "summary": "Many numbers in one row, with SUM and CASE",
+      "steps": "read output fix read blank write write"
+     },
+     {
+      "id": "mysql-2-10",
+      "title": "Rank and compare",
+      "summary": "Window functions keep every row",
+      "steps": "read choice read fix output read write write"
+     }
+    ]
+   },
+   {
+    "title": "MySQL has its own ways",
+    "lessons": [
+     {
+      "id": "mysql-2-11",
+      "title": "Dates without surprises",
+      "summary": "Days, ages, months and the last hour",
+      "steps": "read read output write read fix blank write"
+     },
+     {
+      "id": "mysql-2-12",
+      "title": "One value per group",
+      "summary": "Error 1055 and GROUP_CONCAT",
+      "steps": "read choice choice fix read output write"
+     },
+     {
+      "id": "mysql-2-13",
+      "title": "Is it the same text?",
+      "summary": "Capital letters, accents and hidden numbers",
+      "steps": "read output choice read write read output fix"
+     },
+     {
+      "id": "mysql-2-14",
+      "title": "Views people can trust",
+      "summary": "Save a query, change it, hide what is private",
+      "steps": "read choice build read build choice build choice"
+     },
+     {
+      "id": "mysql-2-project",
+      "title": "Questions from the school board",
+      "summary": "Seven real questions, little help",
+      "project": true,
+      "steps": "read write write write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Rules that hold",
+    "lessons": [
+     {
+      "id": "mysql-2-15",
+      "title": "Never twice",
+      "summary": "Keys and rules over two columns",
+      "steps": "read choice build read build output fix"
+     },
+     {
+      "id": "mysql-2-16",
+      "title": "When a row is deleted",
+      "summary": "ON DELETE: refuse, follow or let go",
+      "steps": "read read choice blank build read build choice"
+     },
+     {
+      "id": "mysql-2-17",
+      "title": "Refuse impossible values",
+      "summary": "CHECK, strict mode and columns that count",
+      "steps": "read output read build read choice read build"
+     },
+     {
+      "id": "mysql-2-18",
+      "title": "Change a table in use",
+      "summary": "ALTER TABLE when there is data inside",
+      "steps": "read output build read build read build choice"
+     }
+    ]
+   },
+   {
+    "title": "Changing data well",
+    "lessons": [
+     {
+      "id": "mysql-2-19",
+      "title": "Insert or update",
+      "summary": "ON DUPLICATE KEY UPDATE",
+      "steps": "read output choice build read build choice"
+     },
+     {
+      "id": "mysql-2-20",
+      "title": "Copy and connect",
+      "summary": "INSERT with SELECT, and LAST_INSERT_ID",
+      "steps": "read build read choice output order build"
+     },
+     {
+      "id": "mysql-2-21",
+      "title": "Change rows with a join",
+      "summary": "UPDATE and DELETE over several tables",
+      "steps": "read blank build read build fix output"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "mysql-2-build",
+      "title": "Build a school enrolment system",
+      "summary": "Classes, places, grades and reports",
+      "project": true,
+      "file": "my-enrolment-system.sql",
+      "built": "enrolment system",
+      "steps": "read build choice build build build build build build build build build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "postgresql-1",
   "title": "Introduction to PostgreSQL",
   "blurb": "Learn the free database behind many modern apps. You question the data of a bike rental, then design a clinic database that makes double bookings impossible.",

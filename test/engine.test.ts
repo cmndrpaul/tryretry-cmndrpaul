@@ -9,7 +9,8 @@ import { gradePython } from '../src/engine/grade-python.ts'
 import { runMysql } from '../src/engine/mysql.ts'
 import { runPython } from '../src/engine/python.ts'
 import { missing, type Progress } from '../src/lib/progress.ts'
-import { my, python, runIn, tableOf } from './harness.ts'
+import { agrees, my, python, runIn, tableOf } from './harness.ts'
+import { cases } from './mysql-cases.ts'
 
 const sql1 = await readCourse('sql-1')
 const run = (sql: string, from = seed) => runIn('postgres', from, sql)
@@ -44,6 +45,34 @@ describe('Python explanations', () => {
     ['print("a" + 1)', /do not mix/], ['print(1 + "a")', /do not mix/], ['x = [1]\nprint(x[3])', /position does not exist/], ['x = {}\nprint(x["a"])', /No key/], ['print(1/0)', /Division by zero/], ['int("abc")', /not a number/], ['x = 5\nif x = 5:\n    print(1)', /One = or two/],
     ['"a".push("b")', /It has no push/], ['print(“Hi”)', /Curly/], ['input()', /more input/], ['while True:\n    print("spam spam spam")', /without end/], ['print "Hi"', /needs brackets/], ['print("5" > 3)', /cannot be compared/],
   ])('%s', async (code, title) => { const v = gradePython(step, code, runPython(await python(), '', code), 'Hi\n3\n'); expect(v.ok).toBe(false); expect(v.title).toMatch(title) })
+})
+
+describe('MySQL like the real one', async () => {
+  const { seed } = (await readCourse('mysql-2')).dbs.main
+  it.each(cases)('%s', (sql) => agrees(seed, sql), 20000)
+  it.each([
+    ['SELECT class_id, enrolled_on FROM enrolments GROUP BY class_id', /Which value/, '1055'],
+    ["INSERT INTO courses VALUES (8, 'pho-1', 'x', 10)", /already taken/, '1062'],
+    ["INSERT INTO students (id, name, city) VALUES (15, 'Ann Lee', 'Oldport')", /born_on is missing/, '1364'],
+    ["INSERT INTO enrolments VALUES (28, 99, 1, 'enrolled', '2025-12-10', NULL)", /does not exist/, '1452'],
+    ['DELETE FROM students WHERE id = 1', /still point at this one/, '1451'],
+    ["INSERT INTO enrolments VALUES (28, 14, 1, 'maybe', '2025-12-10', NULL)", /refused a value/, '1265'],
+    ['ALTER TABLE classes ADD CONSTRAINT small CHECK (places < 10)', /CHECK rule/, '3819'],
+    ["INSERT INTO courses VALUES (8, 'TOO-LONG-CODE', 'x', 10)", /too long/, '1406'],
+    ["INSERT INTO students VALUES (15, 'Ann', NULL, 'x', '2000-02-30')", /real date/, '1292'],
+    ['UPDATE courses SET fee = 1 WHERE fee < (SELECT AVG(fee) FROM courses)', /read the table you are changing/, '1093'],
+    ['INSERT INTO courses (id, code) VALUES (1)', /do not fit the columns/, '1136'],
+    ['SELECT * FROM teachers FULL JOIN classes ON 1 = 1', /no FULL JOIN/, ''],
+    ['SELECT id FROM classes WHERE id IN (SELECT id FROM courses LIMIT 2)', /LIMIT does not work/, ''],
+    ['SELECT COUNT(*) FROM (SELECT id FROM courses)', /needs a name/, ''],
+    ['DELETE FROM payments WHERE', /stops too early/, ''],
+  ])('explains %s', async (sql, title, number) => {
+    const r = await runMysql(await my(), seed, sql)
+    expect(r.ok).toBe(false); if (r.ok) return
+    const v = explainError(r.error, sql, {}, 'mysql'); expect(v.title).toMatch(title); expect(v.why).toContain(number)
+  })
+  it('ignores a link written next to the column, as MySQL 8 does', async () => { expect(tableOf(await runMysql(await my(), seed, 'CREATE TABLE k (t INT REFERENCES teachers (id)); INSERT INTO k VALUES (99); SELECT t FROM k'), 'k').rows).toEqual([['99']]) })
+  it('shows the text of a calculation above its column', async () => { expect(tableOf(await runMysql(await my(), seed, 'SELECT id, COUNT(*) AS n, MAX(fee), MAX(fee) + 1 x FROM courses GROUP BY id'), 'names').cols).toEqual(['id', 'n', 'MAX(fee)', 'x']) })
 })
 
 describe('MySQL explanations', () => {
