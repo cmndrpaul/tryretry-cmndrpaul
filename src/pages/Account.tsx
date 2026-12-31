@@ -48,7 +48,7 @@ function Door({ notice, google }: { notice: string; google: boolean }) {
       <button className="btn" disabled={busy}>{busy ? 'One moment...' : mode === 'in' ? 'Log in' : mode === 'up' ? 'Create account' : 'Send the link'}</button>
     </form>
     {mode !== 'up' && <button className="link" onClick={() => go(mode === 'in' ? 'forgot' : 'in')}>{mode === 'in' ? 'Forgot password?' : 'Back to log in'}</button>}
-    {mode !== 'forgot' && <small>By continuing, you agree to our <a className="link" href="terms.html">Terms</a> and <a className="link" href="privacy.html">Privacy</a>.</small>}
+    {mode !== 'forgot' && <small>By continuing, you agree to our <a className="link" href="terms">Terms</a> and <a className="link" href="privacy">Privacy</a>.</small>}
   </Gate>
 }
 

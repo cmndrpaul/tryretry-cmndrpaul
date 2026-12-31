@@ -60,7 +60,7 @@ function App() {
     <Page route={route} />
     <footer className="site"><div className="wrap">
       <span>© {new Date().getFullYear()} {brand.name} · Built by <a className="by" href="https://johnpaulgonzaga.vercel.app" target="_blank" rel="noopener">John Paul Gonzaga</a></span>
-      <nav aria-label="Policies"><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a><a href="terms.html">Terms</a></nav>
+      <nav aria-label="Policies"><a href="privacy">Privacy</a><a href="cookies">Cookies</a><a href="terms">Terms</a></nav>
     </div></footer>
   </>
 }
