@@ -1,5 +1,5 @@
 type Value = string | number | null
-export type Data = Record<string, { cols: string[]; types: string[]; rows: Value[][] }>
+export type Data = Record<string, { cols: string[]; types: string[]; rows: Value[][]; /** Says so when the rows here are only a part of the real table. */ note?: string }>
 export type Db = { data: Data; tables: Record<string, string[]>; seed: string }
 const lit = (v: Value) => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${v.replace(/'/g, "''")}'`)
 export const insert = (t: string, rows: Value[][]) => `INSERT INTO ${t} VALUES\n  ${rows.map((r) => `(${r.map(lit).join(', ')})`).join(',\n  ')};`

@@ -2198,5 +2198,205 @@
     ]
    }
   ]
+ },
+ {
+  "id": "sql-4",
+  "title": "Expert SQL",
+  "blurb": "Make slow queries quick, and answer questions that most people give up on. You work with the payments of a wallet app: read how the database plans its work, build the right indexes, rewrite queries and prove they still give the same answer, then find fraud. Know window functions, recursive queries and table design before you start.",
+  "outcomes": [
+   "Read a query plan and find the step that costs the time",
+   "Build indexes that fit, and drop those that do not help",
+   "Rewrite a slow query and prove that the answer is the same",
+   "Keep summary tables fresh, also when data arrives late",
+   "Answer hard questions about overlapping times, peaks and balances",
+   "Build a fraud report over a million payments and measure how good it is"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "What the database really does",
+    "lessons": [
+     {
+      "id": "sql-4-1",
+      "title": "From question to plan",
+      "summary": "EXPLAIN, and two ways to find a row",
+      "steps": "read choice write read output match read choice write"
+     },
+     {
+      "id": "sql-4-2",
+      "title": "Reading a plan",
+      "summary": "From the inside out, step by step",
+      "steps": "read choice output match fix read choice write"
+     },
+     {
+      "id": "sql-4-3",
+      "title": "The guess and the truth",
+      "summary": "EXPLAIN ANALYZE and statistics",
+      "steps": "read choice choice read build read build choice write"
+     }
+    ]
+   },
+   {
+    "title": "Indexes that do their job",
+    "lessons": [
+     {
+      "id": "sql-4-4",
+      "title": "Your first index",
+      "summary": "When it helps, and what it costs",
+      "steps": "read build read output read choice build"
+     },
+     {
+      "id": "sql-4-5",
+      "title": "Conditions an index can use",
+      "summary": "Leave the column alone",
+      "steps": "read build fix blank read build choice write"
+     },
+     {
+      "id": "sql-4-6",
+      "title": "Two columns, one index",
+      "summary": "The order of the columns decides",
+      "steps": "read choice build read match choice build read"
+     },
+     {
+      "id": "sql-4-7",
+      "title": "Sorted, complete, or partial",
+      "summary": "Three more things an index can do",
+      "steps": "read output read build choice read build"
+     }
+    ]
+   },
+   {
+    "title": "Joins and rewrites",
+    "lessons": [
+     {
+      "id": "sql-4-8",
+      "title": "Three ways to join",
+      "summary": "Nested loop, hash join, merge join",
+      "steps": "read read choice read match build fix choice"
+     },
+     {
+      "id": "sql-4-9",
+      "title": "Same answer, less work",
+      "summary": "Rewrite, then prove it",
+      "steps": "read build read choice output write build"
+     },
+     {
+      "id": "sql-4-10",
+      "title": "OR, NOT IN and DISTINCT",
+      "summary": "Three habits that cost time",
+      "steps": "read build read write read fix choice"
+     },
+     {
+      "id": "sql-4-11",
+      "title": "Page after page",
+      "summary": "OFFSET, keysets and SELECT *",
+      "steps": "read choice read blank write build read fix"
+     }
+    ]
+   },
+   {
+    "title": "When tables get big",
+    "lessons": [
+     {
+      "id": "sql-4-12",
+      "title": "Count once, read often",
+      "summary": "Summary tables, and what they cannot add",
+      "steps": "read build write fix output choice write"
+     },
+     {
+      "id": "sql-4-13",
+      "title": "Only what is new",
+      "summary": "Refreshing a summary, and late data",
+      "steps": "read choice write choice write build choice"
+     },
+     {
+      "id": "sql-4-14",
+      "title": "All at once, or in pieces",
+      "summary": "Sets instead of loops, and batches",
+      "steps": "read build choice read write build choice"
+     }
+    ]
+   },
+   {
+    "title": "Hard questions about time",
+    "lessons": [
+     {
+      "id": "sql-4-15",
+      "title": "When times overlap",
+      "summary": "From many intervals to real blocks",
+      "steps": "read read write read write write write choice"
+     },
+     {
+      "id": "sql-4-16",
+      "title": "How many at once?",
+      "summary": "Peaks, and how long they last",
+      "steps": "read write choice write read write choice"
+     },
+     {
+      "id": "sql-4-17",
+      "title": "Until something resets it",
+      "summary": "Balances, gaps to fill, failed logins",
+      "steps": "read write write read write write choice"
+     },
+     {
+      "id": "sql-4-18",
+      "title": "Who gets the credit?",
+      "summary": "First visit, last visit, or shared",
+      "steps": "read write write choice write order choice"
+     },
+     {
+      "id": "sql-4-project",
+      "title": "A slow Monday",
+      "summary": "Seven tasks, no help",
+      "project": true,
+      "steps": "build build write write write build choice"
+     }
+    ]
+   },
+   {
+    "title": "Finding fraud",
+    "lessons": [
+     {
+      "id": "sql-4-19",
+      "title": "What is usual?",
+      "summary": "Z-scores, medians and their limits",
+      "steps": "read write choice read write fix choice"
+     },
+     {
+      "id": "sql-4-20",
+      "title": "Amounts that look odd",
+      "summary": "Below the limit, and the first digit",
+      "steps": "read write choice read write write choice choice"
+     },
+     {
+      "id": "sql-4-21",
+      "title": "Too fast, too far",
+      "summary": "Many payments at once, impossible trips",
+      "steps": "read write write read fix choice choice"
+     },
+     {
+      "id": "sql-4-22",
+      "title": "The same phone",
+      "summary": "Groups of accounts, found by recursion",
+      "steps": "read write read blank write output choice"
+     },
+     {
+      "id": "sql-4-23",
+      "title": "Is the rule any good?",
+      "summary": "Hits, misses, and what they cost",
+      "steps": "read write read write write choice choice"
+     },
+     {
+      "id": "sql-4-build",
+      "title": "Build a fraud report",
+      "summary": "Five rules, one score, a million payments",
+      "project": true,
+      "file": "my-fraud-report.sql",
+      "built": "fraud report",
+      "steps": "read read build read build build build build build build build build build build build read"
+     }
+    ]
+   }
+  ]
  }
 ]

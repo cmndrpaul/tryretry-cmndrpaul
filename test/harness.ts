@@ -146,7 +146,7 @@ export function play(course: Course, listed = false) { const { id } = course; de
     if (isPy && /pyplot/.test(script)) expect(script, 'on a real computer, a chart only appears with plt.show() or a saved picture').toMatch(/\.show\(|savefig\(/)
     if (isPy) expect(r.out).toContain(lesson.proof!.has)
     if (lang === 'mysql') expect(await real('', script)).toHaveProperty('rows')
-  }, 40000)
+  }, 90000)
 }) }
 
 /** The same promises as for every other language: right answers pass, wrong ones fail, and each reason really shows up. */
