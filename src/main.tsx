@@ -16,22 +16,31 @@ import { AccountPage } from './pages/Account.tsx'
 import { Certificates } from './pages/Certificates.tsx'
 import { CoursePage } from './pages/Course.tsx'
 import { Home } from './pages/Home.tsx'
-import { LessonPage } from './pages/Lesson.tsx'
 import { MyCourses } from './pages/MyCourses.tsx'
-import { Review } from './pages/Review.tsx'
 import { Explore } from './ui/Explore.tsx'
+import { Waiting } from './ui/Waiting.tsx'
 
 const useRoute = () => useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, () => location.hash.slice(1))
 
+/** The editor and the graders are large, so they only load when a lesson or the review opens. */
+const later = { lesson: () => import('./pages/Lesson.tsx').then((m) => m.LessonPage), review: () => import('./pages/Review.tsx').then((m) => () => <m.Review />) }
+const here: { [K in keyof typeof later]?: Awaited<ReturnType<(typeof later)[K]>> } = {}
+function Later({ page, id }: { page: keyof typeof later; id: string }) {
+  const [error, fail] = useState<Error>(), [, show] = useState(0)
+  useEffect(() => { let on = true; if (!here[page]) later[page]().then((p) => { Object.assign(here, { [page]: p }); if (on) show(1) }, () => { if (on) fail(new Error('page')) }); return () => { on = false } }, [page])
+  const Found = here[page]
+  return Found ? <Found id={id} /> : <Waiting close="#my-courses" error={error} />
+}
+
 function Page({ route }: { route: string }) {
-  if (findLesson(route)) return <LessonPage key={route} id={route} />
+  if (findLesson(route)) return <Later key={route} page="lesson" id={route} />
   if (courses[route.replace(/^course-/, '')]) return <CoursePage id={route.replace(/^course-/, '')} />
   if (route === 'my-courses') return <MyCourses />
   if (route === 'courses') return <main><Explore kind="courses" title="Explore all courses" /></main>
   const job = careers.find((k) => route === `job-${k.id}`)
   if (job || route === 'jobs') return <main><Explore key={route} kind="jobs" title="Job paths" start={job?.id} /></main>
   if (route === 'account') return <AccountPage />
-  if (route === 'review') return <Review />
+  if (route === 'review') return <Later page="review" id="" />
   if (route === 'certificates') return <Certificates />
   return <Home />
 }
@@ -67,6 +76,8 @@ function useScrolled(on: boolean) {
 function App() {
   const route = useRoute(), p = useProgress(), me = useAccount(), bar = useScrolled(!findLesson(route))
   useEffect(() => { if (!findLesson(route)) scrollTo(0, 0) }, [route])
+  // Whoever looks at a course will probably open a lesson next.
+  useEffect(() => { if (route.startsWith('course-')) later.lesson().catch(() => {}) }, [route])
   const due = reviewIds(p).length, days = streak(p.days)
   if (findLesson(route)) return <Page route={route} />
   return <><Field />

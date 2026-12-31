@@ -1,21 +1,26 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=lock, icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
+// ONLY=lock, loading, icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
+// The sample courses for Python packages need their own build: npx vite build -c test/samples/vite.config.ts --outDir dist-samples && npx vite preview -c test/samples/vite.config.ts --outDir dist-samples --port 4185
+// Then COURSE=sample-charts ONLY=play, or ONLY=loading for the progress line, a broken connection and an endless loop (add WIDTH=375 for the phone). DARK=1 plays everything in dark mode.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { readCourse } from '../src/content/all.ts'
 import { courses, languages, lessonsOf, needs } from '../src/content/catalog.ts'
 import { langs } from '../src/content/langs.ts'
+import { readSample, samples } from './samples/samples.ts'
 let chromium
 try { ({ chromium } = await import('playwright')) } catch { ({ chromium } = createRequire('/')('playwright')) }
 const shots = process.argv[2], url = process.env.URL ?? 'http://localhost:4173/'
 if (shots) fs.mkdirSync(shots, { recursive: true })
 const b = await chromium.launch(), errors = []
-const id = process.env.COURSE ?? 'sql-1', course = await readCourse(id), lessons = lessonsOf(course), isPy = langs[course.lang].text
+const id = process.env.COURSE ?? 'sql-1', course = await (samples.includes(id) ? readSample : readCourse)(id), lessons = lessonsOf(course), isPy = langs[course.lang].text
 const plain = (t) => t.replace(/`|\*\*/g, '')
+// Python packages take a while on the first run.
+const SOON = course.packages ? 90000 : 20000
 let checked = 0, script
 async function open(size, seed) {
-  const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? 'light', isMobile: size[0] < 500, hasTouch: size[0] < 500 })
+  const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? (process.env.DARK ? 'dark' : 'light'), isMobile: size[0] < 500, hasTouch: size[0] < 500 })
   if (seed) await cx.addInitScript((s) => { if (!localStorage.getItem('learn.progress')) localStorage.setItem('learn.progress', s) }, JSON.stringify(seed))
   const page = await cx.newPage()
   page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => { if (r.status() >= 400) console.log(r.status(), r.url(), r.headers()['x-vercel-mitigated'] ?? '', r.headers().server ?? '') }); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -31,7 +36,8 @@ async function play(group, size) {
   const { page, shot, wide } = await open(size, done(group.at(-1).file ? lessons.length - 1 : 0))
   const type = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete'); await page.keyboard.insertText(q) }
   const btn = (name, exact = true) => page.getByRole('button', { name, exact }), tile = (t) => page.locator('.tiles .tile:not([disabled])').filter({ hasText: new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
-  const good = () => page.waitForSelector('.tray.good', { timeout: 20000 }), bad = () => page.waitForSelector('.tray.bad', { timeout: 20000 })
+  const good = () => page.waitForSelector('.tray.good', { timeout: SOON }), bad = () => page.waitForSelector('.tray.bad', { timeout: SOON })
+  const charts = async (tag) => { for (const c of await page.locator('.chart img').evaluateAll((l) => l.map((i) => ({ ok: i.complete && i.naturalWidth > 300, alt: i.alt, w: i.getBoundingClientRect().width })))) if (!c.ok || c.alt.length < 10 || c.w < 200) errors.push(`${tag}: chart ${JSON.stringify(c)}`) }
   const retry = async () => { await btn('Try again').click(); await page.waitForSelector('.tray.bad', { state: 'detached' }) }
   for (const lesson of group) {
     await page.goto(`${url}#${lesson.id}`)
@@ -39,7 +45,7 @@ async function play(group, size) {
       const tag = `${lesson.id}-${i + 1}`
       try {
       await page.waitForSelector(`[role=progressbar][aria-valuenow="${i + 1}"]`); await wide(tag); if (await page.locator('.peek [role=tab]').evaluateAll((l) => l.some((e) => e.scrollWidth > e.clientWidth))) errors.push(`${tag}: table names overlap`); if (process.env.ALL) await shot(tag)
-      if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : isPy ? '.printed' : '.result', { timeout: 20000 }) } }
+      if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : isPy ? '.printed, .chart' : '.result', { timeout: SOON }); await charts(tag); await wide(`${tag} after the run`); if (process.env.ALL) { await shot(`${tag}-ran`); await shot(`${tag}-run`, { fullPage: true }) } } }
       else if (s.t === 'choice' || s.t === 'output') {
         const pick = (o) => page.getByRole('radio').filter({ hasText: plain(o.text) }).filter({ has: page.getByText(plain(o.text), { exact: true }) }).first().click()
         const wrong = s.options.find((o) => !o.ok)
@@ -60,10 +66,10 @@ async function play(group, size) {
         await btn('Check').click()
       } else {
         const wrong = s.t === 'build' ? s.checks.at(-1).example : s.mistakes?.[0]?.example
-        if (wrong) { await type(wrong); await btn('Run').click(); await bad(); await shot(`${s.t}-wrong`); await retry() }
+        if (wrong) { await type(wrong); await btn('Run').click(); await bad(); await charts(tag); await wide(`${tag} with a wrong answer`); await shot(`${s.t}-wrong`); if (process.env.ALL) await shot(`${tag}-wrong`, { fullPage: true }); await retry() }
         await type(s.solution); await btn('Run').click()
       }
-      if (s.t !== 'read') { await good(); checked++; await shot(`${s.t}-right`) }
+      if (s.t !== 'read') { await good(); await charts(tag); checked++; await shot(`${s.t}-right`) }
       await page.locator('.tray .btn').click()
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
@@ -327,10 +333,36 @@ async function account() {
   known()
 }
 
+/** Python packages: the progress line, a lost connection, a restart without a new download, and another course next to it. */
+async function loading() {
+  const say = (ok, what) => { if (!ok) errors.push(`loading: ${what}`) }, first = lessons[0], at = first.steps.findIndex((s) => s.t === 'read' && s.code)
+  for (const size of process.env.WIDTH ? [[375, 760, 'dark']] : [[1366, 768]]) {
+    const { page, shot, wide } = await open(size), n = `loading-${size[0]}`, asked = []; let broken = true
+    const run = page.getByRole('button', { name: /^(Run|Waiting|Running)$/ }), out = page.locator('.printed, .chart').first()
+    page.on('request', (r) => { if (/\.whl$/.test(r.url())) asked.push(r.url()); if (new URL(r.url()).origin !== new URL(url).origin && !/^(blob|data):/.test(r.url())) errors.push(`loading: asks ${r.url()}`) })
+    await page.route('**/py/*.whl', async (r) => { if (broken && /pandas/.test(r.request().url())) return r.abort(); await new Promise((ok) => setTimeout(ok, 1500)); await r.continue() })
+    await page.goto(`${url}#${first.id}`); await page.locator('.strip').waitFor(); await shot(`${n}-1`); await wide(n); await run.click(); await page.waitForTimeout(200); say(await run.innerText() === 'Waiting', 'Run does not say that it waits')
+    await page.locator('.strip.bad').waitFor({ timeout: 30000 }); await page.waitForTimeout(200); say(await run.isEnabled(), 'Run stays frozen'); say(await page.locator('.note.bad').count() === 0, 'a lost connection looks like a mistake'); await shot(`${n}-2-failed`); await wide(`${n} failed`)
+    const got = asked.length; broken = false; const t = Date.now(); await page.locator('.strip').getByRole('button', { name: 'Try again' }).click(); await page.waitForTimeout(700); await shot(`${n}-3-again`); await run.click()
+    await out.waitFor({ timeout: SOON }); say(new Set(asked).size + 1 === asked.length, `downloads ${asked.length} files, ${new Set(asked).size} different ones, ${got} before the retry`); say(await page.locator('.strip').count() === 0, 'the line stays'); console.log(`  ready after ${Date.now() - t} ms, with the wait added by this test`)
+    const all = asked.length, type = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.insertText(q) }
+    await type('while True:\n    pass'); await run.click(); const loop = Date.now(); await page.getByText('Your program never stopped').waitFor({ timeout: 20000 }); say(Date.now() - loop < 10000, `stopped after ${Date.now() - loop} ms`)
+    await page.waitForTimeout(300); await shot(`${n}-4-restart`); await type(`import ${course.packages[0]}\nprint("back")`); const back = Date.now(); await run.click(); await page.locator('.printed').getByText('back').waitFor({ timeout: SOON }); say(asked.length === all, 'a restart downloads again'); console.log(`  back after a restart in ${Date.now() - back} ms`)
+    // Another course with other packages, one without any, and back.
+    for (const other of [...samples.filter((x) => x !== id), 'python-1', 'sql-1', id]) {
+      const c = await (samples.includes(other) ? readSample : readCourse)(other), l = lessonsOf(c).find((x) => x.steps[0].t === 'read' && x.steps[0].code)
+      await page.evaluate((h) => { location.hash = h }, l.id); await page.waitForSelector('.player .cm-content', { timeout: SOON }); await type(langs[c.lang].text ? `${(c.packages ?? []).map((p) => `import ${p.replace('scikit-learn', 'sklearn')}\n`).join('')}print("${other}")` : 'SELECT 42 AS answer'); const from = Date.now(); await run.click()
+      await page.locator('.result').getByText(langs[c.lang].text ? other : '42').first().waitFor({ timeout: SOON }).catch(() => say(false, `${other} does not run`)); console.log(`  ${other}: ${Date.now() - from} ms`)
+    }
+    say(asked.length - 1 === new Set(asked).size, `a file came twice: ${asked.length}, ${new Set(asked).size}`)
+  }
+  for (let i = errors.length - 1; i >= 0; i--) if (/^Failed to load resource/.test(errors[i])) errors.splice(i, 1)
+}
+
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { lock, icons, motion, header, empty, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { lock, loading, icons, motion, header, empty, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
-for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account') await go()
+for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account' && (name !== 'loading' || course.packages)) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
 console.log(id, part ?? 'all', { lessons: lessons.length, checked, pdf, errors })
 await b.close(); process.exit(errors.length ? 1 : 0)

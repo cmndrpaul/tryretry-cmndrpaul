@@ -1,5 +1,6 @@
 import type { Lang } from '../content/types.ts'
-import type { RunResult } from './run.ts'
+import { getPackages } from './packages.ts'
+import type { Package, RunResult } from './run.ts'
 
 /** Start-up files, packed by scripts/pack.mjs. Kept so a restart is quick. */
 const files: Record<string, Promise<Blob> | undefined> = {}
@@ -17,7 +18,8 @@ const make: Record<Lang, () => Worker> = {
 }
 
 const LIMIT = 8000
-type Engine = { lang: Lang; worker: Worker; booted: Promise<string | undefined>; waiting: Map<number, (r: RunResult) => void> }
+type Engine = { lang: Lang; worker: Worker; booted: Promise<string | undefined>; waiting: Map<number, (r: RunResult) => void>; started: Map<number, () => void>
+  /** Python packages: what is in place, and how to add more. */ has: Set<string>; adding: Map<number, (failed?: string) => void> }
 /** One engine at a time, to keep memory low on phones. */
 let now: Engine | undefined
 let n = 0
@@ -27,13 +29,15 @@ function stop(e: Engine, error: { code: string; message: string }) {
   if (now === e) now = undefined
   for (const done of e.waiting.values()) done({ ok: false, error })
   e.waiting.clear()
+  for (const done of e.adding.values()) done(error.message)
+  e.adding.clear()
 }
 
 /** Loads the engine in the background as soon as a lesson opens. Resolves to an error message if it fails. */
 export function boot(lang: Lang) {
   if (now?.lang === lang) return now
   if (now) stop(now, { code: 'ENGINE', message: 'Another course was opened.' })
-  const e: Engine = now = { lang, worker: make[lang](), waiting: new Map(), booted: Promise.resolve(undefined) }
+  const e: Engine = now = { lang, worker: make[lang](), waiting: new Map(), started: new Map(), has: new Set(), adding: new Map(), booted: Promise.resolve(undefined) }
   e.booted = new Promise((resolve) => {
     const fail = (m: string) => { stop(e, { code: 'ENGINE', message: m }); resolve(m) }
     getFiles(lang === 'python' ? 'python.txt' : 'database.txt').then((f) => e.worker.postMessage({ files: f }), (x) => fail(x.message))
@@ -41,20 +45,38 @@ export function boot(lang: Lang) {
     e.worker.onmessage = ({ data }) => {
       if (data.ready) resolve(undefined)
       else if (data.fatal) fail(data.fatal)
+      else if (data.started) e.started.get(data.started)?.()
+      else if (data.added) { e.adding.get(data.added)?.(data.failed); e.adding.delete(data.added) }
       else { e.waiting.get(data.id)?.(data.result); e.waiting.delete(data.id) }
     }
   })
   return e
 }
 
+/** Starts the engine and puts the packages of a course in place, in the background. Resolves to an error message if it fails. Asking again tries again. */
+export async function ready(lang: Lang, names: readonly Package[] = []): Promise<string | undefined> {
+  const e = boot(lang)
+  if (!names.length) return e.booted
+  return getPackages(e, names, () => now === e, (wheels) => new Promise((resolve) => {
+    const id = ++n
+    e.adding.set(id, resolve)
+    e.worker.postMessage({ add: id, wheels, names })
+  }))
+}
+
 export type Run = (seed: string, code: string, inputs?: string[]) => Promise<RunResult>
-export const runner = (lang: Lang): Run => async (seed, sql, inputs) => {
-  const e = boot(lang), failed = await e.booted
+/** `files` are written into the program's folder before it starts. */
+export const runner = (lang: Lang, names: readonly Package[] = [], files?: Record<string, string>): Run => async (seed, sql, inputs) => {
+  const e = boot(lang), failed = await ready(lang, names)
   if (failed || now !== e) return { ok: false, error: { code: 'ENGINE', message: failed ?? 'It was closed.' } }
   const id = ++n
   return new Promise((resolve) => {
-    const timer = setTimeout(() => { stop(e, { code: 'TIMEOUT', message: 'Stopped after 8 seconds.' }); boot(lang) }, LIMIT)
-    e.waiting.set(id, (r) => { clearTimeout(timer); resolve(r) })
-    e.worker.postMessage({ id, seed, sql, inputs })
+    let timer = 0
+    const over = () => { stop(e, { code: 'TIMEOUT', message: 'Stopped after 8 seconds.' }); void ready(lang, names) }
+    // The clock starts when the program does. Python imports large packages before that.
+    const start = () => { clearTimeout(timer); e.started.delete(id); timer = window.setTimeout(over, LIMIT) }
+    if (lang === 'python') { timer = window.setTimeout(over, 60000); e.started.set(id, start) } else start()
+    e.waiting.set(id, (r) => { clearTimeout(timer); e.started.delete(id); resolve(r) })
+    e.worker.postMessage({ id, seed, sql, inputs, own: files })
   })
 }
