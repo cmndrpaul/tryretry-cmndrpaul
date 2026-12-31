@@ -1,17 +1,20 @@
 import type { PGlite } from '@electric-sql/pglite'
 
 export type Table = { cols: string[]; rows: (string | null)[][] }
-export type RunError = { code: string; message: string; hint?: string; position?: number }
+export type RunError = { code: string; message: string; hint?: string; position?: number; /** When the mistake is not in the main file. */ file?: string }
 export type RunResult = { ok: true; table: Table | null; /** What a Python program printed. */ out?: string } | { ok: false; error: RunError; out?: string }
 
 /** Keep dates, numerics and big integers exactly as PostgreSQL prints them. */
 export const parsers = { 1082: (v: string) => v, 1114: (v: string) => v, 1184: (v: string) => v, 1700: (v: string) => v, 20: (v: string) => v, 114: (v: string) => v, 3802: (v: string) => v, 1009: (v: string) => v, 1007: (v: string) => v }
 
 /** Every run starts from a fresh copy of the practice tables, so nothing a learner types can break the next try. */
-export async function runSql(db: PGlite, seed: string, sql: string): Promise<RunResult> {
+export async function resetSql(db: PGlite, seed: string) {
   await db.exec('ROLLBACK; DISCARD ALL;').catch(() => {})
   // Some lessons make schemas of their own, so all of them go, not only public.
   await db.exec(`DO $$ DECLARE s text; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', s); END LOOP; END $$; CREATE SCHEMA public; ${seed}`)
+}
+export async function runSql(db: PGlite, seed: string, sql: string): Promise<RunResult> {
+  await resetSql(db, seed)
   try {
     const out = await db.exec(sql, { rowMode: 'array' })
     const last = [...out].reverse().find((r) => r.fields.length)

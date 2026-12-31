@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { findLesson } from '../content/catalog.ts'
-import { langs } from '../content/langs.ts'
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { findLesson, type LessonInfo } from '../content/catalog.ts'
+import { isPage, isWeb, langOf, langs } from '../content/langs.ts'
 import { loaded } from '../content/load.ts'
 import type { CodeStep, Course, Option, Step } from '../content/types.ts'
 import type { Db } from '../content/db.ts'
@@ -23,9 +23,11 @@ export type StepProps = {
   stuck: number
 }
 
-const Here = createContext<Course>(null!)
-function useKit(step?: Step) {
-  const course = useContext(Here), { lang } = course
+// Pages and JavaScript bring a compiler and more editor languages, so they are loaded only when a lesson needs them.
+const CodeStep = lazy(() => import('./CodeStep.tsx')), Shown = lazy(() => import('./CodeStep.tsx').then((m) => ({ default: m.Shown })))
+const Here = createContext<{ course: Course; lesson?: LessonInfo }>(null!)
+export function useKit(step?: Step) {
+  const { course, lesson } = useContext(Here), lang = langOf(course, lesson, step)
   return { lang, py: langs[lang].text, run: useMemo(() => runner(lang), [lang]), db: dbOf(course, step ?? { t: 'read', title: '', body: '' }) }
 }
 
@@ -38,14 +40,14 @@ function shuffled<T>(items: T[], key: string): T[] {
   return a
 }
 /** Runs `help` once per press, never on first render. */
-function useStuck(stuck: number, help: () => void) {
-  const was = useRef(stuck)
-  useEffect(() => { if (stuck > was.current) help(); was.current = stuck }, [stuck])
+export function useStuck(stuck: number, help: () => void) {
+  const was = useRef(0)
+  useEffect(() => { for (let i = was.current; i < stuck; i++) help(); was.current = stuck }, [stuck])
 }
 
 type TrayProps = { children?: ReactNode; verdict?: Verdict; check?: { label?: string; busy?: boolean; disabled?: boolean; on: () => void }; onRetry?: () => void; onNext: () => void; nextLabel: string }
 /** The answer area at the bottom: tiles and Check first, then what happened and why. */
-function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }: TrayProps) {
+export function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }: TrayProps) {
   const main = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (v) main.current?.focus({ preventScroll: true }) }, [v])
   return <div className={`tray ${v ? (v.ok ? 'good' : 'bad') : ''}`}><div>
@@ -57,13 +59,19 @@ function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }: TrayP
   </div></div>
 }
 
-const Body = ({ step, children }: { step: Step; children?: ReactNode }) => <div className="stage"><div>
-  {step.show && <Picture show={step.show} data={dbOf(useContext(Here), step).data} />}
+export const Body = ({ step, children, wide }: { step: Step; children?: ReactNode; /** Room for a preview beside the code. */ wide?: boolean }) => <div className={wide ? 'stage wide' : 'stage'}><div>
+  {step.show && <Picture show={step.show} data={dbOf(useContext(Here).course, step).data} />}
   <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{children}</div></div>
 
-export const StepView = (p: StepProps) => <Here value={loaded(findLesson(p.id.split(':')[0])!.course.id)!}><Kind {...p} /></Here>
+const hereOf = (id: string) => { const l = findLesson(id.split(':')[0])!; return { course: loaded(l.course.id)!, lesson: l.lesson } }
+export function StepView(p: StepProps) {
+  // Presses count from the moment the step opens, so one made while the step still loads is not lost.
+  const [from] = useState(p.stuck)
+  return <Here value={hereOf(p.id)}><Kind {...p} stuck={p.stuck - from} /></Here>
+}
 function Kind(p: StepProps) {
-  const { step } = p
+  const { step } = p, { lang } = useKit(step)
+  if (isWeb(lang) && /read|write|fix|build/.test(step.t)) return <Suspense fallback={<div className="stage"><span className="sr" role="status">Loading the practice space</span></div>}><CodeStep {...p} /></Suspense>
   if (step.t === 'read') return <Read {...p} step={step} />
   if (step.t === 'choice' || step.t === 'output') return <Choice {...p} step={step} />
   if (step.t === 'blank') return <Blank {...p} step={step} />
@@ -119,9 +127,12 @@ function Choice({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'choice' | '
       return <div key={o.text} className={`option ${state} ${pick === o ? 'on' : ''}`}>
         <button role="radio" aria-checked={pick === o} disabled={!!v || out} onClick={() => setPick(o)}><span className="dot">{state && <Icon name={state === 'good' ? 'check' : 'close'} size={15} />}</span><span><Inline text={o.text} /></span></button>
         {(out || (done && !o.ok)) && <p><Inline text={o.why} /></p>}</div>
-    })}</div></Body>
+    })}</div>{done && step.t === 'output' && <After step={step} code={step.code} />}</Body>
     <Tray verdict={v} check={{ disabled: !pick, on: check }} onRetry={() => { setGone([...gone, pick!]); setPick(undefined); setV(undefined) }} onNext={onNext} nextLabel={nextLabel} /></>
 }
+
+/** Once the answer is right, a page can be seen for real. */
+function After({ step, code }: { step: Step; code: string }) { return isPage(useKit(step).lang) ? <Suspense><Shown step={step} code={code} /></Suspense> : null }
 
 const Tile = ({ text, used, on }: { text: string; used?: boolean; on: () => void }) => <button className="tile" disabled={used} onClick={on}>{text}</button>
 
@@ -142,7 +153,7 @@ function Blank({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'blank'>) {
     setV(ok ? { ok, title: 'Correct', why: step.done } : { ok, title: 'Not quite', why: wrong.map((o) => `\`${o!.text}\` does not fit. ${o!.why}`).join('\n\n') })
   }
   return <><Body step={step}><pre className="code blanks"><code>{parts.map((t, i) => <span key={i}>{t}{i < parts.length - 1 &&
-    <button className={`slot ${fill[i] ? 'full' : ''} ${v ? (fill[i]?.ok ? 'good' : 'bad') : at === i ? 'on' : ''}`} disabled={!!v} aria-label={`Blank ${i + 1}: ${fill[i]?.text ?? 'empty'}`} onClick={() => { setAt(i); setFill(fill.map((x, j) => (j === i ? undefined : x))) }}>{fill[i]?.text ?? ' '}</button>}</span>)}</code></pre></Body>
+    <button className={`slot ${fill[i] ? 'full' : ''} ${v ? (fill[i]?.ok ? 'good' : 'bad') : at === i ? 'on' : ''}`} disabled={!!v} aria-label={`Blank ${i + 1}: ${fill[i]?.text ?? 'empty'}`} onClick={() => { setAt(i); setFill(fill.map((x, j) => (j === i ? undefined : x))) }}>{fill[i]?.text ?? ' '}</button>}</span>)}</code></pre>{v?.ok && <After step={step} code={parts.map((t, i) => t + (fill[i]?.text ?? '')).join('')} />}</Body>
     <Tray verdict={v} check={{ disabled: fill.some((f) => !f), on: check }} onRetry={() => { setAt(fill.findIndex((o) => !o!.ok)); setFill(fill.map((o) => (o!.ok ? o : undefined))); setV(undefined) }} onNext={onNext} nextLabel={nextLabel}>
       <div className="tiles" role="group" aria-label={`Choices for blank ${at + 1}`}>{sets[at].map((o) => <Tile key={o.text} text={o.text} used={fill[at] === o} on={() => put(at, o)} />)}</div>
     </Tray></>
@@ -180,7 +191,7 @@ function Order({ id, step, onAnswer, onNext, nextLabel, stuck }: P<'order'>) {
   }
   const bad = v && !v.ok ? firstBad(lines) : -1
   return <><Body step={step}><ol className="code build">{step.lines.map((_, i) => <li key={i} className={v?.ok ? 'good' : i === bad ? 'bad' : ''}>{lines[i]
-    ? <button disabled={!!v} aria-label={`Take back ${lines[i].code}`} onClick={() => setLines(lines.filter((_, k) => k !== i))}>{lines[i].code}</button> : <span />}</li>)}</ol></Body>
+    ? <button disabled={!!v} aria-label={`Take back ${lines[i].code}`} onClick={() => setLines(lines.filter((_, k) => k !== i))}>{lines[i].code}</button> : <span />}</li>)}</ol>{v?.ok && <After step={step} code={step.lines.map((l) => l.code).join('\n')} />}</Body>
     <Tray verdict={v} check={{ disabled: lines.length < step.lines.length, on: check }} onRetry={() => { setLines(lines.slice(0, bad)); setV(undefined) }} onNext={onNext} nextLabel={nextLabel}>
       <div className="tiles" role="group" aria-label="Lines to place">{bank.map((l) => <Tile key={l.code} text={l.code} used={lines.includes(l)} on={() => setLines([...lines, l])} />)}</div>
     </Tray></>
@@ -228,7 +239,7 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
 }
 
 /** The real tables, one tab each, so nobody has to guess a column name. */
-function Peek({ data, first }: { data: Db['data']; first?: string }) {
+export function Peek({ data, first }: { data: Db['data']; first?: string }) {
   const [tab, setTab] = useState(first && data[first] ? first : Object.keys(data)[0]), d = data[tab]
   return <div className="peek"><div role="tablist" aria-label="Tables you can use">{Object.keys(data).map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
     <div className="scroll" tabIndex={0}><table className="data"><thead><tr>{d.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{d.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={typeof v === 'number' ? 'num' : ''}>{v ?? <em>NULL</em>}</td>)}</tr>)}</tbody></table></div></div>

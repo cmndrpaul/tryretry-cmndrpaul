@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { findLesson, lessonsOf, stepId } from '../content/catalog.ts'
+import { langOf } from '../content/langs.ts'
 import { useCourse } from '../content/load.ts'
 import type { Course } from '../content/types.ts'
 import { boot } from '../engine/client.ts'
@@ -9,7 +10,7 @@ import { TakeHome } from '../ui/TakeHome.tsx'
 import { Player } from '../ui/Player.tsx'
 
 export function LessonPage({ id }: { id: string }) {
-  const { course: { id: name, lang } } = findLesson(id)!, course = useCourse(name)
+  const { course: info, lesson } = findLesson(id)!, name = info.id, lang = langOf(info, lesson), course = useCourse(name)
   useEffect(() => { boot(lang) }, [])
   return isCourse(course) ? <Open id={id} course={course} /> : <Waiting close={`#course-${name}`} error={course} />
 }

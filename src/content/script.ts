@@ -1,10 +1,12 @@
 import { langs } from './langs.ts'
 import type { Lang, Lesson } from './types.ts'
 
+/** Course text as comment lines. */
+export const note = (t: string, mark: string) => t.replace(/`|\*\*/g, '').replace(/\s+/g, ' ').replace(/(.{1,88})(\s|$)/g, `${mark} $1\n`).trimEnd()
+
 /** One runnable file made of the learner's own accepted code, in order. */
 export function scriptOf(lesson: Lesson, work: Record<string, string>, lang: Lang) {
-  const { text: py, comment: mark, head } = langs[lang]
-  const comment = (t: string) => t.replace(/`|\*\*/g, '').replace(/\s+/g, ' ').replace(/(.{1,88})(\s|$)/g, `${mark} $1\n`).trimEnd()
+  const { text: py, comment: mark, head } = langs[lang], comment = (t: string) => note(t, mark)
   const parts = [`${mark} ${lesson.title}\n${mark} ${head}`]
   lesson.steps.forEach((s, i) => {
     const mine = work[`${lesson.id}:${i}`]?.trim()

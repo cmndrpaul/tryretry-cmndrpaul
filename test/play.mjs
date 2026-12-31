@@ -1,43 +1,56 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
+// SAMPLES=1 plays a sample course of test/samples, on the build of vite.samples.config.ts, e.g. SAMPLES=1 COURSE=web-sample ONLY=play. THEME=dark for the dark look.
 // ONLY=icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { readCourse } from '../src/content/all.ts'
 import { courses, languages, lessonsOf } from '../src/content/catalog.ts'
-import { langs } from '../src/content/langs.ts'
+import { hasFiles, mainFile, readFiles } from '../src/content/files.ts'
+import { isPage, isWeb, langOf, langs } from '../src/content/langs.ts'
 let chromium
 try { ({ chromium } = await import('playwright')) } catch { ({ chromium } = createRequire('/')('playwright')) }
 const shots = process.argv[2], url = process.env.URL ?? 'http://localhost:4173/'
 if (shots) fs.mkdirSync(shots, { recursive: true })
 const b = await chromium.launch(), errors = []
-const id = process.env.COURSE ?? 'sql-1', course = await readCourse(id), lessons = lessonsOf(course), isPy = langs[course.lang].text
+const id = process.env.COURSE ?? 'sql-1', course = process.env.SAMPLES ? (await import(new URL(`samples/${id}/index.ts`, import.meta.url).href)).default : await readCourse(id), lessons = lessonsOf(course)
 const plain = (t) => t.replace(/`|\*\*/g, '')
 let checked = 0, script
 async function open(size, seed) {
-  const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? 'light', isMobile: size[0] < 500, hasTouch: size[0] < 500 })
+  const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? process.env.THEME ?? 'light', isMobile: size[0] < 500, hasTouch: size[0] < 500 })
   if (seed) await cx.addInitScript((s) => { if (!localStorage.getItem('learn.progress')) localStorage.setItem('learn.progress', s) }, JSON.stringify(seed))
   const page = await cx.newPage()
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
-  const shot = (n, o = {}) => shots && page.screenshot({ path: `${shots}/${n}.png`, ...o })
+  const shot = (n, o = {}) => shots && page.screenshot({ path: `${shots}/${n}.png`, fullPage: !!process.env.SAMPLES, ...o })
   const wide = async (n) => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 0) errors.push(`${n} is ${w}px too wide`) }
   return { page, shot, wide }
 }
 const done = (n) => ({ v: 1, name: '', xp: 420, days: {}, steps: id === 'sql-1' ? { 'sql-1-1:1': { tries: 2, ok: true, review: true } } : {}, lessons: Object.fromEntries(lessons.slice(0, n).map((l) => [l.id, '2026-01-02'])), certs: {} })
 
 async function play(group, size) {
-  const { page, shot, wide } = await open(size, group.at(-1).file ? done(lessons.length - 1) : undefined)
-  const type = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete'); await page.keyboard.insertText(q) }
+  const { page, shot, wide } = await open(size, group.at(-1).file && !process.env.SAMPLES ? done(lessons.length - 1) : undefined)
+  const typeRaw = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete'); await page.keyboard.insertText(q) }
+  // Types each file into its own tab.
+  const typeFiles = async (s, lang, code) => {
+    const own = readFiles(code, mainFile(s, langs[lang].main)), start = Object.keys(readFiles(s.start ?? '', mainFile(s, langs[lang].main)))
+    for (const n of hasFiles(s.start ?? '') ? start : []) own[n] ??= ''
+    for (const [n, t] of Object.entries(own)) { const tab = page.getByRole('tab', { name: n, exact: true }); if (await tab.count()) { await tab.click(); await page.waitForFunction((n) => document.querySelector('.cm-content')?.getAttribute('aria-label').includes(n), n) } await typeRaw(t) }
+  }
+  /** The page inside the preview, once it was drawn. */
+  const seen = async (tag) => { const f = page.locator('.screen iframe.on'); await f.waitFor({ timeout: 8000 }); const inner = await (await f.elementHandle()).contentFrame(); const t = await inner.locator('body').innerText().catch(() => ''); if (!t.trim() && !await inner.locator('img').count()) errors.push(`${tag}: the preview is empty`); return t }
   const btn = (name, exact = true) => page.getByRole('button', { name, exact }), tile = (t) => page.locator('.tiles .tile:not([disabled])').filter({ hasText: new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
   const good = () => page.waitForSelector('.tray.good', { timeout: 20000 }), bad = () => page.waitForSelector('.tray.bad', { timeout: 20000 })
   const retry = async () => { await btn('Try again').click(); await page.waitForSelector('.tray.bad', { state: 'detached' }) }
   for (const lesson of group) {
+    const langIn = (s) => langOf(course, lesson, s)
     await page.goto(`${url}#${lesson.id}`)
     for (const [i, s] of lesson.steps.entries()) {
       const tag = `${lesson.id}-${i + 1}`
       try {
       await page.waitForSelector(`[role=progressbar][aria-valuenow="${i + 1}"]`); await wide(tag); if (await page.locator('.peek [role=tab]').evaluateAll((l) => l.some((e) => e.scrollWidth > e.clientWidth))) errors.push(`${tag}: table names overlap`); if (process.env.ALL) await shot(tag)
-      if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : isPy ? '.printed' : '.result', { timeout: 20000 }) } }
+      const lang = langIn(s), web = isWeb(lang), look = isPage(lang), isPy = langs[lang].text
+      if (web && s.t === 'read') { if (s.code) { await page.waitForSelector('.cm-content'); if (look && !s.fails) await seen(tag); await btn('Run').click(); await page.waitForSelector(s.fails && !s.requests ? '.note.bad' : look ? '.screen iframe.on' : s.requests ? '.replies li' : '.printed', { timeout: 20000 }); if (look) { await page.waitForTimeout(150); await wide(`${tag} preview`) } await shot(`${tag}-ran`) } }
+      else if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : isPy ? '.printed' : '.result', { timeout: 20000 }) } }
       else if (s.t === 'choice' || s.t === 'output') {
         const pick = (o) => page.getByRole('radio').filter({ hasText: plain(o.text) }).filter({ has: page.getByText(plain(o.text), { exact: true }) }).first().click()
         const wrong = s.options.find((o) => !o.ok)
@@ -57,16 +70,17 @@ async function play(group, size) {
         for (const l of s.lines) if (!(await page.locator('.build li').allTextContents()).includes(l.code)) await tile(l.code).click()
         await btn('Check').click()
       } else {
-        const wrong = s.t === 'build' ? s.checks.at(-1).example : s.mistakes?.[0]?.example
-        if (wrong) { await type(wrong); await btn('Run').click(); await bad(); await shot(`${s.t}-wrong`); await retry() }
+        const wrong = s.t === 'build' ? s.checks.at(-1).example : s.mistakes?.[0]?.example ?? s.checks?.[0]?.example, type = web ? (q) => typeFiles(s, lang, q) : typeRaw
+        if (web) await page.waitForSelector('.cm-content')
+        if (wrong) { await type(wrong); await btn('Run').click(); await bad(); if (web && s.checks && await page.locator('.checks .bad').count() + (await page.locator('.checks .dot svg').count() ? 0 : 1) === 0) errors.push(`${tag}: no requirement is marked`); await wide(`${tag} wrong`); await shot(web ? `${tag}-wrong` : `${s.t}-wrong`); await retry() }
         await type(s.solution); await btn('Run').click()
       }
-      if (s.t !== 'read') { await good(); checked++; await shot(`${s.t}-right`) }
+      if (s.t !== 'read') { await good(); checked++; if (look && s.t !== 'choice') await seen(tag); await wide(`${tag} right`); await shot(web ? `${tag}-right` : `${s.t}-right`) }
       await page.locator('.tray .btn').click()
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
     await page.waitForSelector('.finish')
-    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); const last = lesson.steps.findLast((x) => x.t === 'build').solution; if (!script.replace(/\s+/g, '').includes(last.replace(/[\s;]+$/, '').replace(/\s+/g, ''))) errors.push('script is incomplete') }
+    if (lesson.file) { await page.waitForTimeout(1500); await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); const last = isWeb(langIn(lesson.steps[0])) ? Object.values(readFiles(lesson.steps.findLast((x) => x.t === 'build').solution, 'main')).at(-1) : lesson.steps.findLast((x) => x.t === 'build').solution; if (!script.replace(/\s+/g, '').includes(last.replace(/[\s;]+$/, '').replace(/\s+/g, ''))) errors.push('script is incomplete') }
   }
 }
 
@@ -156,7 +170,11 @@ async function certificate() {
   if (id !== 'sql-1') return
   // A question leaves the review list once it is answered correctly there.
   await page.goto(`${url}#review`); await page.getByRole('radio').filter({ hasText: 'Everything recorded about one product' }).click(); await page.getByRole('button', { name: 'Check', exact: true }).click()
-  await page.getByRole('button', { name: 'Finish review' }).click(); if (await page.locator('.top a b').count()) errors.push('review list did not empty')
+  await page.getByRole('button', { name: 'Finish review' }).click(); await page.getByText('Review finished').waitFor({ timeout: 3000 }).catch(() => errors.push('the end of the review is missing')); if (await page.locator('.top a b').count()) errors.push('review list did not empty')
+  // A list with questions of two courses, from an early lesson to a late one and back.
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('learn.progress')); for (const k of ['python-1-1:1', 'sql-1-16:1', 'python-1-2:1']) p.steps[k] = { tries: 2, ok: true, review: true }; localStorage.setItem('learn.progress', JSON.stringify(p)) })
+  await page.reload(); for (let i = 0; i < 3; i++) { const help = page.getByRole('button', { name: 'Stuck?' }); await help.waitFor({ timeout: 5000 }); for (let k = 0; k < 8; k++) await help.click(); const o = page.locator('.option:not(.bad) button'); if (await o.count()) await o.first().click(); await page.getByRole('button', { name: 'Check', exact: true }).click(); await page.locator('.tray.good .btn').click() }
+  await page.getByText('Review finished').waitFor({ timeout: 3000 })
 }
 
 /** Every "nothing here yet" message sits in the middle. */

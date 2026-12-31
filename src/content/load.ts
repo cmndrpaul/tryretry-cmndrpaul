@@ -14,5 +14,6 @@ export async function loadCourse(id: string): Promise<Course> {
 export function useCourse(id: string): Course | Error | undefined {
   const [c, set] = useState<Course | Error | undefined>(ready.get(id))
   useEffect(() => { if (!id) return; let on = true; set(ready.get(id)); loadCourse(id).then((x) => on && set(x), (e) => on && set(e instanceof Error ? e : new Error(String(e)))); return () => { on = false } }, [id])
-  return c
+  // Right after a change of course, the state still holds the last one.
+  return c instanceof Error || c?.id === id ? c : ready.get(id)
 }

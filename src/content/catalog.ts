@@ -2,7 +2,7 @@ import type { Course, Lesson, Step, Unit } from './types.ts'
 import list from './outline.gen.json' with { type: 'json' }
 
 /** What the app knows about a course before its lessons are loaded. */
-export type LessonInfo = Omit<Lesson, 'steps' | 'ending' | 'proof'> & { steps: { t: Step['t'] }[] }
+export type LessonInfo = Omit<Lesson, 'steps' | 'ending' | 'proof' | 'pictures'> & { steps: { t: Step['t'] }[] }
 export type CourseInfo = Pick<Course, 'id' | 'title' | 'blurb' | 'outcomes' | 'lang'> & { units: (Omit<Unit, 'lessons'> & { lessons: LessonInfo[] })[] }
 
 export const levels = ['Beginner', 'Intermediate', 'Advanced', 'Expert'] as const
