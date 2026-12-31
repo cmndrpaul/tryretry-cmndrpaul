@@ -3,7 +3,7 @@ const RISE = [
   'nav > .wrap', '.site', '.empty > *',
   '.hero > div:first-child > *', '.shelf', '.mistake > div:first-child > *', '.mistake > div:last-child',
   '.langs > :is(h2, p)', '.langs h3', '.langs li', '.proof > div:first-child > *', '.proof .paper',
-  '.explore > .head', '.finder', '.explore section > .head', '.card', '.none',
+  '.explore > .head', '.finder', '.explore section > .head', '.card', '.blank',
   '.mine > h1', '.switch', '.row', '.suggest > .head',
   '.course aside > div', '.course section', '.certs > h1', '.certs > section',
   '.stage > div > :not(.options)', '.option',

@@ -48,13 +48,13 @@ function App() {
   const due = reviewIds(p).length, days = streak(p.days)
   if (findLesson(route)) return <Page route={route} />
   return <><Field />
-    {!(route === 'review' && due > 0) && <nav><div className="wrap">
+    <nav><div className="wrap">
       <a className="logo" href="#home" aria-label={`${brand.name} home`}><Logo /><span>{brand.name}</span></a>
       <div>{[['my-courses', 'My courses'], ['courses', 'Courses'], ['jobs', 'Job paths'], ['review', 'Review'], ['certificates', 'Certificates']].map(([to, name]) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
       <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span><ModeButton />
-    </div></nav>}
+    </div></nav>
     <Page route={route} />
-    {route !== 'review' && <footer className="site"><div className="wrap">Practice data is made up. Your code runs in your own browser, and your progress is saved there too.</div></footer>}
+    <footer className="site"><div className="wrap">Practice data is made up. Your code runs in your own browser, and your progress is saved there too.</div></footer>
   </>
 }
 const app = document.getElementById('root')!

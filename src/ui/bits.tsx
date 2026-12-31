@@ -13,12 +13,18 @@ export function Inline({ text }: { text: string }) {
 const paths = {
   close: 'M6 6l12 12M18 6L6 18', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7', check: 'M5 12.5l4.5 4.5L19 7.5',
   dots: 'M5.5 12h.01M12 12h.01M18.500 12h.01', lock: 'M6.500 11h11v8.500h-11zM8.800 11V8a3.200 3.200 0 0 1 6.400 0v3', search: 'M10.500 4.500a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.500 4.500',
-  reset: 'M4 5v5h5M4.6 10a8 8 0 1 1-.4 4.500', expand: 'M9 4H4v5M4 4l6.500 6.500M15 20h5v-5M20 20l-6.500-6.500', play: 'M8 5.500v13l10.500-6.500z',
+  reset: 'M4 5v5h5M4.6 10a8 8 0 1 1-.4 4.500', expand: 'M9 4H4v5M4 4l6.500 6.500M15 20h5v-5M20 20l-6.500-6.500', award: 'M12 3.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM8.500 13.500L7 21l5-2.500 5 2.500-1.500-7.500', book: 'M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20', play: 'M8 5.500v13l10.500-6.500z',
   bulb: 'M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2v.5h-5v-.5c0-.8-.4-1.500-1-2z',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400', moon: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z',
 }
 export const Icon = ({ name, size = 22 }: { name: keyof typeof paths; size?: number }) =>
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'check' || name === 'close' ? 2.6 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+
+/** Shown where there is nothing yet: always in the middle, with a way forward. */
+export const Empty = ({ icon, title, text, children, page }: { icon: keyof typeof paths; title: string; text: string; children?: ReactNode; page?: boolean }) => {
+  const Title = page ? 'h1' : 'h2'
+  return <><span className="empty-icon"><Icon name={icon} size={30} /></span><Title>{title}</Title><p>{text}</p>{children}</>
+}
 
 export const Logo = () => <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--navy)" /><path d="M7.500 18.500L15 11l7.500 7.500" fill="none" stroke="var(--gold)" strokeWidth="3.400" strokeLinecap="round" strokeLinejoin="round" /></svg>
 

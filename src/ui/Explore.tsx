@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cardsOf, careers, courses, languages, levels, type Card, type Career } from '../content/catalog.ts'
 import { useProgress } from '../lib/progress.ts'
-import { Icon } from './bits.tsx'
+import { Empty, Icon } from './bits.tsx'
 import { begin, CourseCard, pathProgress } from './Cards.tsx'
 
 type Group = { id: string; name: string; about: string; cards: Card[]; career?: Career }
@@ -26,6 +26,6 @@ export function Explore({ kind, start, title }: { kind: 'courses' | 'jobs'; star
       return <section key={g.id} role="tabpanel" aria-label={g.name}><div className="head"><div><h2>{g.name} <i>{cards.length}</i></h2><p>{g.about}{c && ` ${g.cards.filter((x) => courses[x.id]).length} of ${c.total} steps are open now.`}</p></div>
         {g.career && c!.next && <a className="btn" href={`#course-${c!.next.id}`} onClick={() => { if (!on) begin(g.career!) }}>{on ? 'Continue this path' : 'Start this path'}</a>}</div>
         <div className="cards">{cards.map(({ card, n }) => <CourseCard key={card.id} card={card} n={g.career && n} />)}</div></section> })}
-    {!shown.length && <p className="none">{q ? `Nothing matches "${find.trim()}"${level ? ` at ${level} level` : ''}.` : `No ${level} courses here.`} <button className="link" onClick={() => { setFind(''); setLevel('') }}>Show everything</button></p>}
+    {!shown.length && <div className="blank"><Empty icon="search" title={q ? `Nothing matches "${find.trim()}"` : `No ${level} courses here`} text={level ? `You are only looking at ${level} level.` : 'Try a shorter word, or a language such as Python.'}><button className="btn quiet" onClick={() => { setFind(''); setLevel('') }}>Show everything</button></Empty></div>}
   </section>
 }

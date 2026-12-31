@@ -1,5 +1,5 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=motion, play, pages, stuck, flow or cert runs one part.
+// ONLY=motion, empty, play, pages, stuck, flow or cert runs one part.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { courses, lessonsOf } from '../src/content/catalog.ts'
@@ -142,6 +142,19 @@ async function certificate() {
   await page.getByRole('button', { name: 'Finish review' }).click(); if (await page.locator('nav a b').count()) errors.push('review list did not empty')
 }
 
+/** Every "nothing here yet" message sits in the middle. */
+async function empty() {
+  for (const size of [[1366, 800], [1366, 800, 'dark'], [375, 760]]) { const { page, shot, wide } = await open(size), n = `empty-${size[0]}${size[2] ?? ''}`
+    const mid = async (sel, tag, full) => {
+      await page.waitForTimeout(900); await wide(tag); await shot(`${n}-${tag}`)
+      const d = await page.evaluate(([sel, full]) => { const e = document.querySelector(sel), k = [...e.children].map((c) => c.getBoundingClientRect()), b = full ? { left: 0, right: document.getElementById("root").getBoundingClientRect().right, top: 0, bottom: innerHeight } : e.getBoundingClientRect()
+        return { x: k.map((r) => (r.left + r.right - b.left - b.right) / 2), y: (k[0].top + k.at(-1).bottom - b.top - b.bottom) / 2, more: document.documentElement.scrollHeight - innerHeight } }, [sel, full])
+      if (d.x.some((v) => Math.abs(v) > 1) || Math.abs(d.y) > (full ? 24 : 1) || (full && d.more > 0)) errors.push(`${n} ${tag} is not in the middle: ${JSON.stringify(d)}`) }
+    await page.goto(`${url}#review`); await mid('.empty', 'review', true); await page.goto(`${url}#certificates`); await mid('.empty', 'certificates', true)
+    await page.goto(`${url}#my-courses`); await mid('.blank', 'now'); await page.getByRole('tab', { name: /Complete/ }).click(); await mid('.blank', 'complete')
+    await page.goto(`${url}#courses`); await page.getByRole('searchbox').fill('zzz'); await mid('.blank', 'search') }
+}
+
 /** Pick any course or path, find it in My courses, open it, take it off again. */
 async function flow() {
   const { page, shot } = await open([1366, 800]), link = (name) => page.getByRole('link', { name, exact: true }), must = async (what, n = 1) => { if (await what.count() < n) errors.push(`flow: missing ${what}`) }
@@ -166,7 +179,7 @@ async function flow() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { motion, stuck, flow, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { motion, empty, stuck, flow, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (!part || part === name) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { courses, lessonsOf } from '../content/catalog.ts'
 import { downloadPdf, drawCert } from '../lib/cert.ts'
 import { courseProgress, issueCert, renameCert, useProgress, type Cert } from '../lib/progress.ts'
-import { Bar } from '../ui/bits.tsx'
+import { Bar, Empty } from '../ui/bits.tsx'
 import { TakeHome } from '../ui/TakeHome.tsx'
 
 export function Certificates() {
   const p = useProgress(), mine = Object.values(courses).filter((c) => c.id in p.started || p.certs[c.id] || courseProgress(p, c.id).done > 0)
+  if (!mine.length) return <main className="wrap empty"><Empty page icon="award" title="No certificates yet" text="Finish any course and its certificate appears here, with your name on it."><a className="btn" href="#courses">Choose a course</a></Empty></main>
   return <main className="wrap certs"><h1>Certificates</h1>
-    {!mine.length && <section><p>Finish any course and its certificate appears here, with your name on it.</p><a className="btn" href="#courses">Choose a course</a></section>}
     {mine.map((course) => {
       const c = courseProgress(p, course.id), cert = p.certs[course.id]
       return <section key={course.id}>{cert ? <><Issued cert={cert} />{lessonsOf(course).filter((l) => l.file).map((l) => <TakeHome key={l.id} lesson={l} lang={course.lang} />)}</> : c.done === c.total ? <><h2>{course.title}</h2><p>You finished the course. What name should go on the certificate?</p><NameForm start={p.name} label="Create certificate" onSave={(n) => issueCert(course.id, n)} /></>

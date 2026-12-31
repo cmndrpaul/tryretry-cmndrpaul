@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cards, careers, courses } from '../content/catalog.ts'
 import { courseProgress, hide, startOver, startPath, useProgress } from '../lib/progress.ts'
-import { Bar, Icon } from '../ui/bits.tsx'
+import { Bar, Empty, Icon } from '../ui/bits.tsx'
 import { Badge, CourseCard, finished, PathCard, pathProgress } from '../ui/Cards.tsx'
 
 export function MyCourses() {
@@ -16,7 +16,9 @@ export function MyCourses() {
   return <main className="wrap mine"><h1>My courses</h1>
     <div className="switch" role="tablist" aria-label="My courses">{([['now', 'In progress', now.length], ['done', 'Complete', done.length]] as const).map(([id, name, n]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}<b>{n}</b></button>)}</div>
     {list.map((m) => (m.path ? <PathRow key={m.id} id={m.id} /> : <CourseRow key={m.id} id={m.id} first={m === now[0]} />))}
-    {!list.length && <div className="row bare"><p>{tab === 'now' ? 'Nothing started yet. Pick any Beginner course or a job path, and it will wait for you here.' : 'Courses you finish are kept here, with their certificates.'}</p>{tab === 'now' && <div className="actions"><a className="btn" href="#courses">Choose a course</a><a className="link" href="#jobs">See job paths</a></div>}</div>}
+    {!list.length && <div className="blank" key={tab}>{tab === 'now'
+      ? <Empty icon="book" title="Nothing started yet" text="Pick any Beginner course or a job path, and it will wait for you here."><div className="actions"><a className="btn" href="#courses">Choose a course</a><a className="link" href="#jobs">See job paths</a></div></Empty>
+      : <Empty icon="award" title="Nothing finished yet" text="Courses you finish are kept here, with their certificates." />}</div>}
     {next.length + paths.length > 0 && <Carousel title="Recommended for you">{next.map((id) => <CourseCard key={id} card={cards[id]} />)}{paths.map((k) => <PathCard key={k.id} career={k} />)}</Carousel>}
   </main>
 }
