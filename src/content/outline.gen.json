@@ -870,5 +870,193 @@
     ]
    }
   ]
+ },
+ {
+  "id": "sql-3",
+  "title": "Advanced SQL",
+  "blurb": "Answer the questions that simple totals cannot. You are the analyst of a ferry company: rank, compare and follow customers over time, then design tables that stay right and build a small data warehouse. Know joins, GROUP BY, subqueries and WITH before you start.",
+  "outcomes": [
+   "Rank, compare and add up rows with window functions",
+   "Find streaks, visits, funnels and returning customers",
+   "Walk through trees and networks with recursive queries",
+   "Design tables in which facts cannot contradict each other",
+   "Keep the history of data that changes",
+   "Build a data warehouse that can be loaded again and again"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Window functions",
+    "lessons": [
+     {
+      "id": "sql-3-1",
+      "title": "A total beside every row",
+      "summary": "OVER and PARTITION BY",
+      "steps": "read read output read blank write fix"
+     },
+     {
+      "id": "sql-3-2",
+      "title": "Numbers and ranks",
+      "summary": "ROW_NUMBER, RANK and DENSE_RANK",
+      "steps": "read read output choice write write read fix"
+     },
+     {
+      "id": "sql-3-3",
+      "title": "The best of each group",
+      "summary": "Top 1, top 3, and the latest row",
+      "steps": "read read order fix choice write write read"
+     },
+     {
+      "id": "sql-3-4",
+      "title": "The row before",
+      "summary": "LAG, LEAD and growth",
+      "steps": "read output blank fix write read write choice"
+     },
+     {
+      "id": "sql-3-5",
+      "title": "Running totals",
+      "summary": "SUM with an order, and a hidden trap",
+      "steps": "read output blank write read fix write"
+     }
+    ]
+   },
+   {
+    "title": "Frames, shares and duplicates",
+    "lessons": [
+     {
+      "id": "sql-3-6",
+      "title": "Frames",
+      "summary": "Moving averages, and the LAST_VALUE trap",
+      "steps": "read output choice write read fix read fix"
+     },
+     {
+      "id": "sql-3-7",
+      "title": "Shares, medians and groups",
+      "summary": "Percent of total, PERCENTILE_CONT and NTILE",
+      "steps": "read write read output write read write"
+     },
+     {
+      "id": "sql-3-8",
+      "title": "Removing duplicates",
+      "summary": "Keep one row, on purpose",
+      "steps": "read choice write read fix build read build"
+     }
+    ]
+   },
+   {
+    "title": "Questions analysts get",
+    "lessons": [
+     {
+      "id": "sql-3-9",
+      "title": "Streaks and gaps",
+      "summary": "Days in a row, and days without",
+      "steps": "read output write fix read write write"
+     },
+     {
+      "id": "sql-3-10",
+      "title": "Sessions",
+      "summary": "From single taps to visits",
+      "steps": "read blank choice write read fix write"
+     },
+     {
+      "id": "sql-3-11",
+      "title": "Funnels",
+      "summary": "FILTER, and where people stop",
+      "steps": "read write output read write choice fix"
+     },
+     {
+      "id": "sql-3-12",
+      "title": "Cohorts",
+      "summary": "Do people come back?",
+      "steps": "read write read blank fix choice write"
+     }
+    ]
+   },
+   {
+    "title": "Reports, trees and lists",
+    "lessons": [
+     {
+      "id": "sql-3-13",
+      "title": "Subtotals in one query",
+      "summary": "ROLLUP, CUBE and GROUPING SETS",
+      "steps": "read output read write read match write fix"
+     },
+     {
+      "id": "sql-3-14",
+      "title": "Rows from nothing",
+      "summary": "WITH RECURSIVE and missing days",
+      "steps": "read output choice read fix write"
+     },
+     {
+      "id": "sql-3-15",
+      "title": "Trees and networks",
+      "summary": "Who reports to whom, and how to get there",
+      "steps": "read order write blank read choice write"
+     },
+     {
+      "id": "sql-3-16",
+      "title": "LATERAL",
+      "summary": "A subquery for each row",
+      "steps": "read choice fix write choice write"
+     },
+     {
+      "id": "sql-3-project",
+      "title": "The board meeting",
+      "summary": "Seven questions, no help",
+      "project": true,
+      "steps": "read write write write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Designing tables that last",
+    "lessons": [
+     {
+      "id": "sql-3-17",
+      "title": "One fact, one place",
+      "summary": "Normal forms, by repairing a real sheet",
+      "steps": "read choice write read match read build build"
+     },
+     {
+      "id": "sql-3-18",
+      "title": "Links and history",
+      "summary": "Many to many, and prices that change",
+      "steps": "read choice build read output write fix write"
+     }
+    ]
+   },
+   {
+    "title": "A small data warehouse",
+    "lessons": [
+     {
+      "id": "sql-3-19",
+      "title": "The star",
+      "summary": "Facts, dimensions and grain",
+      "steps": "read match read choice write read fix write"
+     },
+     {
+      "id": "sql-3-20",
+      "title": "When a dimension changes",
+      "summary": "Overwrite it, or keep the history",
+      "steps": "read choice choice build build fix write"
+     },
+     {
+      "id": "sql-3-21",
+      "title": "Loading, again and again",
+      "summary": "Staging, upserts and unknown rows",
+      "steps": "read write read choice fix read build"
+     },
+     {
+      "id": "sql-3-build",
+      "title": "Build a data warehouse",
+      "summary": "From messy files to reports you can trust",
+      "project": true,
+      "file": "my-data-warehouse.sql",
+      "built": "data warehouse",
+      "steps": "read build read build read build build read build build build build choice build build write fix read"
+     }
+    ]
+   }
+  ]
  }
 ]
