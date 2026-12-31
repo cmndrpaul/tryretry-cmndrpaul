@@ -5,3 +5,4 @@ dist-samples
 .env*
 public/*.txt
 .taste-skill
+src/engine/gen

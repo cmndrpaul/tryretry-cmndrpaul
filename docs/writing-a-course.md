@@ -1,6 +1,6 @@
 # Writing a course
 
-One course is one folder, `src/content/<id>/`, whose `index.ts` has a `Course` as its default export. Folders are found by themselves, so nothing needs to be registered. The id, title and the promise of what gets built must match the card in `src/content/catalog.ts`. Read a finished course before you start: `sql-2` for databases, `python-1` for programs. Read `src/content/types.ts`, `make.ts`, `chain.ts`, and the grader for your language.
+One course is one folder, `src/content/<id>/`, whose `index.ts` has a `Course` as its default export. Folders are found by themselves, so nothing needs to be registered. The id, title and the promise of what gets built must match the card in `src/content/catalog.ts`. Read a finished course before you start: `sql-2` for databases, `python-1` for programs. Read `src/content/types.ts`, `make.ts`, `chain.ts`, and the grader for your language. For HTML, JavaScript, React and servers, read `docs/web-courses.md` too.
 
 A Python course that uses NumPy, pandas, matplotlib, SciPy, scikit-learn, sqlite3 or data files also follows `docs/data-courses.md`.
 

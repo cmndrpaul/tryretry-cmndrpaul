@@ -11,14 +11,15 @@ async function load(name: string) {
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
 }
 const getFiles = (name: string) => files[name] ??= load(name).catch((e) => { files[name] = undefined; throw e })
-const make: Record<Lang, () => Worker> = {
+type Heavy = 'postgres' | 'mysql' | 'python'
+const make: Record<Heavy, () => Worker> = {
   postgres: () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'postgres' }),
   mysql: () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'mysql' }),
   python: () => new Worker(new URL('./pyworker.ts', import.meta.url), { type: 'module' }),
 }
 
 const LIMIT = 8000
-type Engine = { lang: Lang; worker: Worker; booted: Promise<string | undefined>; waiting: Map<number, (r: RunResult) => void>; started: Map<number, () => void>
+type Engine = { lang: Heavy; worker: Worker; booted: Promise<string | undefined>; waiting: Map<number, (r: RunResult) => void>; started: Map<number, () => void>
   /** Python packages: what is in place, and how to add more. */ has: Set<string>; adding: Map<number, (failed?: string) => void> }
 /** One engine at a time, to keep memory low on phones. */
 let now: Engine | undefined
@@ -35,6 +36,12 @@ function stop(e: Engine, error: { code: string; message: string }) {
 
 /** Loads the engine in the background as soon as a lesson opens. Resolves to an error message if it fails. */
 export function boot(lang: Lang) {
+  if (lang === 'postgres' || lang === 'mysql' || lang === 'python') return start(lang)
+  // A server program needs the database too. Pages and plain JavaScript do not.
+  if (lang === 'api') start('postgres'); else if (now) stop(now, { code: 'ENGINE', message: 'Another course was opened.' })
+  import('./lab.ts').then((m) => m.warm(lang)).catch(() => {})
+}
+function start(lang: Heavy) {
   if (now?.lang === lang) return now
   if (now) stop(now, { code: 'ENGINE', message: 'Another course was opened.' })
   const e: Engine = now = { lang, worker: make[lang](), waiting: new Map(), started: new Map(), has: new Set(), adding: new Map(), booted: Promise.resolve(undefined) }
@@ -56,7 +63,8 @@ export function boot(lang: Lang) {
 /** Starts the engine and puts the packages of a course in place, in the background. Resolves to an error message if it fails. Asking again tries again. */
 export async function ready(lang: Lang, names: readonly Package[] = []): Promise<string | undefined> {
   const e = boot(lang)
-  if (!names.length) return e.booted
+  // Pages and JavaScript programs start on their own.
+  if (!e || !names.length) return e?.booted
   return getPackages(e, names, () => now === e, (wheels) => new Promise((resolve) => {
     const id = ++n
     e.adding.set(id, resolve)
@@ -66,17 +74,21 @@ export async function ready(lang: Lang, names: readonly Package[] = []): Promise
 
 export type Run = (seed: string, code: string, inputs?: string[]) => Promise<RunResult>
 /** `files` are written into the program's folder before it starts. */
-export const runner = (lang: Lang, names: readonly Package[] = [], files?: Record<string, string>): Run => async (seed, sql, inputs) => {
-  const e = boot(lang), failed = await ready(lang, names)
+export const runner = (lang: Lang, names: readonly Package[] = [], files?: Record<string, string>): Run => (seed, sql, inputs) => send(lang as Heavy, { seed, sql, inputs, own: files }, names)
+/** Sends one job to an engine. After 8 seconds the engine is stopped and started again. */
+async function send(lang: Heavy, job: object, names: readonly Package[] = []): Promise<RunResult> {
+  const e = start(lang), failed = await ready(lang, names)
   if (failed || now !== e) return { ok: false, error: { code: 'ENGINE', message: failed ?? 'It was closed.' } }
   const id = ++n
   return new Promise((resolve) => {
     let timer = 0
     const over = () => { stop(e, { code: 'TIMEOUT', message: 'Stopped after 8 seconds.' }); void ready(lang, names) }
     // The clock starts when the program does. Python imports large packages before that.
-    const start = () => { clearTimeout(timer); e.started.delete(id); timer = window.setTimeout(over, LIMIT) }
-    if (lang === 'python') { timer = window.setTimeout(over, 60000); e.started.set(id, start) } else start()
+    const begin = () => { clearTimeout(timer); e.started.delete(id); timer = window.setTimeout(over, LIMIT) }
+    if (lang === 'python') { timer = window.setTimeout(over, 60000); e.started.set(id, begin) } else begin()
     e.waiting.set(id, (r) => { clearTimeout(timer); e.started.delete(id); resolve(r) })
-    e.worker.postMessage({ id, seed, sql, inputs, own: files })
+    e.worker.postMessage({ id, ...job })
   })
 }
+/** For server programs: a fresh database, then one call after the other. */
+export const askData = async (what: 'reset' | 'query' | 'exec', args: unknown[]): Promise<{ value?: unknown; error?: Record<string, unknown> }> => { const r = await send('postgres', { what, args }) as unknown as { value?: unknown; error?: Record<string, unknown> }; return r }

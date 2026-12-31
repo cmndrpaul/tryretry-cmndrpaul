@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { findLesson, lessonsOf, stepId } from '../content/catalog.ts'
+import { langOf } from '../content/langs.ts'
 import { useCourse } from '../content/load.ts'
 import type { Course } from '../content/types.ts'
 import { boot, ready } from '../engine/client.ts'
@@ -16,7 +17,7 @@ export function LessonPage({ id }: { id: string }) {
   return open ? <Ready id={id} /> : <main className="wrap empty"><Empty page icon="lock" title={`${course.title} is still locked`} text=""><Locked id={course.id} /></Empty></main>
 }
 function Ready({ id }: { id: string }) {
-  const { course: { id: name, lang } } = findLesson(id)!, course = useCourse(name)
+  const { course: info, lesson } = findLesson(id)!, name = info.id, lang = langOf(info, lesson), course = useCourse(name)
   useEffect(() => { boot(lang) }, [])
   return isCourse(course) ? <Open id={id} course={course} /> : <Waiting close={`#course-${name}`} error={course} />
 }
@@ -26,7 +27,7 @@ function Open({ id, course }: { id: string; course: Course }) {
   const [i, setI] = useState(() => { const l = getProgress().at[course.id]; return l?.lesson === id && l.step < lesson.steps.length && !getProgress().lessons[id] ? l.step : 0 })
   const [end, setEnd] = useState(false)
   const p = useProgress()
-  useEffect(() => { void ready(course.lang, course.packages) }, [course])
+  useEffect(() => { const lang = langOf(course, lesson); void ready(lang, lang === 'python' ? course.packages : []) }, [course])
   useEffect(() => { if (!end) visit(course.id, id, i) }, [id, i, end])
   const all = lessonsOf(course), after = all[index + 1], last = i === lesson.steps.length - 1
   const ok = (k: number) => lesson.steps[k].t === 'read' || !!p.steps[stepId(lesson, k)]?.ok

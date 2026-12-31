@@ -8,4 +8,4 @@ export const readCourse = async (id: string): Promise<Course> => (await import(/
 export const readAll = async () => Object.fromEntries(await Promise.all(written.map(async (id) => [id, await readCourse(id)] as const)))
 /** What the app always needs to know about a course, without its lessons. */
 export const outline = ({ id, title, blurb, outcomes, lang, units }: Course) => ({ id, title, blurb, outcomes, lang,
-  units: units.map((u) => ({ title: u.title, lessons: u.lessons.map(({ id, title, summary, project, file, built, steps }) => ({ id, title, summary, project, file, built, steps: steps.map((s) => s.t).join(' ') })) })) })
+  units: units.map((u) => ({ title: u.title, lessons: u.lessons.map(({ id, title, summary, project, lang, file, built, steps }) => ({ id, title, summary, project, lang, file, built, steps: steps.map((s) => s.t).join(' ') })) })) })

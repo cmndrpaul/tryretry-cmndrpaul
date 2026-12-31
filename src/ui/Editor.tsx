@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { minimalSetup, EditorView } from 'codemirror'
-import { EditorState } from '@codemirror/state'
+import { EditorState, type Extension } from '@codemirror/state'
 import { indentWithTab } from '@codemirror/commands'
 import { python } from '@codemirror/lang-python'
 import { keymap, lineNumbers, placeholder } from '@codemirror/view'
@@ -30,27 +30,30 @@ const colors = HighlightStyle.define([
   { tag: t.comment, color: '#a9b4cc', fontStyle: 'italic' },
 ])
 
-type Props = { value: string; onChange?: (v: string) => void; onRun: () => void; onReset: () => void; busy?: boolean; lang: Lang; schema: Record<string, string[]>; label: string; packages?: Package[] }
+type Props = { value: string; onChange?: (v: string) => void; onRun: () => void; onReset: () => void; busy?: boolean; lang: Lang; schema: Record<string, string[]>; label: string
+  /** Several files, one tab each. `name` is the open one, and `mode` its colors. */ name?: string; mode?: Extension; locked?: boolean; tabs?: { name: string; locked: boolean }[]; onTab?: (name: string) => void; packages?: Package[] }
 /** `value` is only the starting text. Remount with a new key to replace it. */
-export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, label, packages }: Props) {
+export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, label, name = '', mode, locked, tabs, onTab, packages }: Props) {
   const loading = useLoading()
   const [big, setBig] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const live = useRef({ onChange, onRun })
   live.current = { onChange, onRun }
+  // Each file keeps its cursor and its undo steps while another tab is open.
+  const kept = useRef(new Map<string, EditorState>())
   useEffect(() => {
     const view = new EditorView({
       parent: host.current!,
-      state: EditorState.create({ doc: value, extensions: [
+      state: kept.current.get(name) ?? EditorState.create({ doc: value, extensions: [
         keymap.of([{ key: 'Mod-Enter', run: () => { live.current.onRun(); return true } }]),
-        minimalSetup, lineNumbers(), lang === 'python' ? [python(), indentUnit.of('    '), keymap.of([indentWithTab])] : sql({ dialect, schema, upperCaseKeywords: true }), syntaxHighlighting(colors), EditorView.lineWrapping,
+        minimalSetup, lineNumbers(), EditorState.readOnly.of(!!locked), mode ? [mode, keymap.of([indentWithTab])] : lang === 'python' ? [python(), indentUnit.of('    '), keymap.of([indentWithTab])] : sql({ dialect, schema, upperCaseKeywords: true }), syntaxHighlighting(colors), EditorView.lineWrapping,
         placeholder('Click here and type your code'),
         EditorView.contentAttributes.of({ 'aria-label': label, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }),
         EditorView.updateListener.of((u) => { if (u.docChanged) live.current.onChange?.(u.state.doc.toString()) }),
       ] }),
     })
-    return () => view.destroy()
-  }, [])
+    return () => { kept.current.set(name, view.state); view.destroy() }
+  }, [name])
   const go = () => { setBig(false); onRun() }
   live.current.onRun = go
   useEffect(() => {
@@ -60,7 +63,7 @@ export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, la
     return () => removeEventListener('keydown', esc)
   }, [big])
   return <div className={`editor ${big ? 'big' : ''}`}>
-    <header><span>{langs[lang].name}</span><button aria-label={big ? 'Make the editor smaller' : 'Make the editor bigger'} aria-pressed={big} onClick={() => setBig(!big)}><Icon name={big ? 'close' : 'expand'} size={18} /></button></header>
+    <header>{tabs ? <div role="tablist" aria-label="Files">{tabs.map((t) => <button key={t.name} role="tab" aria-selected={t.name === name} onClick={() => onTab?.(t.name)}>{t.name}{t.locked && <><Icon name="lock" size={14} /><span className="sr">, for reading only</span></>}</button>)}</div> : <span>{langs[lang].name}</span>}<button aria-label={big ? 'Make the editor smaller' : 'Make the editor bigger'} aria-pressed={big} onClick={() => setBig(!big)}><Icon name={big ? 'close' : 'expand'} size={18} /></button></header>
     <div ref={host} />
     {packages && <Strip names={packages} onRetry={() => void ready(lang, packages)} />}
     <footer><button onClick={onReset}><Icon name="reset" size={18} />Reset code</button><button className="run" onClick={go} disabled={busy}>{busy ? packages && loading ? 'Waiting' : 'Running' : 'Run'}<Icon name="play" size={20} /></button></footer>
