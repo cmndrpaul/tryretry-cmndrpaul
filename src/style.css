@@ -3,7 +3,7 @@
 :root { --head: 'Gabarito Variable', 'Trebuchet MS', sans-serif; --mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace; --sans: 'Figtree Variable', system-ui, sans-serif; }
 @layer base {
   * { min-width: 0; }
-  html { background: var(--bg); }
+  html { background: var(--bg); scrollbar-gutter: stable; } html:has(.player) { background: var(--card); }
   body { color: var(--ink); font: 500 16px/1.5 var(--sans); overflow-x: clip; }
   h1, h2, h3 { font-family: var(--head); font-weight: 700; line-height: 1.12; text-wrap: balance; }
   h2 { font-size: clamp(26px, 3.2vw, 36px); } h3 { font-size: 20px; }
