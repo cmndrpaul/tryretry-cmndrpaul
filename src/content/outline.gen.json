@@ -234,6 +234,194 @@
   ]
  },
  {
+  "id": "postgresql-2",
+  "title": "Intermediate PostgreSQL",
+  "blurb": "Make the database do more than store rows. You work for a coworking space, tie changes together so they cannot stop halfway, and put the rules where no program can go around them. Know SELECT, JOIN, GROUP BY, CREATE TABLE and a first transaction before you start.",
+  "outcomes": [
+   "Give each team a view that shows only what it needs",
+   "Tie changes together so they happen completely or not at all",
+   "Refuse overlaps, doubles and impossible values",
+   "Write functions that check, change and explain",
+   "Keep a history of every change with triggers",
+   "Build a stock system that refuses bad data"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Views the team can trust",
+    "lessons": [
+     {
+      "id": "postgresql-2-1",
+      "title": "Views for the team",
+      "summary": "Save a query, and change it later",
+      "steps": "read choice build read choice build read build"
+     },
+     {
+      "id": "postgresql-2-2",
+      "title": "Changing data through a view",
+      "summary": "WITH CHECK OPTION keeps changes inside",
+      "steps": "read output choice read build write build"
+     },
+     {
+      "id": "postgresql-2-3",
+      "title": "Materialized views",
+      "summary": "A saved answer, and when it gets old",
+      "steps": "read match read blank build fix"
+     }
+    ]
+   },
+   {
+    "title": "All or nothing",
+    "lessons": [
+     {
+      "id": "postgresql-2-4",
+      "title": "Transactions at work",
+      "summary": "Two changes that belong together",
+      "steps": "read choice choice read output order write write"
+     },
+     {
+      "id": "postgresql-2-5",
+      "title": "When a step fails",
+      "summary": "Errors, savepoints and undo",
+      "steps": "read choice choice read output blank write fix"
+     },
+     {
+      "id": "postgresql-2-6",
+      "title": "Changes that use another table",
+      "summary": "UPDATE FROM, DELETE USING, INSERT SELECT",
+      "steps": "read output fix read write read write write"
+     },
+     {
+      "id": "postgresql-2-7",
+      "title": "One statement, several changes",
+      "summary": "RETURNING inside WITH",
+      "steps": "read choice blank read fix write output write"
+     },
+     {
+      "id": "postgresql-2-8",
+      "title": "Two people at the same time",
+      "summary": "Lost updates, locks and FOR UPDATE",
+      "steps": "read choice read write read write choice write choice"
+     }
+    ]
+   },
+   {
+    "title": "Rules that hold",
+    "lessons": [
+     {
+      "id": "postgresql-2-9",
+      "title": "Rules across columns",
+      "summary": "CHECK on two columns, keys made of two",
+      "steps": "read output choice build read blank read build"
+     },
+     {
+      "id": "postgresql-2-10",
+      "title": "Unique, with exceptions",
+      "summary": "Partial indexes, letter case and NULL",
+      "steps": "read choice build read build output build"
+     },
+     {
+      "id": "postgresql-2-11",
+      "title": "When a parent row goes",
+      "summary": "ON DELETE, and keys that wait",
+      "steps": "read match build choice read build read fix"
+     },
+     {
+      "id": "postgresql-2-12",
+      "title": "Types of your own",
+      "summary": "ENUM, DOMAIN and generated columns",
+      "steps": "read output choice read choice build read build"
+     },
+     {
+      "id": "postgresql-2-13",
+      "title": "No overlaps",
+      "summary": "Ranges and exclusion constraints",
+      "steps": "read output write read choice build choice"
+     },
+     {
+      "id": "postgresql-2-14",
+      "title": "Changing a live table",
+      "summary": "New rules for old data",
+      "steps": "read choice order build read build build fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Functions",
+    "lessons": [
+     {
+      "id": "postgresql-2-15",
+      "title": "Your first functions",
+      "summary": "Give a query a name and inputs",
+      "steps": "read blank fix build read choice build"
+     },
+     {
+      "id": "postgresql-2-16",
+      "title": "Steps and decisions",
+      "summary": "PL/pgSQL: variables and IF",
+      "steps": "read blank fix build output read build"
+     },
+     {
+      "id": "postgresql-2-17",
+      "title": "Refuse with a clear message",
+      "summary": "RAISE EXCEPTION",
+      "steps": "read choice read build choice build choice"
+     },
+     {
+      "id": "postgresql-2-18",
+      "title": "Loops, and when to avoid them",
+      "summary": "Row by row, or all at once",
+      "steps": "read output read write choice build fix"
+     }
+    ]
+   },
+   {
+    "title": "Triggers and access",
+    "lessons": [
+     {
+      "id": "postgresql-2-19",
+      "title": "Before the row is saved",
+      "summary": "BEFORE triggers: clean and stamp",
+      "steps": "read choice build output blank build fix"
+     },
+     {
+      "id": "postgresql-2-20",
+      "title": "After the row is saved",
+      "summary": "AFTER triggers: history and totals",
+      "steps": "read output build read build build choice"
+     },
+     {
+      "id": "postgresql-2-21",
+      "title": "Who may do what",
+      "summary": "Roles, GRANT and safe functions",
+      "steps": "read read choice build read choice build choice"
+     },
+     {
+      "id": "postgresql-2-project",
+      "title": "A week of requests",
+      "summary": "Seven real jobs, with little help",
+      "project": true,
+      "steps": "read write write write build build build fix"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "postgresql-2-build",
+      "title": "Build a stock system",
+      "summary": "Wrong stock becomes impossible",
+      "project": true,
+      "file": "my-stock-system.sql",
+      "built": "stock system",
+      "steps": "read build build choice build build build build choice build build build build write write read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "python-1",
   "title": "Introduction to Python",
   "blurb": "Write real programs from the first lesson. You make decisions, repeat work and organize code, then build a cashier that applies discount rules.",

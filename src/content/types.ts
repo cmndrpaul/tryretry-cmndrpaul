@@ -8,7 +8,7 @@ export type Must = { has: RegExp; why: string }
 
 /** A picture above the question. `keep` fades the other rows, `hi` colors columns, `row` colors one row. */
 export type TableShow = { of: string; cols: string[]; rows: number[]; hi?: string[]; keep?: number[]; row?: number; col?: string; label?: boolean; note?: string }
-export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: 'logic' | 'patterns' | 'sum' | 'nest' | 'flow' | 'mail' }
+export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: 'sessions'; /** Two people at the same time, line by line. */ who: [string, string]; steps: { by: 0 | 1; code: string; note?: string; bad?: boolean }[] } | { k: 'logic' | 'patterns' | 'sum' | 'nest' | 'flow' | 'mail' }
 
 /** One requirement of a build. `probe` runs after the learner's SQL and must give what the model answer gives. With `rejects`, the database must refuse it with that error code. `example` is a wrong build that fails this check. */
 export type Check = { label: string; why: string; probe: string; rejects?: string; example: string }

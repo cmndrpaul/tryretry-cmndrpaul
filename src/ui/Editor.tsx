@@ -13,8 +13,8 @@ import { Icon } from './bits.tsx'
 
 /** Only real SQL words are colored. The full PostgreSQL list also marks common column names such as "name". */
 const dialect = SQLDialect.define({
-  keywords: 'select from where and or not in between like is null as distinct order by asc desc limit offset group having join left right inner outer full cross on using union all except intersect with recursive case when then else end exists insert into values update set delete create table drop alter primary key references default unique true false over partition if replace view show tables describe start transaction begin commit rollback interval constraint add column rename to conflict do nothing excluded returning generated always identity auto_increment duplicate',
-  types: 'int integer bigint numeric decimal text varchar char date datetime timestamp timestamptz boolean jsonb json enum uuid',
+  keywords: 'select from where and or not in between like is null as distinct order by asc desc limit offset group having join left right inner outer full cross on using union all except intersect with recursive case when then else end exists insert into values update set delete create table drop alter primary key references default unique true false over partition if replace view show tables describe start transaction begin commit rollback interval constraint add column rename to conflict do nothing excluded returning generated always identity auto_increment duplicate return materialized refresh concurrently option savepoint returns function procedure trigger language plpgsql declare elsif loop raise exception before after for each row execute new old domain type stored nulls exclude where deferrable initially deferred cascade restrict validate valid grant revoke role usage security definer immutable stable perform strict found using',
+  types: 'int integer bigint numeric decimal text varchar char date datetime timestamp timestamptz boolean jsonb json enum uuid daterange int4range tsrange record void',
   builtin: 'count sum avg min max round coalesce concat ifnull now curdate date_format datediff year month nullif',
   doubleQuotedStrings: false,
 })
