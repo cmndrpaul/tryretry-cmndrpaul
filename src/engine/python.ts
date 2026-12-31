@@ -4,7 +4,8 @@ import type { RunResult } from './run.ts'
 /** Each run gets its own empty namespace. `before` runs first, without showing what it prints. */
 const RUNNER = `
 def _maker():
-    import sys, io, os, shutil, time, types, traceback, random
+    import sys, io, os, shutil, time, types, traceback, random, importlib
+    sys.dont_write_bytecode = True  # No __pycache__ next to the learner's files.
     real = {n: getattr(time, n) for n in ('time', 'monotonic', 'perf_counter')}
     ahead = [0.0]  # Waiting only moves the clock, so a program with sleep(5) is done at once.
     for n, f in real.items():
@@ -82,6 +83,11 @@ def _maker():
         shutil.rmtree(HOME, ignore_errors=True)
         os.makedirs(HOME)
         os.chdir(HOME)
+        # The learner's own modules are read again on every run.
+        for n, m in list(sys.modules.items()):
+            if (getattr(m, '__file__', None) or '').startswith(HOME):
+                del sys.modules[n]
+        importlib.invalidate_caches()
         left = list(inputs)
         def ask(prompt=''):
             if not left:

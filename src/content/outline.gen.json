@@ -356,6 +356,188 @@
   ]
  },
  {
+  "id": "python-2",
+  "title": "Intermediate Python",
+  "blurb": "Write programs that last: they save files, survive bad data and are easy to change. You work for a travelling theatre group and build its expense tracker. Know variables, loops, functions, lists and dictionaries before you start.",
+  "outcomes": [
+   "Clean, count, group and sort data in a few lines",
+   "Read and write text, CSV and JSON files safely",
+   "Handle errors without hiding bugs",
+   "Keep money and dates exactly right",
+   "Design classes that protect their own data",
+   "Test your code and build an expense tracker"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "Better tools for data",
+    "lessons": [
+     {
+      "id": "python-2-1",
+      "title": "Tuples and sets",
+      "summary": "Values that belong together, and no doubles",
+      "steps": "read write read output write read blank write"
+     },
+     {
+      "id": "python-2-2",
+      "title": "Comprehensions",
+      "summary": "Build a new list in one line",
+      "steps": "read output write read choice write read write"
+     },
+     {
+      "id": "python-2-3",
+      "title": "Counting and grouping",
+      "summary": "Counter and defaultdict",
+      "steps": "read output write read blank write read fix"
+     },
+     {
+      "id": "python-2-4",
+      "title": "Sorting your way",
+      "summary": "sorted with key and lambda",
+      "steps": "read write output read blank write choice fix"
+     }
+    ]
+   },
+   {
+    "title": "Functions you can trust",
+    "lessons": [
+     {
+      "id": "python-2-5",
+      "title": "Flexible arguments",
+      "summary": "By name, any number, and a star",
+      "steps": "read choice write read write read output fix"
+     },
+     {
+      "id": "python-2-6",
+      "title": "Lists that change by surprise",
+      "summary": "Two names for one list",
+      "steps": "read output fix read read fix output write"
+     },
+     {
+      "id": "python-2-7",
+      "title": "Clear and honest functions",
+      "summary": "No side effects, zero is not nothing",
+      "steps": "read choice fix read fix read output write"
+     }
+    ]
+   },
+   {
+    "title": "Dates, money and files",
+    "lessons": [
+     {
+      "id": "python-2-8",
+      "title": "Modules",
+      "summary": "Use the standard library, and your own files",
+      "steps": "read choice write read write output read blank"
+     },
+     {
+      "id": "python-2-9",
+      "title": "Dates",
+      "summary": "Read, compare and calculate with days",
+      "steps": "read output write read blank choice fix write"
+     },
+     {
+      "id": "python-2-10",
+      "title": "Money that adds up",
+      "summary": "Decimal instead of float",
+      "steps": "read output read blank write read write fix"
+     },
+     {
+      "id": "python-2-11",
+      "title": "Text files",
+      "summary": "Write, read, and keep the old lines",
+      "steps": "read output write read write fix read write"
+     },
+     {
+      "id": "python-2-12",
+      "title": "CSV files",
+      "summary": "Tables that every program can open",
+      "steps": "read output write read blank write read fix"
+     },
+     {
+      "id": "python-2-13",
+      "title": "JSON files",
+      "summary": "Save lists and dictionaries as they are",
+      "steps": "read write output read blank write read fix"
+     }
+    ]
+   },
+   {
+    "title": "When things go wrong",
+    "lessons": [
+     {
+      "id": "python-2-14",
+      "title": "Reading and catching errors",
+      "summary": "Tracebacks, try, else, finally",
+      "steps": "read choice read output write read fix write"
+     },
+     {
+      "id": "python-2-15",
+      "title": "Raising errors",
+      "summary": "Refuse bad values, clearly and early",
+      "steps": "read write choice read blank write read fix"
+     },
+     {
+      "id": "python-2-16",
+      "title": "Tests",
+      "summary": "Let the computer check your work",
+      "steps": "read choice read write choice fix read write"
+     },
+     {
+      "id": "python-2-project",
+      "title": "Project: the box office",
+      "summary": "Seven real questions with little help",
+      "project": true,
+      "steps": "read write write write fix write write write"
+     }
+    ]
+   },
+   {
+    "title": "Classes",
+    "lessons": [
+     {
+      "id": "python-2-17",
+      "title": "Your first class",
+      "summary": "Data and its functions in one place",
+      "steps": "read output write fix read fix read write"
+     },
+     {
+      "id": "python-2-18",
+      "title": "Dataclasses",
+      "summary": "Less typing for classes that hold data",
+      "steps": "read write read output blank read write write"
+     },
+     {
+      "id": "python-2-19",
+      "title": "Objects that stay correct",
+      "summary": "Checks at the start, and properties",
+      "steps": "read write output read write read choice write"
+     },
+     {
+      "id": "python-2-20",
+      "title": "Objects that work together",
+      "summary": "Has a, is a, and a clear structure",
+      "steps": "read write read output fix choice read write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "python-2-build",
+      "title": "Build an expense tracker",
+      "summary": "Checked, saved and ready for a report",
+      "project": true,
+      "file": "my_expense_tracker.py",
+      "built": "expense tracker",
+      "steps": "read build build build build build build read build build build build build choice build build build read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "sql-1",
   "title": "Introduction to SQL",
   "blurb": "Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.",

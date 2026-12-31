@@ -59,7 +59,9 @@ function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }: TrayP
 
 const Body = ({ step, children }: { step: Step; children?: ReactNode }) => <div className="stage"><div>
   {step.show && <Picture show={step.show} data={dbOf(useContext(Here), step).data} />}
-  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{children}</div></div>
+  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{step.t !== 'read' && <Files step={step} />}{children}</div></div>
+/** The files a program finds in its folder. */
+const Files = ({ step }: { step: Step }) => <>{Object.entries(step.files ?? {}).map(([name, text]) => <figure key={name} className="result file"><figcaption>{name} <span>file</span></figcaption><pre tabIndex={0}>{text.replace(/\n$/, '')}</pre></figure>)}</>
 
 export const StepView = (p: StepProps) => <Here value={loaded(findLesson(p.id.split(':')[0])!.course.id)!}><Kind {...p} /></Here>
 function Kind(p: StepProps) {
@@ -75,7 +77,7 @@ function Kind(p: StepProps) {
 type P<T extends Step['t']> = StepProps & { step: Extract<Step, { t: T }> }
 
 function Read({ step, onNext, nextLabel }: P<'read'>) {
-  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div>{step.code && <Sandbox step={step} code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
+  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div><Files step={step} />{step.code && <Sandbox step={step} code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
 }
 
 function Sandbox({ step, code }: { step: Step; code: string }) {
@@ -202,7 +204,7 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
     if (busy) return
     setBusy(true)
     const got = await run(seed, text, step.inputs), want = await run(seed, step.solution, step.inputs)
-    const extra = py && got.ok && step.probe ? { mine: await run(text, step.probe.code, step.inputs), want: await run(step.solution, step.probe.code, step.inputs) } : undefined
+    const extra = py && got.ok && step.probe ? { mine: await run(seed + text, step.probe.code, step.inputs), want: await run(seed + step.solution, step.probe.code, step.inputs) } : undefined
     if (!alive.current) return
     setBusy(false); setSeen(false)
     if (py && want.ok) {
