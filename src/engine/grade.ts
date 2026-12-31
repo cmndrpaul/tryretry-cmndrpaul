@@ -1,4 +1,5 @@
 import type { BuildStep, CodeStep, Lang } from '../content/types.ts'
+import { explainMysql } from './grade-mysql.ts'
 import { explainPython } from './grade-python.ts'
 import type { RunError, RunResult, Table } from './run.ts'
 
@@ -24,12 +25,6 @@ function sameSet(a: Table['rows'], b: Table['rows']) {
   })
 }
 
-const MYSQL: Record<string, [string, string]> = {
-  MY001: ['VARCHAR needs a length', 'MySQL wants to know the longest text the column may hold, such as `VARCHAR(80)`.'],
-  MY002: ['AUTO_INCREMENT needs a key', 'Only a key column can count up by itself. Write `AUTO_INCREMENT PRIMARY KEY`.'],
-  MY003: ['That is not how MySQL joins text', 'In MySQL, `||` means OR. Use `CONCAT(a, b)` to join text.'],
-  MY004: ['MySQL does not know that', 'That spelling belongs to PostgreSQL. MySQL has no `ILIKE`, `::`, `RETURNING` in this form, or `SERIAL` tricks. Use the way shown in the lesson.'],
-}
 export function explainError(e: RunError, sql: string, tables: Record<string, string[]>, lang: Lang = 'postgres'): Verdict {
   if (lang === 'python') return explainPython(e, sql)
   const v = (title: string, why: string): Verdict => ({ ok: false, title, why })
@@ -39,9 +34,9 @@ export function explainError(e: RunError, sql: string, tables: Record<string, st
   if (e.code === 'TIMEOUT') return v('That query ran too long', 'It was stopped after 8 seconds and the database was restarted. Check for something that repeats without an end, then try again.')
   if (e.code === 'ENGINE') return v('The database did not start', `${e.message} Reload the page to try again. Your progress is saved.`)
   if (/[\u2018\u2019\u201C\u201D]/.test(sql)) return v('Curly quotes in your query', "SQL only understands straight quotes: `'`. Curly ones usually come from pasting out of a document or a phone keyboard.")
-  if (e.code.startsWith('MY')) return v(...MYSQL[e.code])
+  const own = lang === 'mysql' ? explainMysql(e) : undefined
+  if (own) return own
   if (e.code === '22001') return v('That text is too long', `The column only holds ${e.message.match(/\((\d+)\)/)?.[1] ?? 'a few'} characters. Shorten the value, or give the column more room.`)
-  if (e.code === '23514' && lang === 'mysql' && /_check"/.test(e.message)) return v('The table refused a value', 'A value is not in the ENUM list of its column, or it breaks a CHECK rule. Compare the values with the rules of the table.')
   if (/SELECT DISTINCT ON/.test(e.message)) return v('DISTINCT ON and ORDER BY disagree', 'The columns in the brackets of DISTINCT ON must also come first in ORDER BY. After them, add the column that decides which row is kept.')
   if (e.code === '42P20' && /not allowed in/.test(e.message)) return v('A window function cannot go there', 'WHERE, GROUP BY and HAVING run before window functions. Work out the value in a CTE first, then filter in the query below it.')
   if (e.code === '42P20' && /cannot be nested/.test(e.message)) return v('One window function inside another', 'Work out the inner one in a CTE and give it a name. Then use that name in the next step.')
@@ -176,7 +171,7 @@ export async function gradeBuild(step: BuildStep, sql: string, run: Runner, tabl
   const passed: boolean[] = []
   for (const c of step.checks) {
     const mine = await test(sql, c.probe)
-    if (c.rejects) { passed.push(!mine.ok && mine.error.code === c.rejects); continue }
+    if (c.rejects) { passed.push(!mine.ok && (mine.error.code === c.rejects || (c.rejects === '23514' && mine.error.code === '22003'))); continue }
     const want = await test(step.solution, c.probe)
     passed.push(mine.ok && want.ok && JSON.stringify([mine.table?.rows, mine.out]) === JSON.stringify([want.table?.rows, want.out]))
   }

@@ -20,7 +20,7 @@ const id = process.env.COURSE ?? 'sql-1', sample = samples.includes(id), course 
 const full = sample && isWeb(course.lang)
 const plain = (t) => t.replace(/`|\*\*/g, '')
 // Python packages take a while on the first run.
-const SOON = course.packages ? 90000 : 20000
+const SOON = +process.env.SOON || (course.packages ? 90000 : 20000)
 let checked = 0, script
 async function open(size, seed) {
   const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? (process.env.DARK ? 'dark' : 'light'), isMobile: size[0] < 500, hasTouch: size[0] < 500 })

@@ -59,7 +59,7 @@ async function real(from: string, sql: string): Promise<{ rows: (string | null)[
 const loose = (rows?: (string | null)[][]) => rows?.map((r) => r.map((v) => (v !== null && /^-?\d+(\.\d+)?$/.test(v) ? String(Math.round(+v * 1e4) / 1e4) : v)))
 const sorted = (rows?: (string | null)[][]) => rows && [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
 /** Our practice engine must answer like the real thing. */
-async function agrees(from: string, sql: string) {
+export async function agrees(from: string, sql: string) {
   if (/^\s*(SHOW|DESCRIBE)|DESCRIBE/i.test(sql)) return
   const [a, b] = [await runMysql(await my(), from, sql), await real(from, sql)]
   if ('error' in b) expect(a.ok, `MariaDB refuses: ${sql}\n${b.error}`).toBe(false)
