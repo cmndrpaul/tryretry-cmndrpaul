@@ -1,0 +1,24 @@
+import type { PGlite } from '@electric-sql/pglite'
+
+export type Table = { cols: string[]; rows: (string | null)[][] }
+export type RunError = { code: string; message: string; hint?: string; position?: number }
+export type RunResult = { ok: true; table: Table | null } | { ok: false; error: RunError }
+
+/** Keep dates, numerics and big integers exactly as PostgreSQL prints them. */
+export const parsers = { 1082: (v: string) => v, 1114: (v: string) => v, 1184: (v: string) => v, 1700: (v: string) => v, 20: (v: string) => v }
+
+/** Every run starts from a fresh copy of the practice tables, so nothing a learner types can break the next try. */
+export async function runSql(db: PGlite, seed: string, sql: string): Promise<RunResult> {
+  await db.exec('ROLLBACK; DISCARD ALL;').catch(() => {})
+  await db.exec(`DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; ${seed}`)
+  try {
+    const out = await db.exec(sql, { rowMode: 'array' })
+    const last = [...out].reverse().find((r) => r.fields.length)
+    if (!last) return { ok: true, table: null }
+    const rows = (last.rows as unknown as unknown[][]).map((r) => r.map((v) => (v === null || v === undefined ? null : String(v))))
+    return { ok: true, table: { cols: last.fields.map((f) => f.name), rows } }
+  } catch (e) {
+    const x = e as { code?: string; message?: string; hint?: string; position?: string }
+    return { ok: false, error: { code: x.code ?? '', message: x.message ?? String(e), hint: x.hint, position: x.position ? +x.position : undefined } }
+  }
+}

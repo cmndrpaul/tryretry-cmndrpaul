@@ -1,0 +1,95 @@
+import type { CodeStep } from '../content/types.ts'
+import type { RunError, RunResult, Table } from './run.ts'
+
+export type Verdict = { ok: boolean; title: string; why: string }
+
+/** Drops comments and extra spaces so checks look at the query itself. */
+export const tidy = (sql: string) => sql.replace(/--.*$/gm, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim()
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+const isNum = (s: string) => /^-?\d+(\.\d+)?$/.test(s)
+const same = (a: string | null, b: string | null) =>
+  a === b || (a !== null && b !== null && isNum(a) && isNum(b) && Math.abs(+a - +b) <= 1e-9 * Math.max(1, Math.abs(+a)))
+const sameRow = (a: (string | null)[], b: (string | null)[]) => a.length === b.length && a.every((v, i) => same(v, b[i]))
+
+function sameSet(a: Table['rows'], b: Table['rows']) {
+  if (a.length !== b.length) return false
+  const left = [...b]
+  return a.every((r) => {
+    const i = left.findIndex((x) => sameRow(r, x))
+    if (i < 0) return false
+    left.splice(i, 1)
+    return true
+  })
+}
+
+export function explainError(e: RunError, sql: string, tables: Record<string, string[]>): Verdict {
+  const v = (title: string, why: string): Verdict => ({ ok: false, title, why })
+  const name = e.message.match(/"([^"]+)"/)?.[1] ?? ''
+  if (e.code === 'TIMEOUT') return v('That query ran too long', 'It was stopped after 8 seconds and the database was restarted. Check for something that repeats without an end, then try again.')
+  if (e.code === 'ENGINE') return v('The database did not start', `${e.message} Reload the page to try again. Your progress is saved.`)
+  if (/[\u2018\u2019\u201C\u201D]/.test(sql)) return v('Curly quotes in your query', "SQL only understands straight quotes: `'`. Curly ones usually come from pasting out of a document or a phone keyboard.")
+  if (e.code === '42703') {
+    if (new RegExp(`"${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).test(sql))
+      return v('Double quotes mean a column name', `Text values go in single quotes: \`'${name}'\`. With double quotes, the database looks for a column called ${name} and there isn't one.`)
+    const home = Object.entries(tables).find(([, c]) => c.includes(name))
+    if (home) return v(`No column called ${name} here`, `\`${name}\` exists, but it belongs to the \`${home[0]}\` table. Check the table after FROM.`)
+    const all = [...new Set(Object.values(tables).flat())]
+    const near = all.find((c) => close(c, name.toLowerCase()))
+    return v(`No column called ${name}`, near ? `Did you mean \`${near}\`? Column names must match exactly.` : 'If it is meant to be text, put it in single quotes. Otherwise check the spelling against the table list.')
+  }
+  if (e.code === '42P01') {
+    const near = Object.keys(tables).find((c) => close(c, name.toLowerCase()))
+    return v(`No table called ${name}`, near ? `Did you mean \`${near}\`? Table names must match exactly.` : `The tables here are ${Object.keys(tables).map((t) => `\`${t}\``).join(', ')}.`)
+  }
+  if (e.code === '42601') {
+    if (/end of input/.test(e.message)) return v('The query stops too early', 'Something is missing at the end. Look for a clause with nothing after it, an unclosed bracket, or a comma with no column following it.')
+    if (/unterminated quoted/.test(e.message)) return v('A quote is not closed', 'Every text value needs a single quote at both ends.')
+    if (/,\s*from\b/i.test(sql)) return v('Extra comma before FROM', 'Commas go between columns, not after the last one. Remove the comma right before FROM.')
+    return v(`Syntax error near ${name || 'your query'}`, `The database stopped reading at \`${name}\`. The mistake is usually there or just before it: a missing comma, a misspelled keyword, or clauses in the wrong order. The order is SELECT, FROM, WHERE, ORDER BY, LIMIT.`)
+  }
+  if (e.code === '42803') return v('Mixing single rows with a total', `A total such as COUNT or SUM squeezes many rows into one, but \`${name || 'a plain column'}\` still has one value per row. Select only totals here. ${/where/i.test(e.message) ? 'Totals also cannot go inside WHERE, because WHERE runs before they are worked out.' : ''}`.trim())
+  if (e.code === '42883') return v('Types do not match', `The database cannot use that function or comparison on those values: ${e.message}. Check the function name, and that numbers are compared with numbers and text with text.`)
+  if (e.code === '22P02') return v('Text where a number belongs', `\`${name}\` is not a number, but it is being compared with a number column.`)
+  return v('The database reported an error', e.message)
+}
+
+function close(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return false
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+  return d[a.length][b.length] <= 2
+}
+
+export function grade(step: CodeStep, sql: string, got: RunResult, want: Table, tables: Record<string, string[]>): Verdict {
+  const code = tidy(sql)
+  const no = (title: string, why: string): Verdict => ({ ok: false, title, why })
+  if (!code.replace(/;/g, '').trim()) return no('Nothing to run yet', 'Write a query first. Most start with SELECT.')
+  const known = step.mistakes?.find((m) => m.when.test(code))
+  if (!got.ok) {
+    if (known && got.error.code !== 'TIMEOUT' && got.error.code !== 'ENGINE') return no('Not quite', known.why)
+    return explainError(got.error, sql, tables)
+  }
+  if (!got.table && known) return no('Not quite', known.why)
+  if (!got.table?.cols.length) return no('No result came back', 'Your statement ran but did not return any rows. This task needs a SELECT.')
+  const t = got.table
+  const right = step.ordered
+    ? t.rows.length === want.rows.length && t.rows.every((r, i) => sameRow(r, want.rows[i]))
+    : sameSet(t.rows, want.rows)
+  const named = !step.names || want.cols.every((c, i) => t.cols[i] === c)
+  if (right && named) {
+    const miss = step.must?.find((m) => !m.has.test(code))
+    return miss ? no('Right rows, wrong route', miss.why) : { ok: true, title: 'Correct', why: step.done }
+  }
+  if (known) return no('Not quite', known.why)
+  if (right) return no('Right values, wrong column name', `The task asks for ${want.cols.map((c) => `\`${c}\``).join(', ')}, but you returned ${t.cols.map((c) => `\`${c}\``).join(', ')}. Name a column with AS.`)
+  if (t.cols.length !== want.cols.length) return no(`${plural(t.cols.length, 'column')} instead of ${want.cols.length}`, `The task needs ${want.cols.map((c) => `\`${c}\``).join(', ')}. You returned ${t.cols.map((c) => `\`${c}\``).join(', ')}. Change the list after SELECT.`)
+  if (want.cols.length > 1 && [...t.cols].sort().join() === [...want.cols].sort().join() && t.cols.join() !== want.cols.join())
+    return no('Columns in a different order', `The task lists them as ${want.cols.map((c) => `\`${c}\``).join(', ')}. SELECT returns columns in the order you write them.`)
+  if (step.ordered && sameSet(t.rows, want.rows)) return no('Right rows, wrong order', 'You found the correct rows, but they are not sorted the way the task asks. Check the column in ORDER BY, and whether you need ASC or DESC.')
+  if (t.rows.length > want.rows.length) return no(`Too many rows: ${t.rows.length} instead of ${want.rows.length}`, 'Your query lets through rows it should leave out. Read the condition again, and compare the extra rows with the expected result.')
+  if (t.rows.length < want.rows.length) return no(`Too few rows: ${t.rows.length} instead of ${want.rows.length}`, 'Your query leaves out rows that belong in the answer. The condition is too strict, or a value is spelled differently from the data. Text comparisons care about capital letters.')
+  return no('Same size, different values', 'You have the right number of rows and columns, but some values differ. Compare the two results below to find the column that is off.')
+}

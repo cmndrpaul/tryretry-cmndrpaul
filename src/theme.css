@@ -1,0 +1,32 @@
+/* The whole color palette lives here: cream, navy, ochre and gold. First value is light mode, second is dark. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f4ed, #070b14);
+  --panel: light-dark(#fbfbf7, #0e1626);
+  --line: light-dark(#d3d4d1, #2a3140);
+  --ink: light-dark(#0b1e3f, #edf0f6);
+  --dim: light-dark(#58627a, #a6a8ac);
+  --accent: light-dark(#805a14, #f6d673);
+  --on-accent: light-dark(#ffffff, #060c1a);
+  --good: light-dark(#1f7a50, #74d0a2);
+  --bad: light-dark(#b0403b, #f2948f);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+/* The learner's own choice wins. */
+:root[data-mode='light'] { color-scheme: light; }
+:root[data-mode='dark'] { color-scheme: dark; }
+
+/* Code and ASCII art sit on navy "screens" in both modes. */
+.hero, .editor, .code, .boxed {
+  --panel: light-dark(#0b1e3f, #0b1120);
+  --line: light-dark(#33466e, #2a3140);
+  --ink: #edf0f6;
+  --dim: #a9b4cc;
+  --accent: #f6d673;
+  --on-accent: #0b1e3f;
+  --accent-2: #9fc3f5;
+  --good: #74d0a2;
+  --bad: #f2948f;
+  color: var(--ink);
+}
