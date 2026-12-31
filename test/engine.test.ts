@@ -54,7 +54,7 @@ describe('MySQL explanations', () => {
 
 it('the downloaded library script builds the same database from nothing', async () => {
   const lesson = lessonsOf(sql1).find((l) => l.file)!
-  const script = scriptOf(lesson, Object.fromEntries(lesson.steps.flatMap((s, i) => 'solution' in s ? [[`${lesson.id}:${i}`, s.solution]] : [])), 'postgres')
+  const script = scriptOf(lesson, Object.fromEntries(lesson.steps.flatMap((s, i) => 'solution' in s ? [[`${lesson.id}:${i}`, s.solution]] : [])), { lang: 'postgres' })
   for (const t of Object.keys(library.data)) {
     const q = `SELECT * FROM ${t} ORDER BY id`
     expect((await table(`${script}\n${q}`, '')).rows, t).toEqual((await table(q, library.seed)).rows)

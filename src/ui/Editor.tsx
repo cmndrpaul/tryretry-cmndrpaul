@@ -9,7 +9,11 @@ import type { Lang } from '../content/types.ts'
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { sql, SQLDialect } from '@codemirror/lang-sql'
 import { tags as t } from '@lezer/highlight'
+import { ready } from '../engine/client.ts'
+import { useLoading } from '../engine/packages.ts'
+import type { Package } from '../engine/run.ts'
 import { Icon } from './bits.tsx'
+import { Strip } from './Data.tsx'
 
 /** Only real SQL words are colored. The full PostgreSQL list also marks common column names such as "name". */
 const dialect = SQLDialect.define({
@@ -26,9 +30,10 @@ const colors = HighlightStyle.define([
   { tag: t.comment, color: '#a9b4cc', fontStyle: 'italic' },
 ])
 
-type Props = { value: string; onChange?: (v: string) => void; onRun: () => void; onReset: () => void; busy?: boolean; lang: Lang; schema: Record<string, string[]>; label: string }
+type Props = { value: string; onChange?: (v: string) => void; onRun: () => void; onReset: () => void; busy?: boolean; lang: Lang; schema: Record<string, string[]>; label: string; packages?: Package[] }
 /** `value` is only the starting text. Remount with a new key to replace it. */
-export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, label }: Props) {
+export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, label, packages }: Props) {
+  const loading = useLoading()
   const [big, setBig] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const live = useRef({ onChange, onRun })
@@ -57,6 +62,7 @@ export function Editor({ value, onChange, onRun, onReset, busy, lang, schema, la
   return <div className={`editor ${big ? 'big' : ''}`}>
     <header><span>{langs[lang].name}</span><button aria-label={big ? 'Make the editor smaller' : 'Make the editor bigger'} aria-pressed={big} onClick={() => setBig(!big)}><Icon name={big ? 'close' : 'expand'} size={18} /></button></header>
     <div ref={host} />
-    <footer><button onClick={onReset}><Icon name="reset" size={18} />Reset code</button><button className="run" onClick={go} disabled={busy}>{busy ? 'Running' : 'Run'}<Icon name="play" size={20} /></button></footer>
+    {packages && <Strip names={packages} onRetry={() => void ready(lang, packages)} />}
+    <footer><button onClick={onReset}><Icon name="reset" size={18} />Reset code</button><button className="run" onClick={go} disabled={busy}>{busy ? packages && loading ? 'Waiting' : 'Running' : 'Run'}<Icon name="play" size={20} /></button></footer>
   </div>
 }

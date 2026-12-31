@@ -1,4 +1,6 @@
 import type { CodeStep } from '../content/types.ts'
+import { explainData } from './explain-data.ts'
+import { chartDiff } from './grade-chart.ts'
 import type { Verdict } from './grade.ts'
 import type { RunError, RunResult } from './run.ts'
 
@@ -13,6 +15,8 @@ export function explainPython(e: RunError, code: string): Verdict {
   if (e.code === 'TIMEOUT') return { ok: false, title: 'Your program never stopped', why: 'It was stopped after 8 seconds. A `while` loop usually does this when nothing inside it changes the condition. Check that each round moves toward the end.' }
   if (e.code === 'ENGINE') return { ok: false, title: 'Python did not start', why: `${m} Reload the page to try again. Your progress is saved.` }
   if (/[\u2018\u2019\u201C\u201D]/.test(code) && e.code === 'SyntaxError') return v('Curly quotes in your code', 'Python only understands straight quotes: `"` or `\'`. Curly ones usually come from pasting out of a document or a phone keyboard.')
+  const told = explainData(e, src, code)
+  if (told) return v(...told)
   switch (e.code) {
     case 'IndentationError': case 'TabError':
       if (/expected an indented block/.test(m)) return v('The next line must be indented', 'After a line that ends with `:`, Python needs at least one line that starts with 4 spaces. That is how it knows what belongs inside.')
@@ -61,14 +65,19 @@ function near1(a: string, b: string) {
 }
 
 export const lines = (s = '') => s.replace(/[ \t]+$/gm, '').replace(/\n+$/, '')
-/** `extra` is the result of the step's probe, for the learner and for the model answer. */
-export function gradePython(step: CodeStep, code: string, got: RunResult, want: string, extra?: { mine: RunResult; want: RunResult }): Verdict {
+/** `want` is what the model answer gives: its printed text, or its whole result when charts count too. `extra` is the result of the step's probe, for the learner and for the model answer. */
+export function gradePython(step: CodeStep, code: string, got: RunResult, want: string | RunResult, extra?: { mine: RunResult; want: RunResult }): Verdict {
   const no = (title: string, why: string): Verdict => ({ ok: false, title, why })
   if (!bare(code).trim()) return no('Nothing to run yet', 'Write your code first, then press Run.')
   const known = step.mistakes?.find((m) => m.when.test(code)), stopped = !got.ok && (got.error.code === 'TIMEOUT' || got.error.code === 'ENGINE')
   if (!got.ok) return known && !stopped ? no('Not quite', known.why) : explainPython(got.error, code)
-  const a = lines(got.out).split('\n'), b = lines(want).split('\n')
+  const aim = typeof want === 'string' ? { out: want, images: [] } : { out: want.out ?? '', images: (want.ok && want.images) || [] }
+  // When the task is only about a chart, whatever else was printed does not matter.
+  const free = aim.images.length > 0 && !lines(aim.out)
+  const a = lines(free ? '' : got.out).split('\n'), b = lines(aim.out).split('\n')
   if (a.join('\n') === b.join('\n')) {
+    const off = chartDiff((got.images ?? []).map((i) => i.chart), aim.images.map((i) => i.chart))
+    if (off) return known ? no('Not quite', known.why) : no(off.title, off.why)
     const miss = step.must?.find((m) => !m.has.test(bare(code)))
     if (miss) return no('Right output, wrong route', miss.why)
     if (extra && !(extra.mine.ok && extra.want.ok && lines(extra.mine.out) === lines(extra.want.out))) return no('It works here, but not with other values', step.probe!.why)
