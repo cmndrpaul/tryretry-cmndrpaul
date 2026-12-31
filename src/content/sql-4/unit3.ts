@@ -44,7 +44,7 @@ export const unit3: Unit = { title: 'Joins and rewrites', lessons: [
       check('The same 200 rows as before', 'Some accounts are missing or have other values. Ten people in Faro never paid. A LEFT JOIN keeps them.', 'SELECT * FROM last_payment ORDER BY id', swap(lastQuick, 'LEFT JOIN', 'JOIN')) ] }),
     read('Prove it', 'A quick query with a wrong answer is worth nothing. So compare the old and the new version, in both directions: rows only the old one has, and rows only the new one has.\n\nIf nothing comes back, both have the same rows. Here something does: the new version lost the ten accounts without a payment.', `${versions}(SELECT * FROM old_way EXCEPT SELECT * FROM new_way)\nUNION ALL\n(SELECT * FROM new_way EXCEPT SELECT * FROM old_way)\nORDER BY id;`),
     ask('Why must you compare in **both** directions?', [
-      ['`old EXCEPT new` finds rows that were lost, but not rows that were added', 'Right. If the new query returns everything twice as wide, with extra rows, the first direction alone says "all fine".'],
+      ['`old EXCEPT new` finds rows that were lost, but not rows that were added', 'Right. If the new query only returns some rows too many, the first direction alone says "all fine".'],
       ['EXCEPT is only correct when it runs twice', 'Each direction is correct. They answer two different questions.'],
       ['To check the order of the rows as well', 'EXCEPT does not look at the order at all. If the order matters, look at the ORDER BY yourself.'] ]),
     says('EXCEPT has a blind spot. The left side has the value 1 **twice**. What does this return?', 'SELECT COUNT(*) AS differences\nFROM (\n  SELECT * FROM (VALUES (1), (1), (2)) AS a (n)\n  EXCEPT\n  SELECT * FROM (VALUES (1), (2)) AS b (n)\n) t;', [
