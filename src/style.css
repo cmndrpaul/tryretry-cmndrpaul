@@ -150,7 +150,7 @@
   .certs { padding-block: 12px 32px; } .certs section { background: var(--card); border-radius: 20px; padding: 20px; margin-top: 14px; max-width: 860px; display: grid; gap: 12px; justify-items: start; } .certs .paper { width: 100%; } .certs h2 { font-size: 24px; }
   /* Nothing here yet: in the middle of the screen, or of its place on a page with more below. */
   .empty, .blank { display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; } .empty > p, .blank > p { max-width: 46ch; text-wrap: balance; color: var(--dim); } .empty > .btn, .blank > :is(.btn, .actions) { margin-top: 6px; } .blank .actions { justify-content: center; }
-  .empty { width: 100%; flex: 1; padding-block: 24px; background: radial-gradient(min(420px, 60%) 250px, var(--bg) 62%, transparent); } #root:has(> .empty) { min-height: 100dvh; display: flex; flex-direction: column; } #root:has(> .player) > :is(nav, .site, .field) { display: none; }
+  .empty { width: 100%; flex: 1; padding-block: 24px; background: radial-gradient(420px 260px, var(--bg) 66%, transparent); } #root:has(> .empty) { min-height: 100dvh; display: flex; flex-direction: column; } #root:has(> .player) > :is(nav, .site, .field) { display: none; }
   .blank { min-height: 246px; padding: 20px 18px; margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; } .blank h2 { font-size: 22px; }
   .empty-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--mark); color: var(--accent); }
   input { min-height: 46px; padding: 0 14px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; width: min(320px, 100%); font-size: 16px; }
