@@ -1,6 +1,6 @@
 /** Everything that fades up. Items of one screen follow each other. Never list an element inside another listed one. */
 const RISE = [
-  'nav > .wrap', '.site', '.empty > *',
+  '.top > .wrap', '.site .wrap', '.empty > *',
   '.hero > div:first-child > *', '.shelf', '.mistake > div:first-child > *', '.mistake > div:last-child',
   '.langs > :is(h2, p)', '.langs h3', '.langs li', '.proof > div:first-child > *', '.proof .paper',
   '.explore > .head', '.finder', '.explore section > .head', '.card', '.blank',

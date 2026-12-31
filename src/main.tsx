@@ -51,14 +51,17 @@ function App() {
   const due = reviewIds(p).length, days = streak(p.days)
   if (findLesson(route)) return <Page route={route} />
   return <><Field />
-    <nav><div className="wrap">
+    <nav className="top"><div className="wrap">
       <a className="logo" href="#home" aria-label={`${brand.name} home`}><Logo /><span>{brand.name}</span></a>
       <div>{[['my-courses', 'My courses'], ['courses', 'Courses'], ['jobs', 'Job paths'], ['review', 'Review'], ['certificates', 'Certificates']].map(([to, name]) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
       <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span>
       {me.status === 'in' ? <a className="me" href="#account" aria-label="Your account" title={me.email}><span className="avatar">{me.email[0]?.toUpperCase()}</span></a> : <a className="me" href="#account" aria-current={route === 'account' ? 'page' : undefined}>Log in</a>}<ModeButton />
     </div></nav>
     <Page route={route} />
-    <footer className="site"><div className="wrap">Practice data is made up. {me.status === 'in' ? 'Progress is saved to your account.' : <>Progress stays in this browser until you <a className="link" href="#account">log in</a>.</>} <a className="link" href="privacy.html">Privacy</a></div></footer>
+    <footer className="site"><div className="wrap">
+      <span>© {new Date().getFullYear()} {brand.name} · Built by <a className="by" href="https://johnpaulgonzaga.vercel.app" target="_blank" rel="noopener">John Paul Gonzaga</a></span>
+      <nav aria-label="Policies"><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a><a href="terms.html">Terms</a></nav>
+    </div></footer>
   </>
 }
 const app = document.getElementById('root')!

@@ -28,7 +28,7 @@ Then open the address it prints.
 | Photos and their sources | `src/photos/` |
 | Saved progress | `src/lib/progress.ts` |
 | Login and saving to an account | `src/lib/account.ts`, `src/lib/merge.ts` |
-| Privacy page | `public/privacy.html` |
+| Privacy, cookies and terms | `public/*.html` |
 | Database table and rules for Supabase | `supabase/setup.sql` |
 
 ## Checks
