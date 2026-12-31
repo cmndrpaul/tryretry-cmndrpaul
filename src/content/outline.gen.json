@@ -726,6 +726,200 @@
   ]
  },
  {
+  "id": "python-3",
+  "title": "Advanced Python",
+  "blurb": "Write code that other people can build on: rules that register themselves, data that flows through pipelines, and tests that prove it. You work for a savings cooperative and build the engine that helps to decide about loans. Know functions, files, errors, classes and simple tests before you start.",
+  "outcomes": [
+   "Write decorators and closures without falling into their traps",
+   "Process large files with generators and constant memory",
+   "Read messy text with regular expressions and match",
+   "Describe data with Enum, TypedDict and Protocol",
+   "Test with unittest, stand-ins and tables of cases",
+   "Build a rule engine that explains every loan decision"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "Functions that take functions",
+    "lessons": [
+     {
+      "id": "python-3-1",
+      "title": "Functions are values",
+      "summary": "Store them, pass them, look them up",
+      "steps": "read output write read fix write"
+     },
+     {
+      "id": "python-3-2",
+      "title": "Closures",
+      "summary": "Functions that remember, and a loop trap",
+      "steps": "read write read fix output read fix"
+     },
+     {
+      "id": "python-3-3",
+      "title": "Decorators",
+      "summary": "Add something to a function from outside",
+      "steps": "read output fix read write write"
+     },
+     {
+      "id": "python-3-4",
+      "title": "Decorators with settings",
+      "summary": "Retry a service, collect rules",
+      "steps": "read order read write output read fix"
+     },
+     {
+      "id": "python-3-5",
+      "title": "Ready-made function tools",
+      "summary": "cache with its traps, and partial",
+      "steps": "read choice fix output read blank write"
+     }
+    ]
+   },
+   {
+    "title": "Data that flows",
+    "lessons": [
+     {
+      "id": "python-3-6",
+      "title": "Generators",
+      "summary": "Values one at a time, only when asked",
+      "steps": "read read output write choice read fix"
+     },
+     {
+      "id": "python-3-7",
+      "title": "Pipelines for large files",
+      "summary": "Millions of lines, a handful in memory",
+      "steps": "read read output write fix output read write"
+     },
+     {
+      "id": "python-3-8",
+      "title": "itertools",
+      "summary": "Neighbours, running totals, groups, batches",
+      "steps": "read write read fix choice write"
+     },
+     {
+      "id": "python-3-9",
+      "title": "Your own with",
+      "summary": "Clean up, whatever happens",
+      "steps": "read write read fix output write"
+     },
+     {
+      "id": "python-3-10",
+      "title": "Regular expressions",
+      "summary": "Find, check and take apart text",
+      "steps": "read output write read write output read write"
+     }
+    ]
+   },
+   {
+    "title": "Types that say more",
+    "lessons": [
+     {
+      "id": "python-3-11",
+      "title": "Fixed choices and shapes",
+      "summary": "Enum, Literal and TypedDict",
+      "steps": "read output fix write read choice write"
+     },
+     {
+      "id": "python-3-12",
+      "title": "Objects that feel built in",
+      "summary": "len, in, for, + and == on your classes",
+      "steps": "read write fix read write output"
+     },
+     {
+      "id": "python-3-13",
+      "title": "Promises between classes",
+      "summary": "Abstract classes, protocols, generics",
+      "steps": "read write read choice read blank write"
+     },
+     {
+      "id": "python-3-14",
+      "title": "match",
+      "summary": "Choose by the shape of the data",
+      "steps": "read write read write output fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Ready for real use",
+    "lessons": [
+     {
+      "id": "python-3-15",
+      "title": "Rules as data",
+      "summary": "Change the rules without changing the program",
+      "steps": "read write choice fix read write write"
+     },
+     {
+      "id": "python-3-16",
+      "title": "Logging",
+      "summary": "A diary instead of print",
+      "steps": "read output match read write fix write"
+     },
+     {
+      "id": "python-3-17",
+      "title": "Configuration",
+      "summary": "Settings outside the code, secrets elsewhere",
+      "steps": "read write read output fix choice write"
+     }
+    ]
+   },
+   {
+    "title": "Proof and change",
+    "lessons": [
+     {
+      "id": "python-3-18",
+      "title": "Tests with unittest",
+      "summary": "Test classes, refusals, and tests that lie",
+      "steps": "read write read output write fix choice"
+     },
+     {
+      "id": "python-3-19",
+      "title": "Many cases, one test",
+      "summary": "Tables of cases, limits, and rules for any input",
+      "steps": "read choice write read write fix"
+     },
+     {
+      "id": "python-3-20",
+      "title": "Stand-ins for the outside world",
+      "summary": "Test without network, clock or email",
+      "steps": "read fix read write output read fix write"
+     },
+     {
+      "id": "python-3-21",
+      "title": "Find the slow part",
+      "summary": "Measure first, then change one thing",
+      "steps": "read choice fix read write choice"
+     },
+     {
+      "id": "python-3-22",
+      "title": "Change code without breaking it",
+      "summary": "A safety net, then small steps",
+      "steps": "read choice write read write fix"
+     },
+     {
+      "id": "python-3-project",
+      "title": "Project: the night shift",
+      "summary": "Seven real questions with little help",
+      "project": true,
+      "steps": "read write write fix write fix write write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "python-3-build",
+      "title": "Build a loan decision engine",
+      "summary": "Rules, reasons, an audit log and tests",
+      "project": true,
+      "file": "my_loan_engine.py",
+      "built": "loan decision engine",
+      "steps": "read build read choice build build build build build build build build build choice build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "sql-1",
   "title": "Introduction to SQL",
   "blurb": "Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.",

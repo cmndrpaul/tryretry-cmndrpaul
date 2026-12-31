@@ -26,6 +26,8 @@ export function explainPython(e: RunError, code: string): Verdict {
       if (/instead of '=='|meant '=='|cannot assign/.test(m)) return v('One = or two?', 'A single `=` puts a value into a variable. To compare two values, use `==`. The name also goes on the left side of `=`, never the value.')
       if (/forgot a comma/.test(m)) return v('Something is missing between two values', 'Two values stand next to each other. Put a comma between them, or join them with `+`.')
       if (/Missing parentheses/.test(m)) return v('print needs brackets', 'Write `print("Hello")`, with round brackets around what you want to show.')
+      if (/no binding for nonlocal/.test(m)) return v(`There is no ${name} around this function`, '`nonlocal` needs a variable of the function that stands around this one. For a variable at the top of the file, it would be `global`.')
+      if (/makes remaining patterns unreachable/.test(m)) return v(`case ${name} fits everything`, 'A single name in a pattern takes any value, so the cases below it can never run. To compare, use a dotted name such as `Status.OPEN`, or the value itself.')
       if (/f-string/.test(m)) return v('The f-string is not finished', 'Inside f"...", every `{` needs a `}` after the name.')
       return v('Python cannot read this line', `The mistake is in \`${src}\` or just before it. Look for a missing bracket, quote, comma or colon.`)
     case 'NameError': case 'UnboundLocalError': {
@@ -35,6 +37,8 @@ export function explainPython(e: RunError, code: string): Verdict {
       return v(`Python does not know ${name}`, near ? `Did you mean \`${near}\`? Names must match exactly, capital letters included.` : `Nothing called \`${name}\` was created before this line. If it is meant to be text, put it in quotes. If it is a variable, give it a value first.`)
     }
     case 'TypeError':
+      if (/abstract class/.test(m)) return v('A method is still missing', `The base class asks for a method that this class does not have. Check that you wrote it, and that its name is spelled in the same way. Python says: ${m}.`)
+      if (/generator' (object is not subscriptable|has no len)/.test(m)) return v('A generator has no length and no positions', 'It gives its values one at a time. Use `next(...)` or a loop, or turn it into a list first with `list(...)`.')
       if (/unsupported operand.*NoneType/.test(m)) return v('There is no value here', 'One side is None, which means "nothing". Often a function has no `return`, or a list was replaced by the result of `append` or `sort`.')
       if (/unsupported operand.*Decimal.*float|unsupported operand.*float.*Decimal/.test(m)) return v('Decimal and float do not mix', 'Python will not add an exact number to an inexact one. Write the other number as a Decimal too, from text: `Decimal("0.5")`.')
       if (/unsupported operand.*(date|timedelta)/.test(m)) return v('That does not work with dates', 'You can take one date from another, or add a `timedelta(days=...)` to a date. A plain number or text does not work.')
@@ -69,6 +73,7 @@ export function explainPython(e: RunError, code: string): Verdict {
     case 'ModuleNotFoundError': return v(`There is no module called ${name}`, 'Check the spelling after `import`. Your own module is a file next to your program, and its name is written without `.py`.')
     case 'ImportError': return v('That name is not in the module', `Python says: ${m}. Names must match exactly, capital letters included.`)
     case 'InvalidOperation': return v('That is not a number', '`Decimal(...)` could not read the text as a number, or the number is too large to round. It raises InvalidOperation, not ValueError.')
+    case 'PatternError': return v('The pattern cannot be read', `Python says: ${m}. In a regular expression, brackets and signs such as \`(\`, \`[\`, \`+\` and \`?\` have a meaning. For the sign itself, put a backslash in front.`)
     case 'ZeroDivisionError': return v('Division by zero', 'Nothing can be divided by 0. Check for zero with an `if` before you divide.')
     case 'AttributeError':
       if (/no setter/.test(m)) return v(`${name} is worked out, not stored`, 'A property without a setter can be read, but not set. Change the values it is worked out from.')

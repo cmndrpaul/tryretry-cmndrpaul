@@ -47,6 +47,8 @@ describe('Python explanations', () => {
     ['assert 1 == 2', /test failed/], ['import nothere', /no module called nothere/], ['from math import nothere', /not in the module/], ['from decimal import Decimal\nDecimal("abc")', /not a number/], ['from decimal import Decimal\nDecimal("1") + 0.5', /Decimal and float/], ['a, b = 1, 2, 3', /number of names/],
     ['def f(a):\n    pass\nf(b=1)', /does not take b/], ['def f(a):\n    pass\nf()', /value is missing/], ['print({[1]: 2})', /cannot be a key/], ['import json\njson.dumps({1, 2})', /JSON cannot store/], ['"3" * "4"', /cannot be multiplied/], ['from datetime import date\ndate(2026, 3, 5) + 1', /work with dates/], ['sorted([{}, {}])', /in order/], ['next(iter([]))', /nothing left/],
     ['from dataclasses import dataclass\n@dataclass(frozen=True)\nclass A:\n    x: int\nA(1).x = 2', /x cannot be changed/], ['class A:\n    @property\n    def t(self):\n        return 1\nA().t = 2', /t is worked out/], ['def f():\n    pass\nf() + 1', /no value here/],
+    ['from abc import ABC, abstractmethod\nclass A(ABC):\n    @abstractmethod\n    def f(self): ...\nclass B(A): pass\nB()', /method is still missing/], ['g = (x for x in [1])\nprint(g[0])', /no length and no positions/], ['len(x for x in [1])', /no length and no positions/], ['def f():\n    nonlocal total\n    total = 1', /no total around/],
+    ['A = 1\nmatch 2:\n    case A:\n        pass\n    case _:\n        pass', /case A fits everything/], ['import re\nre.compile("(a")', /pattern cannot be read/],
   ])('%s', async (code, title) => { const v = gradePython(step, code, runPython(await python(), '', code), 'Hi\n3\n'); expect(v.ok).toBe(false); expect(v.title).toMatch(title) })
 })
 
@@ -90,6 +92,11 @@ describe('grader', () => {
 })
 
 describe('Python in the browser', () => {
+  it('forgets log settings and environment variables after each run', async () => {
+    const py = await python()
+    runPython(py, '', 'import logging, os, sys\nlogging.basicConfig(level=logging.INFO, stream=sys.stdout)\nlogging.getLogger("a").setLevel(logging.ERROR)\nlogging.disable(logging.WARNING)\nos.environ["LIMIT"] = "5"')
+    expect(runPython(py, '', 'import logging, os\nprint(logging.root.handlers, logging.root.level, logging.getLogger("a").level, logging.root.manager.disable, os.environ.get("LIMIT"))')).toMatchObject({ ok: true, out: '[] 30 0 0 None\n' })
+  })
   const says = async (code: string, before = '') => { const r = runPython(await python(), before, code); expect(r, JSON.stringify(r)).toHaveProperty('ok', true); return r.out }
   it('waits without waiting', async () => {
     const t = Date.now()

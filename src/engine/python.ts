@@ -67,6 +67,21 @@ def _maker():
                     loop.close()
                     events._set_running_loop(outer)
         asyncio.run = late['run'] = run
+    env = dict(os.environ)
+    def forget():
+        """Log settings and environment variables of one run must not reach the next one."""
+        if dict(os.environ) != env:
+            os.environ.clear()
+            os.environ.update(env)
+        log = sys.modules.get('logging')
+        if log:
+            log.disable(log.NOTSET)
+            for x in [log.root, *log.root.manager.loggerDict.values()]:
+                if isinstance(x, log.Logger):
+                    x.handlers.clear()
+                    x.filters.clear()
+                    x.propagate, x.disabled = True, False
+                    x.setLevel(log.WARNING if x is log.root else log.NOTSET)
     limit = 200000
     class Out(io.StringIO):
         def write(self, s):
@@ -75,6 +90,7 @@ def _maker():
             return super().write(s)
     def _run(before, code, inputs):
         random.seed(7)
+        forget()
         ahead[0] = 0.0
         if 'asyncio' in code or 'asyncio' in before:
             prepare_async()
