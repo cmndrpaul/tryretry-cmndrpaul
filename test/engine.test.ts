@@ -81,7 +81,10 @@ describe('grader', () => {
     ['SELECT city FROM products', /No column called city here/], ['SELECT name, price FROM products WHERE SUM(price) > 1', /Totals cannot go there/],
     ['SELECT id FROM orders JOIN customers ON customers.id = orders.customer_id', /Which id do you mean/], ['SELECT customers.name, price FROM products', /not part of this query/],
     ['SELECT products.name, price FROM products p', /not part of this query/], ['SELECT p.nmae, p.price FROM products p', /No column called nmae/],
+    ['INSERT INTO products (id, name) VALUES (1)', /Values and columns do not match/], ['CREATE INDEX a ON products price', /Syntax error near price/], ['UPDATE products p SET p.price = 1', /Only the column name after SET/], ["SELECT id FROM products WHERE (price, id) < ('5')", /different lengths/],
+    ["SELECT COUNT(*) OVER (ORDER BY id RANGE BETWEEN INTERVAL '1 day' PRECEDING AND CURRENT ROW) FROM products", /window and its order do not fit/], ['SELECT ROUND(price::float, 2) FROM products', /ROUND wants a numeric/],
   ])('%s', async (sql, title) => { const v = await check(sql); expect(v.ok).toBe(false); expect(v.title).toMatch(title) })
+  it('shows the shape of CREATE INDEX', async () => expect((await check('CREATE INDEX a ON products price')).why).toMatch(/CREATE INDEX name ON table/))
   it('accepts another way of writing it', async () => expect((await check('select products.name, products.price from products order by 2 asc -- done')).ok).toBe(true))
   it('recovers after a learner drops a table', async () => {
     await run('COMMIT; DROP TABLE orders CASCADE; DROP TABLE products CASCADE;')

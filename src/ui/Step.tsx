@@ -233,7 +233,7 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
 function Peek({ data, first }: { data: Db['data']; first?: string }) {
   const [tab, setTab] = useState(first && data[first] ? first : Object.keys(data)[0]), d = data[tab]
   return <div className="peek"><div role="tablist" aria-label="Tables you can use">{Object.keys(data).map((t) => <button key={t} role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
-    <div className="scroll" tabIndex={0}><table className="data"><thead><tr>{d.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{d.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={typeof v === 'number' ? 'num' : ''}>{v ?? <em>NULL</em>}</td>)}</tr>)}</tbody></table></div></div>
+    <div className="scroll" tabIndex={0}><table className="data"><thead><tr>{d.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{d.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={typeof v === 'number' ? 'num' : ''}>{v ?? <em>NULL</em>}</td>)}</tr>)}</tbody></table></div>{d.note && <p>{d.note}</p>}</div>
 }
 
 const SHAPE = `SELECT CASE n.nspname WHEN 'public' THEN '' ELSE n.nspname || '.' END || c.relname, a.attname, COALESCE(NULLIF(split_part(col_description(c.oid, a.attnum), '|', 1), ''), format_type(a.atttypid, a.atttypmod)), a.attnotnull::text,

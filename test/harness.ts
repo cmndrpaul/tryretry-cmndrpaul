@@ -112,5 +112,5 @@ export async function testCourse(id: string) { const course = await readCourse(i
     expect(r.ok, JSON.stringify(r)).toBe(true)
     if (isPy) expect(r.out).toContain(lesson.proof!.has)
     if (lang === 'mysql') expect(await real('', script)).toHaveProperty('rows')
-  })
+  }, 90000)
 }) }

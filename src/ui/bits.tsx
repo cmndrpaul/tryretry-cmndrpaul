@@ -42,7 +42,7 @@ export function Result({ table, label }: { table: Table; label: string }) {
   const num = table.cols.map((_, c) => table.rows.length > 0 && table.rows.every((r) => r[c] === null || /^-?\d+(\.\d+)?$/.test(r[c]!)))
   return <figure className="result">
     <figcaption>{label} <span>{table.rows.length} {table.rows.length === 1 ? 'row' : 'rows'}{table.rows.length > 50 ? ', first 50 shown' : ''}</span></figcaption>
-    <div className="scroll" tabIndex={0}><table className="data">
+    <div className="scroll" tabIndex={0}><table className={`data ${table.cols[0] === 'QUERY PLAN' ? 'plan' : ''}`}>
       <thead><tr>{table.cols.map((c, i) => <th key={i} className={num[i] ? 'num' : ''}>{c}</th>)}</tr></thead>
       <tbody>{shown.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={num[j] ? 'num' : ''}>{v ?? <em>NULL</em>}</td>)}</tr>)}</tbody>
     </table></div>
