@@ -1,6 +1,6 @@
 # Caret
 
-Interactive coding courses that run in the browser. Phase 1 has the full lesson player and **Introduction to SQL** (18 lessons, two projects and a certificate). In the last project the learner designs, builds and downloads a relational database.
+Interactive coding courses that run in the browser. All four Beginner courses are open: **SQL** (18 lessons, two projects), **PostgreSQL**, **MySQL** and **Python** (12 lessons and a project each). Every course ends with something the learner builds and downloads, and a certificate. Three job paths start with these courses.
 
 ## Run it
 
@@ -20,18 +20,19 @@ Then open the address it prints.
 |---|---|
 | Colors | `src/theme.css` |
 | App name | `src/brand.ts` |
-| Lessons | `src/content/sql-1/` |
+| Lessons | `src/content/<course>/`, written with the helpers in `make.ts` |
 | Course and career lists | `src/content/catalog.ts` |
-| Practice databases | `src/content/sql-1/schema.ts` (café), `library.ts` (library) |
+| Practice databases | `schema.ts`, `library.ts` or `data.ts` in each course |
+| Engines | `src/engine/`: PostgreSQL (PGlite), Python (Pyodide), and MySQL answers on top of PostgreSQL (`mysql.ts`) |
 | Answer checking and explanations | `src/engine/grade.ts` |
 | Photos and their sources | `src/photos/` |
 | Saved progress | `src/lib/progress.ts` |
 
 ## Checks
 
-`npm test` runs every example, model answer and expected mistake against a real PostgreSQL engine. A lesson with a wrong answer key fails.
+`npm test` runs every example, model answer and expected mistake on real PostgreSQL and real Python. MySQL lessons run on our practice engine and on real MariaDB, and both must give the same answer. MariaDB is only used for tests and is not shipped, because its license (GPL-2.0) and its browser requirements would limit where the app can run. A lesson with a wrong answer key fails.
 
-`node test/play.mjs` plays the whole course in a browser. Build first and keep `npx vite preview --port 4173` running. It needs Playwright.
+`COURSE=python-1 node test/play.mjs` plays a whole course in a browser. Build first and keep `npx vite preview --port 4173` running. It needs Playwright.
 
 ## Fonts and photos
 

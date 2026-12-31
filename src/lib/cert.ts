@@ -34,8 +34,9 @@ export async function drawCert(c: Cert): Promise<HTMLCanvasElement> {
   text(c.name, 410, 700, 92, head, ink)
   text('completed every lesson and project of', 505, 500, 32, body, dim)
   text(course.title, 590, 700, 72, head, ochre)
+  const projects = lessonsOf(course).filter((l) => l.project).length
   const steps = lessonsOf(course).flatMap((l) => l.steps).filter((s) => s.t !== 'read').length
-  text(`${lessonsOf(course).filter((l) => !l.project).length} lessons, ${steps} exercises and ${lessonsOf(course).filter((l) => l.project).length} projects`, 680, 500, 30, body, ink)
+  text(`${lessonsOf(course).filter((l) => !l.project).length} lessons, ${steps} exercises and ${projects} ${projects === 1 ? 'project' : 'projects'}`, 680, 500, 30, body, ink)
   if (c.date) {
     const [yy, mm, dd] = c.date.split('-').map(Number)
     text(new Date(yy, mm - 1, dd).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }), 950, 600, 32, body, ink)

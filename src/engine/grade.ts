@@ -1,4 +1,5 @@
-import type { BuildStep, CodeStep } from '../content/types.ts'
+import type { BuildStep, CodeStep, Lang } from '../content/types.ts'
+import { explainPython } from './grade-python.ts'
 import type { RunError, RunResult, Table } from './run.ts'
 
 export type Verdict = { ok: boolean; title: string; why: string }
@@ -23,12 +24,29 @@ function sameSet(a: Table['rows'], b: Table['rows']) {
   })
 }
 
-export function explainError(e: RunError, sql: string, tables: Record<string, string[]>): Verdict {
+const MYSQL: Record<string, [string, string]> = {
+  MY001: ['VARCHAR needs a length', 'MySQL wants to know the longest text the column may hold, such as `VARCHAR(80)`.'],
+  MY002: ['AUTO_INCREMENT needs a key', 'Only a key column can count up by itself. Write `AUTO_INCREMENT PRIMARY KEY`.'],
+  MY003: ['That is not how MySQL joins text', 'In MySQL, `||` means OR. Use `CONCAT(a, b)` to join text.'],
+  MY004: ['MySQL does not know that', 'That spelling belongs to PostgreSQL. MySQL has no `ILIKE`, `::`, `RETURNING` in this form, or `SERIAL` tricks. Use the way shown in the lesson.'],
+}
+export function explainError(e: RunError, sql: string, tables: Record<string, string[]>, lang: Lang = 'postgres'): Verdict {
+  if (lang === 'python') return explainPython(e, sql)
   const v = (title: string, why: string): Verdict => ({ ok: false, title, why })
   const name = e.message.match(/"([^"]+)"/)?.[1] ?? e.message.match(/column (?:\w+\.)?(\w+) does not exist/)?.[1] ?? ''
   if (e.code === 'TIMEOUT') return v('That query ran too long', 'It was stopped after 8 seconds and the database was restarted. Check for something that repeats without an end, then try again.')
   if (e.code === 'ENGINE') return v('The database did not start', `${e.message} Reload the page to try again. Your progress is saved.`)
   if (/[\u2018\u2019\u201C\u201D]/.test(sql)) return v('Curly quotes in your query', "SQL only understands straight quotes: `'`. Curly ones usually come from pasting out of a document or a phone keyboard.")
+  if (e.code.startsWith('MY')) return v(...MYSQL[e.code])
+  if (e.code === '22001') return v('That text is too long', `The column only holds ${e.message.match(/\((\d+)\)/)?.[1] ?? 'a few'} characters. Shorten the value, or give the column more room.`)
+  if (e.code === '23514' && lang === 'mysql' && /_check"/.test(e.message)) return v('The table refused a value', 'A value is not in the ENUM list of its column, or it breaks a CHECK rule. Compare the values with the rules of the table.')
+  if (e.code === '428C9') return v('That id is made for you', 'This column numbers itself with GENERATED ALWAYS. Leave it out of the INSERT, both the name and the value.')
+  if (e.code === '42P10') return v('ON CONFLICT needs a unique column', 'The column in the brackets must be a PRIMARY KEY or UNIQUE. Otherwise the database cannot tell when a row is already there.')
+  if (e.code === '22007' || e.code === '22008') return v('That is not a real date', 'Write dates as year-month-day in quotes, such as `\'2025-09-30\'`, and check that the day exists.')
+  if (e.code === '22012') return v('Division by zero', 'Some row divides by 0. Wrap the lower number in `NULLIF(x, 0)` to get NULL there.')
+  if (e.code === '42804') return v('The types do not fit together', 'A value has a different type from the column or from the other values next to it. Check numbers, text and dates.')
+  if (e.code === '42611' || e.code === '42P16') return v('The table design does not add up', `The database says: ${e.message}.`)
+  if (e.code === '42701') return v(`${name} is there twice`, `The table already has a column called \`${name}\`. Each column name can be used once.`)
   if (e.code === '42703') {
     if (new RegExp(`"${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).test(sql))
       return v('Double quotes mean a column name', `Text values go in single quotes: \`'${name}'\`. With double quotes, the database looks for a column called ${name} and there isn't one.`)
@@ -74,32 +92,35 @@ function close(a: string, b: string) {
 }
 
 export type Marked = { passed: boolean[]; verdict: Verdict }
-type Runner = (seed: string, sql: string) => Promise<RunResult>
+type Runner = (seed: string, sql: string, inputs?: string[]) => Promise<RunResult>
 /** Runs the learner's SQL, then tests each requirement on the database it made. */
-export async function gradeBuild(step: BuildStep, sql: string, run: Runner, tables: Record<string, string[]>): Promise<Marked> {
+export async function gradeBuild(step: BuildStep, sql: string, run: Runner, tables: Record<string, string[]>, lang: Lang = 'postgres'): Promise<Marked> {
   const none = step.checks.map(() => false), no = (title: string, why: string) => ({ passed: none, verdict: { ok: false, title, why } })
-  if (!tidy(sql).replace(/;/g, '').trim()) return no('Nothing to run yet', 'Write your statement first. The checklist shows what it needs.')
+  if (!(lang === 'python' ? sql : tidy(sql)).replace(/;/g, '').trim()) return no('Nothing to run yet', 'Write your code first. The checklist shows what it needs.')
   const first = await run(step.setup, sql)
-  if (!first.ok) return { passed: none, verdict: explainError(first.error, sql, tables) }
+  if (!first.ok) return { passed: none, verdict: explainError(first.error, sql, tables, lang) }
+  // Python checks run after the learner's code, without its printed lines. SQL checks run in the same script.
+  const test = (code: string, probe: string) => (lang === 'python' ? run(`${step.setup}\n${code}`, probe) : run(step.setup, `${code}\n;${probe}`))
   const passed: boolean[] = []
   for (const c of step.checks) {
-    const mine = await run(step.setup, `${sql}\n;${c.probe}`)
+    const mine = await test(sql, c.probe)
     if (c.rejects) { passed.push(!mine.ok && mine.error.code === c.rejects); continue }
-    const want = await run(step.setup, `${step.solution}\n;${c.probe}`)
-    passed.push(mine.ok && want.ok && JSON.stringify(mine.table?.rows) === JSON.stringify(want.table?.rows))
+    const want = await test(step.solution, c.probe)
+    passed.push(mine.ok && want.ok && JSON.stringify([mine.table?.rows, mine.out]) === JSON.stringify([want.table?.rows, want.out]))
   }
   const miss = step.checks[passed.indexOf(false)]
   return { passed, verdict: miss ? { ok: false, title: `Not yet: ${miss.label[0].toLowerCase()}${miss.label.slice(1)}`, why: miss.why } : { ok: true, title: 'It works', why: step.done } }
 }
 
-export function grade(step: CodeStep, sql: string, got: RunResult, want: Table, tables: Record<string, string[]>): Verdict {
+export function grade(step: CodeStep, sql: string, got: RunResult, want: Table, tables: Record<string, string[]>, lang: Lang = 'postgres'): Verdict {
+  const caseMatters = lang !== 'mysql'
   const code = tidy(sql)
   const no = (title: string, why: string): Verdict => ({ ok: false, title, why })
   if (!code.replace(/;/g, '').trim()) return no('Nothing to run yet', 'Write a query first. Most start with SELECT.')
   const known = step.mistakes?.find((m) => m.when.test(code))
   if (!got.ok) {
     if (known && got.error.code !== 'TIMEOUT' && got.error.code !== 'ENGINE') return no('Not quite', known.why)
-    return explainError(got.error, sql, tables)
+    return explainError(got.error, sql, tables, lang)
   }
   if (!got.table && known) return no('Not quite', known.why)
   if (!got.table?.cols.length) return no('No result came back', 'Your statement ran but did not return any rows. This task needs a SELECT.')
@@ -119,6 +140,6 @@ export function grade(step: CodeStep, sql: string, got: RunResult, want: Table, 
     return no('Columns in a different order', `The task lists them as ${want.cols.map((c) => `\`${c}\``).join(', ')}. SELECT returns columns in the order you write them.`)
   if (step.ordered && sameSet(t.rows, want.rows)) return no('Right rows, wrong order', 'You found the correct rows, but they are not sorted the way the task asks. Check the column in ORDER BY, and whether you need ASC or DESC.')
   if (t.rows.length > want.rows.length) return no(`Too many rows: ${t.rows.length} instead of ${want.rows.length}`, 'Your query lets through rows it should leave out. Read the condition again, and compare the extra rows with the expected result.')
-  if (t.rows.length < want.rows.length) return no(`Too few rows: ${t.rows.length} instead of ${want.rows.length}`, 'Your query leaves out rows that belong in the answer. The condition is too strict, or a value is spelled differently from the data. Text comparisons care about capital letters.')
+  if (t.rows.length < want.rows.length) return no(`Too few rows: ${t.rows.length} instead of ${want.rows.length}`, `Your query leaves out rows that belong in the answer. The condition is too strict, or a value is spelled differently from the data. ${caseMatters ? ' Text comparisons care about capital letters.' : ''}`)
   return no('Same size, different values', 'You have the right number of rows and columns, but some values differ. Compare the two results below to find the column that is off.')
 }

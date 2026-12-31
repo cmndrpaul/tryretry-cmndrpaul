@@ -1,3 +1,6 @@
+import type { Db } from './db.ts'
+
+export type Lang = 'postgres' | 'mysql' | 'python'
 export type Option = { text: string; ok?: boolean; why: string }
 /** A wrong answer we expect. `example` is run by the tests to prove the explanation really fires. */
 export type Mistake = { when: RegExp; why: string; example: string }
@@ -10,8 +13,8 @@ export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: '
 /** One requirement of a build. `probe` runs after the learner's SQL and must give what the model answer gives. With `rejects`, the database must refuse it with that error code. `example` is a wrong build that fails this check. */
 export type Check = { label: string; why: string; probe: string; rejects?: string; example: string }
 
-/** `db` picks the practice database. Without it, a step uses the café. */
-export type Step = { show?: Show; db?: 'library' } & (
+/** `db` picks one of the course's practice databases. Without it, a step uses `main`. */
+export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[] } & (
   | { t: 'read'; title: string; body: string; code?: string; /** The example shows an error on purpose. */ fails?: boolean }
   | { t: 'choice'; q: string; code?: string; options: Option[] }
   /** The tests run `code` and check that the right option is the true output. */
@@ -24,14 +27,15 @@ export type Step = { show?: Show; db?: 'library' } & (
       /** Row order matters. */ ordered?: boolean
       /** Column names matter. */ names?: boolean
       must?: Must[]; mistakes?: Mistake[]
+      /** Python only: extra code that tries the learner's functions with other values. */ probe?: { code: string; why: string }
     }
   /** The learner creates or changes tables. `setup` is the database before this step, and `given` is the part of it that we typed for them. */
-  | { t: 'build'; q: string; start: string; solution: string; done: string; hint: string; setup: string; given?: string; checks: Check[] }
+  | { t: 'build'; q: string; start: string; solution: string; done: string; hint: string; setup: string; given?: string; /** Python only: tries the learner's code and shows the output. */ demo?: string; checks: Check[] }
   | { t: 'match'; q: string; rows: { label: string; answer: string; why: string }[]; bank: string[]; done: string }
 )
 
-export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** File name for the learner's finished script. */ file?: string }
+export type Lesson = { id: string; title: string; summary: string; steps: Step[]; project?: boolean; /** File name for the learner's finished script. */ file?: string; /** What the file is, such as "library database". */ built?: string; /** Last lines of the downloaded file. */ ending?: string }
 export type Unit = { title: string; lessons: Lesson[] }
-export type Course = { id: string; title: string; blurb: string; outcomes: string[]; schema: string; units: Unit[] }
+export type Course = { id: string; title: string; blurb: string; outcomes: string[]; lang: Lang; dbs: Record<string, Db>; units: Unit[] }
 export type CodeStep = Extract<Step, { t: 'write' | 'fix' }>
 export type BuildStep = Extract<Step, { t: 'build' }>

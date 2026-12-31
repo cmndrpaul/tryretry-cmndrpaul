@@ -1,8 +1,5 @@
 import type { Db } from './db.ts'
-import type { Step } from './types.ts'
-import { data, seed, tables } from './sql-1/schema.ts'
-import { library } from './sql-1/library.ts'
+import type { Course, Step } from './types.ts'
 
-const cafe: Db = { data, seed, tables }
-/** The practice database behind a step. */
-export const dbOf = (s: Step): Db => (s.db === 'library' ? library : cafe)
+/** The practice database behind a step. Python steps have none. */
+export const dbOf = (c: Course, s: Step): Db => c.dbs[s.db ?? 'main'] ?? { data: {}, tables: {}, seed: '' }

@@ -4,19 +4,20 @@ import type { Show, TableShow } from '../content/types.ts'
 import { Icon } from './bits.tsx'
 import { photo } from './photos.ts'
 
-const KEY: Record<string, string> = { customer_id: 'customers', product_id: 'products' }
+/** The table a column such as `bike_id` points at. */
+const target = (c: string, data: Db['data']) => (c.endsWith('_id') ? Object.keys(data).find((t) => t.startsWith(c.slice(0, -3))) : undefined)
 
-function Grid({ t, link, data }: { t: TableShow; link?: boolean; data: Db['data'] }) {
+function Grid({ t, link, data, tones = {} }: { t: TableShow; link?: boolean; data: Db['data']; /** One color per table that is pointed at. */ tones?: Record<string, string> }) {
   const d = data[t.of]
   const rows = t.rows.map((id) => d.rows.find((r) => r[0] === id)!)
   return <div className={`grid-table ${t.label ? 'labelled' : ''}`}>
     <span className="table-name">{t.of}{t.note && <code>{t.note}</code>}</span>
-    <table className="data"><thead><tr>{t.cols.map((c) => <th key={c} data-key={link && KEY[c] ? `from-${KEY[c]}` : undefined} className={typeof rows[0][d.cols.indexOf(c)] === 'number' ? 'num' : ''}>{c}</th>)}</tr></thead>
+    <table className="data"><thead><tr>{t.cols.map((c) => <th key={c} data-key={link && target(c, data) ? `from-${target(c, data)}` : undefined} className={typeof rows[0][d.cols.indexOf(c)] === 'number' ? 'num' : ''}>{c}</th>)}</tr></thead>
       <tbody>{rows.map((r) => <tr key={r[0]} className={`${t.keep && !t.keep.includes(r[0] as number) ? 'out' : ''} ${t.row === r[0] ? 'picked' : ''}`}>
         {t.cols.map((c, i) => { const v = r[d.cols.indexOf(c)]
-          const key = link && (KEY[c] ?? (c === 'id' && t.of !== 'orders' ? t.of : ''))
+          const key = link && tones[target(c, data) ?? (c === 'id' ? t.of : '')]
           return <td key={c} className={`${typeof v === 'number' ? 'num' : ''} ${t.hi?.includes(c) || t.col === c ? 'hi' : ''} ${key ? `key-${key}` : ''}`}>
-            {t.of === 'products' && c === 'name' && !link && <img src={photo(r[0] as number)} alt="" width="26" height="26" />}{v ?? <em>NULL</em>}
+            {t.of === 'products' && data.products.cols.includes('category') && c === 'name' && !link && <img src={photo(r[0] as number)} alt="" width="26" height="26" />}{v ?? <em>NULL</em>}
             {t.label && t.row === r[0] && i === t.cols.length - 1 && <span className="tag row-tag">one row</span>}</td> })}</tr>)}</tbody></table>
     {t.label && <span className="tag col-tag">one column</span>}
   </div>
@@ -24,6 +25,7 @@ function Grid({ t, link, data }: { t: TableShow; link?: boolean; data: Db['data'
 
 /** Orders on the left, the tables it points at on the right, with drawn lines between matching keys. */
 function Linked({ tables, data }: { tables: TableShow[]; data: Db['data'] }) {
+  const tones = Object.fromEntries(tables.slice(1).map((t, i) => [t.of, ['customers', 'products'][i]]))
   const box = useRef<HTMLDivElement>(null)
   const [lines, setLines] = useState<{ to: string; d: string }[]>([])
   useLayoutEffect(() => {
@@ -42,8 +44,8 @@ function Linked({ tables, data }: { tables: TableShow[]; data: Db['data'] }) {
     return () => ro.disconnect()
   }, [tables])
   return <div className="linked" ref={box}>
-    <svg aria-hidden="true">{lines.map((l) => <g key={l.to} className={`line-${l.to}`}><path d={l.d} markerEnd={`url(#tip-${l.to})`} /><marker id={`tip-${l.to}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker></g>)}</svg>
-    <Grid t={tables[0]} link data={data} /><div>{tables.slice(1).map((t) => <Grid key={t.of} t={t} link data={data} />)}</div>
+    <svg aria-hidden="true">{lines.map((l) => <g key={l.to} className={`line-${tones[l.to]}`}><path d={l.d} markerEnd={`url(#tip-${l.to})`} /><marker id={`tip-${l.to}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" /></marker></g>)}</svg>
+    <Grid t={tables[0]} link data={data} tones={tones} /><div>{tables.slice(1).map((t) => <Grid key={t.of} t={t} link data={data} tones={tones} />)}</div>
   </div>
 }
 

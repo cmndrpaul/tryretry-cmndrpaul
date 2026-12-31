@@ -11,15 +11,24 @@ export type Progress = {
   certs: Record<string, Cert>
   /** Accepted SQL from build projects, so it can be downloaded. */
   work: Record<string, string>
-  last?: { lesson: string; step: number }
+  /** The open lesson and step of each course. */
+  at: Record<string, { lesson: string; step: number }>
+  /** Courses and job paths on the My Courses page, with the time they were last opened. */
+  started: Record<string, number>; paths: Record<string, number>
 }
 const KEY = 'caret.progress'
-const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {} })
+const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, at: {}, started: {}, paths: {} })
 
 function load(): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (p?.v === 1) return { ...empty(), ...p }
+    if (p?.v === 1) {
+      const { last, ...old } = { ...empty(), ...p }
+      // Progress saved before My Courses existed still belongs there.
+      if (!p.started) for (const c of Object.keys(courses)) if (Object.keys({ ...old.steps, ...old.lessons }).some((k) => k.startsWith(`${c}-`))) old.started = { ...old.started, [c]: 1 }
+      if (last && !p.at) { const c = findLesson(last.lesson)?.course.id; if (c) old.at = { [c]: last } }
+      return old
+    }
   } catch { /* storage is off: progress lasts for this visit */ }
   return empty()
 }
@@ -50,7 +59,14 @@ export function answer(id: string, ok: boolean, inReview = false) {
   })
 }
 export const saveWork = (id: string, sql: string) => update((p) => ({ ...p, work: { ...p.work, [id]: sql } }))
-export const visit = (lesson: string, step: number) => update((p) => ({ ...p, last: { lesson, step } }))
+export const visit = (course: string, lesson: string, step: number) => update((p) => ({ ...p, at: { ...p.at, [course]: { lesson, step } }, started: { ...p.started, [course]: Date.now() } }))
+export const startCourse = (id: string) => update((p) => ({ ...p, started: { ...p.started, [id]: Date.now() } }))
+export const startPath = (id: string) => update((p) => ({ ...p, paths: { ...p.paths, [id]: Date.now() } }))
+const without = <T,>(o: Record<string, T>, drop: (k: string) => boolean) => Object.fromEntries(Object.entries(o).filter(([k]) => !drop(k)))
+/** Only takes it off the list. Finished lessons stay finished. */
+export const hide = (id: string) => update((p) => ({ ...p, started: without(p.started, (k) => k === id), paths: without(p.paths, (k) => k === id) }))
+/** Clears the lessons of one course. XP and the certificate stay. */
+export const startOver = (id: string) => update((p) => { const mine = (k: string) => k.startsWith(`${id}-`); return { ...p, steps: without(p.steps, mine), lessons: without(p.lessons, mine), work: without(p.work, mine), at: without(p.at, (k) => k === id) } })
 export function finishLesson(id: string) {
   update((p) => p.lessons[id] ? p : earn({ ...p, lessons: { ...p.lessons, [id]: localDay() } }, 20))
 }

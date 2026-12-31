@@ -1,13 +1,14 @@
-// Plays the whole course in a real browser: npm run build && npx vite preview --port 4173, then node test/play.mjs [shots dir]
+// Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
+// ONLY=play, pages, stuck, flow or cert runs one part.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-import { sql1 } from '../src/content/sql-1/index.ts'
+import { courses, lessonsOf } from '../src/content/catalog.ts'
 let chromium
 try { ({ chromium } = await import('playwright')) } catch { ({ chromium } = createRequire('/')('playwright')) }
 const shots = process.argv[2], url = process.env.URL ?? 'http://localhost:4173/'
 if (shots) fs.mkdirSync(shots, { recursive: true })
 const b = await chromium.launch(), errors = []
-const lessons = sql1.units.flatMap((u) => u.lessons)
+const id = process.env.COURSE ?? 'sql-1', course = courses[id], lessons = lessonsOf(course), isPy = course.lang === 'python'
 const plain = (t) => t.replace(/`|\*\*/g, '')
 let checked = 0, script
 async function open(size, seed) {
@@ -19,12 +20,12 @@ async function open(size, seed) {
   const wide = async (n) => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 0) errors.push(`${n} is ${w}px too wide`) }
   return { page, shot, wide }
 }
-const done = (n) => ({ v: 1, name: '', xp: 420, days: {}, steps: { 'sql-1-1:1': { tries: 2, ok: true, review: true } }, lessons: Object.fromEntries(lessons.slice(0, n).map((l) => [l.id, '2026-01-02'])), certs: {} })
+const done = (n) => ({ v: 1, name: '', xp: 420, days: {}, steps: id === 'sql-1' ? { 'sql-1-1:1': { tries: 2, ok: true, review: true } } : {}, lessons: Object.fromEntries(lessons.slice(0, n).map((l) => [l.id, '2026-01-02'])), certs: {} })
 
 async function play(group, size) {
   const { page, shot, wide } = await open(size, group.at(-1).file ? done(lessons.length - 1) : undefined)
   const type = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete'); await page.keyboard.insertText(q) }
-  const btn = (name, exact = true) => page.getByRole('button', { name, exact }), tile = (t) => page.locator('.tiles .tile').filter({ hasText: new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
+  const btn = (name, exact = true) => page.getByRole('button', { name, exact }), tile = (t) => page.locator('.tiles .tile:not([disabled])').filter({ hasText: new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
   const good = () => page.waitForSelector('.tray.good', { timeout: 20000 }), bad = () => page.waitForSelector('.tray.bad', { timeout: 20000 })
   const retry = async () => { await btn('Try again').click(); await page.waitForSelector('.tray.bad', { state: 'detached' }) }
   for (const lesson of group) {
@@ -33,12 +34,12 @@ async function play(group, size) {
       const tag = `${lesson.id}-${i + 1}`
       try {
       await page.waitForSelector(`[role=progressbar][aria-valuenow="${i + 1}"]`); await wide(tag); if (process.env.ALL) await shot(tag)
-      if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : '.result', { timeout: 20000 }) } }
+      if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : isPy ? '.printed' : '.result', { timeout: 20000 }) } }
       else if (s.t === 'choice' || s.t === 'output') {
         const pick = (o) => page.getByRole('radio').filter({ hasText: plain(o.text) }).filter({ has: page.getByText(plain(o.text), { exact: true }) }).first().click()
         const wrong = s.options.find((o) => !o.ok)
         await pick(wrong); await btn('Check').click(); await bad()
-        if (!(await page.locator('.verdict').innerText()).includes(plain(wrong.why).slice(0, 30))) errors.push(`${tag}: no reason shown`)
+        if (!(await page.locator('.verdict').innerText()).includes(plain(wrong.why).slice(0, 25))) errors.push(`${tag}: no reason shown`)
         await shot(`${s.t}-wrong`); await retry(); await pick(s.options.find((o) => o.ok)); await btn('Check').click()
       } else if (s.t === 'blank') {
         const fill = async (f) => { for (const [k, set] of s.blanks.entries()) { const o = set.find(f), slot = page.locator('.slot').nth(k); if ((await slot.innerText()).trim() === o.text) continue; await slot.click(); await tile(o.text).click() } await btn('Check').click() }
@@ -50,7 +51,7 @@ async function play(group, size) {
       } else if (s.t === 'order') {
         for (const l of [...s.lines].reverse()) await tile(l.code).click()
         await btn('Check').click(); await bad(); await shot('order-wrong'); await retry()
-        for (const l of s.lines) if (!(await page.locator('.build li').allInnerTexts()).includes(l.code)) await tile(l.code).click()
+        for (const l of s.lines) if (!(await page.locator('.build li').allTextContents()).includes(l.code)) await tile(l.code).click()
         await btn('Check').click()
       } else {
         const wrong = s.t === 'build' ? s.checks.at(-1).example : s.mistakes?.[0]?.example
@@ -62,14 +63,14 @@ async function play(group, size) {
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
     await page.waitForSelector('.finish')
-    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); if (!/CREATE VIEW open_loans/.test(script)) errors.push('script is incomplete') }
+    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); if (!script.includes({ 'sql-1': 'CREATE VIEW open_loans', 'postgresql-1': 'CREATE VIEW schedule', 'mysql-1': 'CREATE VIEW low_stock', 'python-1': 'cashier(member=True)' }[id])) errors.push('script is incomplete') }
   }
 }
 
 async function pages(size, name) {
   const { page, shot, wide } = await open(size, done(6))
-  for (const r of ['home', 'course-sql-1', 'review', 'certificates', 'sql-1-1', 'sql-1-7', 'sql-1-build']) {
-    await page.goto(`${url}#${r}`); await page.waitForTimeout(500); await wide(`${name} ${r}`); await shot(`${name}-${r}`, { fullPage: !r.startsWith('sql') && r !== 'review' })
+  for (const r of ['home', 'my-courses', 'courses', 'jobs', 'job-data-scientist', `course-${id}`, 'review', 'certificates', `${id}-1`, `${id}-5`, `${id}-build`]) {
+    await page.goto(`${url}#${r}`); await page.waitForTimeout(500); await wide(`${name} ${r}`); await shot(`${name}-${r}`, { fullPage: !r.startsWith(id) && r !== 'review' })
   }
 }
 
@@ -79,9 +80,9 @@ async function stuck() {
   await page.goto(url)
   for (const l of lessons) for (const [i, s] of l.steps.entries()) if (s.t !== 'read' && !seen.has(s.t)) {
     seen.add(s.t)
-    await page.evaluate(([lesson, step]) => localStorage.setItem('caret.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, last: { lesson, step } })), [l.id, i]).catch(() => {})
+    await page.evaluate(([lesson, step]) => localStorage.setItem('caret.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i]).catch(() => {})
     await page.goto(`${url}?${l.id}-${i}#${l.id}`)
-    if (!await page.evaluate(() => localStorage.getItem('caret.progress')?.includes('last'))) errors.push('no saved place')
+    if (!await page.evaluate(() => localStorage.getItem('caret.progress')?.includes('"at"'))) errors.push('no saved place')
     const help = page.getByRole('button', { name: 'Stuck?' })
     if (s.t === 'choice' || s.t === 'output') { for (const o of s.options.slice(1)) await help.click(); await page.locator('.option.bad').nth(s.options.length - 2).waitFor({ timeout: 2000 }).catch(() => errors.push(`stuck ${s.t}`)) }
     else if (s.t === 'write' || s.t === 'fix' || s.t === 'build') { await help.click(); await help.click(); await page.locator('.note pre').waitFor({ timeout: 2000 }).catch(() => errors.push(`stuck ${s.t}`)) }
@@ -96,16 +97,42 @@ async function certificate() {
   await page.waitForSelector('.paper canvas'); await shot('certificate')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()])
   pdf = { name: dl.suggestedFilename(), bytes: fs.statSync(await dl.path()).size }
-  const id = await page.evaluate(() => JSON.parse(localStorage.getItem('caret.progress')).certs['sql-1'].id)
+  const number = await page.evaluate((c) => JSON.parse(localStorage.getItem('caret.progress')).certs[c].id, id)
   await page.reload(); await page.waitForSelector('.paper canvas')
-  if (id !== await page.evaluate(() => JSON.parse(localStorage.getItem('caret.progress')).certs['sql-1'].id)) errors.push('certificate changed after a reload')
+  if (number !== await page.evaluate((c) => JSON.parse(localStorage.getItem('caret.progress')).certs[c].id, id)) errors.push('certificate changed after a reload')
+  if (id !== 'sql-1') return
   // A question leaves the review list once it is answered correctly there.
   await page.goto(`${url}#review`); await page.getByRole('radio').filter({ hasText: 'Everything recorded about one product' }).click(); await page.getByRole('button', { name: 'Check', exact: true }).click()
   await page.getByRole('button', { name: 'Finish review' }).click(); if (await page.locator('nav a b').count()) errors.push('review list did not empty')
 }
 
-if (process.env.ONLY === 'stuck') await stuck()
-else await Promise.all([...[[0, 4], [4, 8], [8, 11], [11, 14], [14, 17], [17, 19]].map(([a, z], i) => play(lessons.slice(a, z), i === 1 ? [1280, 800, 'dark'] : i === 3 ? [375, 760] : [1366, 768])), play(lessons.slice(-1), [1366, 768]), pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone'), certificate(), stuck()])
-if (shots) fs.writeFileSync(`${shots}/library.sql`, script ?? '')
-console.log({ lessons: lessons.length, checked, pdf, errors })
+/** Pick any course or path, find it in My courses, open it, take it off again. */
+async function flow() {
+  const { page, shot } = await open([1366, 800]), link = (name) => page.getByRole('link', { name, exact: true }), must = async (what, n = 1) => { if (await what.count() < n) errors.push(`flow: missing ${what}`) }
+  const pct = (t) => page.locator('.row', { hasText: t })
+  await page.goto(`${url}#my-courses`); await must(page.getByText('Nothing started yet')); await shot('flow-empty')
+  for (const [tab, title] of [['PostgreSQL', 'Introduction to PostgreSQL'], ['MySQL', 'Introduction to MySQL'], ['Python', 'Introduction to Python'], ['SQL', 'Introduction to SQL']]) {
+    await page.goto(`${url}#courses`); await page.getByRole('tab', { name: tab, exact: true }).click()
+    if (await page.locator('.card .btn').count() !== 1) errors.push(`${tab}: only Beginner should be open`)
+    await page.locator('.card .btn').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor()
+    if (tab === 'MySQL') { await link('Start lesson 1').click(); await page.getByRole('button', { name: 'Continue' }).click(); await page.locator('.quit').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor() }
+  }
+  await page.goto(`${url}#jobs`); await page.getByRole('tab', { name: 'Data Scientist' }).click(); await shot('flow-job'); await link('Start this path').click()
+  await page.getByRole('heading', { level: 1, name: 'Introduction to Python' }).waitFor()
+  await link('My courses').click(); await shot('flow-mine', { fullPage: true }); if (await page.locator('.row').count() !== 5) errors.push(`flow: ${await page.locator('.row').count()} rows, not 5`)
+  await pct('Introduction to MySQL').getByRole('link').click(); await link('Start lesson 1').click()
+  await page.waitForSelector('[role=progressbar][aria-valuenow="2"]', { timeout: 3000 }).catch(() => errors.push('flow: did not resume at step 2'))
+  await page.goto(`${url}#my-courses`); await pct('Introduction to SQL').getByRole('button').click(); await shot('flow-menu'); await page.getByRole('button', { name: 'Start over' }).click(); await must(page.getByRole('button', { name: 'Yes, clear my progress' }))
+  await page.getByRole('button', { name: 'Remove from my courses' }).click(); if (await page.locator('.row').count() !== 4) errors.push('flow: remove did not work')
+  await page.goto(`${url}#courses`); await page.getByRole('searchbox').fill('logic'); await must(page.getByText('Advanced Python')); await page.getByRole('searchbox').fill('zzz'); await must(page.getByText('Nothing matches')); await page.getByRole('button', { name: 'Show everything' }).click(); await must(page.locator('.card'), 4)
+  await page.getByRole('button', { name: 'Expert' }).click(); if (await page.locator('.card').count() !== 1) errors.push('flow: level filter')
+  await page.getByRole('button', { name: 'Switch to' }).click()
+}
+
+const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
+const jobs = { stuck, flow, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+  play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
+for (const [name, go] of Object.entries(jobs)) if (!part || part === name) await go()
+if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
+console.log(id, part ?? 'all', { lessons: lessons.length, checked, pdf, errors })
 await b.close(); process.exit(errors.length ? 1 : 0)

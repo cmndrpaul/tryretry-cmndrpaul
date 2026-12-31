@@ -1,20 +1,10 @@
-import type { BuildStep, Step, Unit } from '../types.ts'
+import { chain } from '../chain.ts'
+import type { Unit } from '../types.ts'
 import { given } from './library.ts'
 import { seed } from './schema.ts'
 
 const col = (t: string, c: string) => `SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${t}' AND column_name = '${c}'`
 const cols = (t: string) => `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${t}' ORDER BY column_name`
-type Draft = Omit<BuildStep, 'setup' | 't'> & { t: 'build' }
-/** Gives each build step the database as the steps before it left it. */
-function chain(from: string, steps: (Exclude<Step, { t: 'build' }> | Draft)[]): Step[] {
-  let now = from
-  return steps.map((s) => {
-    if (s.t !== 'build') return s
-    const setup = `${now}\n${s.given ?? ''}`
-    now = `${setup}\n${s.solution}`
-    return { ...s, setup } as BuildStep
-  })
-}
 const suppliers = `CREATE TABLE suppliers (\n  id int PRIMARY KEY,\n  name text NOT NULL,\n  phone text\n);`
 const beans = `INSERT INTO suppliers (id, name, phone) VALUES\n  (1, 'Batangas Beans', '0900 555 0201'),\n  (2, 'Benguet Dairy', '0900 555 0202'),\n  (3, 'Cavite Sugar', NULL);`
 
@@ -91,7 +81,7 @@ export const unit5: Unit = { title: 'Building a database', lessons: [
       { label: 'No refunded orders are left', why: "Refunded orders are still there. The value is `'refunded'`, all lowercase.", probe: "SELECT COUNT(*) FROM orders WHERE status = 'refunded'", example: "DELETE FROM orders WHERE status = 'Refunded';" },
       { label: 'The other 18 orders are safe', why: 'You removed too much. Without a WHERE for the status, every order goes.', probe: 'SELECT COUNT(*) FROM orders', example: 'DELETE FROM orders;' } ] } ]) },
 
-  { id: 'sql-1-build', project: true, file: 'my-library-database.sql', title: 'Build a library database', summary: 'Design it, build it, fill it, join it, and take it home', steps: chain('', [
+  { id: 'sql-1-build', project: true, built: 'library database', file: 'my-library-database.sql', title: 'Build a library database', summary: 'Design it, build it, fill it, join it, and take it home', steps: chain('', [
     { t: 'read', title: 'Your project: a library that runs on a notebook', body: 'The town library writes every loan in a paper notebook. You will build the database that replaces it, starting from nothing.\n\n**It must know** which books there are, who the members are, and who borrowed what and when.\n\n**It must refuse** loans of books that do not exist, and members without a name.\n\nAt the end you can download the whole thing as a file and run it anywhere.' },
     { t: 'choice', q: 'Plan first. Which tables does the library need?', options: [
       { text: '`books`, `members` and `loans`', ok: true, why: 'Right. One table for each kind of thing, and one in the middle for the meeting of a member and a book.' },

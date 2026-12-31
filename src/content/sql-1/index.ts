@@ -1,4 +1,6 @@
 import type { Course } from '../types.ts'
+import { data, seed, tables } from './schema.ts'
+import { library } from './library.ts'
 import { unit1 } from './unit1.ts'
 import { unit2 } from './unit2.ts'
 import { unit3 } from './unit3.ts'
@@ -12,6 +14,7 @@ export const sql1: Course = {
   title: 'Introduction to SQL',
   blurb: 'Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.',
   outcomes: ['Explore a database you have never seen', 'Filter, sort, group and total real records', 'Join tables to put names next to numbers', 'Fix broken queries, including the ones that give no error', 'Design and build a relational database of your own'],
-  schema: 'sql-1',
+  lang: 'postgres',
+  dbs: { main: { data, seed, tables }, library },
   units: [unit1, unit2, unit3, unit4, project, unit5].map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, steps: [...l.steps, ...(practice[l.id] ?? [])] })) })),
 }

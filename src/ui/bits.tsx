@@ -12,6 +12,7 @@ export function Inline({ text }: { text: string }) {
 
 const paths = {
   close: 'M6 6l12 12M18 6L6 18', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7', check: 'M5 12.5l4.5 4.5L19 7.5',
+  dots: 'M5.5 12h.01M12 12h.01M18.500 12h.01', lock: 'M6.500 11h11v8.500h-11zM8.800 11V8a3.200 3.200 0 0 1 6.400 0v3', search: 'M10.500 4.500a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.500 4.500',
   reset: 'M4 5v5h5M4.6 10a8 8 0 1 1-.4 4.500', expand: 'M9 4H4v5M4 4l6.500 6.500M15 20h5v-5M20 20l-6.500-6.500', play: 'M8 5.500v13l10.500-6.500z',
   bulb: 'M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2v.5h-5v-.5c0-.8-.4-1.500-1-2z',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400', moon: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z',
@@ -24,6 +25,9 @@ export const Logo = () => <svg width="30" height="30" viewBox="0 0 30 30" aria-h
 export function Bar({ done, total }: { done: number; total: number }) {
   return <span className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Progress"><i style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></span>
 }
+
+/** What a Python program printed. */
+export const Printed = ({ text, label }: { text: string; label: string }) => <figure className="result printed"><figcaption>{label}</figcaption><pre tabIndex={0}>{text.replace(/\n$/, '')}</pre></figure>
 
 export function Result({ table, label }: { table: Table; label: string }) {
   const shown = table.rows.slice(0, 50)
