@@ -1,5 +1,5 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=motion, empty, play, pages, stuck, flow or cert runs one part.
+// ONLY=motion, empty, play, pages, stuck, flow, cert or account runs one part.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { courses, lessonsOf } from '../src/content/catalog.ts'
@@ -148,7 +148,7 @@ async function certificate() {
 async function empty() {
   for (const size of [[1366, 800], [1366, 800, 'dark'], [375, 760]]) { const { page, shot, wide } = await open(size), n = `empty-${size[0]}${size[2] ?? ''}`
     const mid = async (sel, tag, full) => {
-      await page.waitForTimeout(900); await wide(tag); await shot(`${n}-${tag}`)
+      await page.waitForTimeout(900); await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))); await wide(tag); await shot(`${n}-${tag}`)
       const d = await page.evaluate(([sel, full]) => { const e = document.querySelector(sel), k = [...e.children].map((c) => c.getBoundingClientRect()), b = full ? { left: 0, right: document.getElementById("root").getBoundingClientRect().right, top: 0, bottom: innerHeight } : e.getBoundingClientRect()
         return { x: k.map((r) => (r.left + r.right - b.left - b.right) / 2), y: (k[0].top + k.at(-1).bottom - b.top - b.bottom) / 2, more: document.documentElement.scrollHeight - innerHeight } }, [sel, full])
       if (d.x.some((v) => Math.abs(v) > 1) || Math.abs(d.y) > (full ? 24 : 1) || (full && d.more > 0)) errors.push(`${n} ${tag} is not in the middle: ${JSON.stringify(d)}`) }
@@ -180,8 +180,75 @@ async function flow() {
   await page.getByRole('button', { name: 'Switch to' }).click()
 }
 
+/** A stand-in for Supabase, so tests never create accounts or send email. The real rules are tested in account.test.ts. */
+function cloud() {
+  const users = {}, rows = {}, server = { users, rows, down: false, race: null, mails: [], google: false }
+  const session = (u) => ({ access_token: `h.${Buffer.from(JSON.stringify({ sub: u.id, exp: 4e9 })).toString('base64url')}.s`, token_type: 'bearer', expires_in: 3600, expires_at: 4e9, refresh_token: u.id, user: { id: u.id, email: u.email, aud: 'authenticated', app_metadata: {}, user_metadata: {}, identities: [], created_at: '2026-01-01' } })
+  server.join = async (cx) => cx.route('https://*.supabase.co/**', async (r) => {
+    if (server.down) return r.abort()
+    const q = r.request(), u = new URL(q.url()), body = q.postDataJSON?.() ?? null, send = (status, json) => r.fulfill({ status, json, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*', 'x-supabase-api-version': '2024-01-01' } })
+    const no = (code) => send(400, { code, message: code })
+    if (q.method() === 'OPTIONS') return send(200, {})
+    if (u.pathname.endsWith('/settings')) return send(200, { external: { google: server.google } })
+    if (u.pathname.endsWith('/signup')) { users[body.email] ??= { id: `id-${body.email}`, email: body.email, password: body.password }; server.mails.push(body.email); return send(200, { ...session(users[body.email]).user }) }
+    if (u.pathname.endsWith('/recover')) { server.mails.push(body.email); return send(200, {}) }
+    if (u.pathname.endsWith('/logout')) return send(204, {})
+    if (u.pathname.endsWith('/user')) { const me = Object.values(users)[0]; if (body?.password) me.password = body.password; return send(200, session(me).user) }
+    if (u.pathname.endsWith('/token')) { if (u.searchParams.get('grant_type') === 'pkce') return body.auth_code === 'good' ? send(200, session(Object.values(users)[0])) : no('flow_state_not_found'); const x = users[body.email]; if (!x || x.password !== body.password) return no('invalid_credentials'); return x.confirmed ? send(200, session(x)) : no('email_not_confirmed') }
+    const id = JSON.parse(Buffer.from(q.headers().authorization.split('.')[1], 'base64url')).sub
+    if (q.method() === 'GET') return send(200, rows[id] ? [rows[id]] : [])
+    if (server.race) { const f = server.race; server.race = null; f(rows[id]) }
+    if (q.method() === 'POST') { if (rows[id]) return send(409, { code: '23505' }); rows[id] = { data: body.data, version: body.version }; return send(201, [{ version: body.version }]) }
+    if (rows[id]?.version !== +u.searchParams.get('version').slice(3)) return send(200, [])
+    rows[id] = body; return send(200, [{ version: body.version }])
+  })
+  return server
+}
+
+/** Create an account, keep what was done before, use two devices at once, lose the connection, log out. */
+async function account() {
+  const srv = cloud(), say = (ok, what) => { if (!ok) errors.push(`account: ${what}`) }, me = 'learner@example.com', mine = () => srv.rows[`id-${me}`]
+  const device = async (size, seed) => { const d = await open(size, seed); d.page.setDefaultTimeout(8000); await srv.join(d.page.context()); d.btn = (name) => d.page.getByRole('button', { name, exact: true }); d.local = () => d.page.evaluate(() => JSON.parse(localStorage.getItem('learn.progress')))
+    d.fill = async (password, email = me) => { await d.page.getByLabel('Email').fill(email); await d.page.getByLabel(/password/i).fill(password) }
+    d.logIn = async (password) => { await d.page.goto(`${url}#account`); await d.fill(password); await d.page.locator('form .btn').click() }
+    d.saved = () => d.page.goto(`${url}#account`).then(() => d.page.getByText('All your progress is saved').waitFor({ timeout: 8000 })).catch(() => say(false, 'never says saved'))
+    d.answer = async (n) => { await d.page.goto(`${url}#sql-1-${n}`); await d.page.waitForSelector('.player') ; await d.page.locator('.tray .btn').click(); await d.page.waitForTimeout(200) }
+    return d }
+  const known = () => { for (let i = errors.length - 1; i >= 0; i--) if (/^Failed to load resource/.test(errors[i])) errors.splice(i, 1) }
+  const a = await device([1366, 800], done(3)); srv.google = true
+  await a.page.goto(url); await a.page.getByRole('link', { name: 'Log in' }).first().click(); await a.btn('Continue with Google').waitFor(); await a.page.waitForTimeout(900); await a.shot('account-in'); await a.wide('account')
+  await a.fill('wrong-password'); await a.page.locator('form .btn').click(); await a.page.getByText('do not match').waitFor(); await a.page.waitForTimeout(400); await a.shot('account-wrong')
+  await a.page.getByRole('tab', { name: 'Create account' }).click(); say(await a.page.getByText('Your 420 XP').count() === 1, 'does not promise to keep XP'); await a.fill('long enough one'); await a.page.waitForTimeout(500); await a.shot('account-up'); await a.page.locator('form .btn').click()
+  await a.page.getByRole('heading', { name: 'Check your email' }).waitFor(); await a.page.waitForTimeout(300); await a.shot('account-mail'); say(srv.mails[0] === me, 'no email')
+  await a.btn('Back to log in').click(); await a.fill('long enough one'); await a.page.locator('form .btn').click(); await a.page.getByText('Confirm your email first').waitFor(); srv.users[me].confirmed = true
+  // The link in the email brings a code back.
+  await a.page.goto(`${url}?code=good#home`); await a.page.locator('.me .avatar').waitFor(); say(!a.page.url().includes('code='), 'code stays in the address'); await a.saved(); await a.page.waitForTimeout(600); await a.shot('account-mine')
+  say(mine()?.data.xp === 420 && Object.keys(mine().data.lessons).length === 3, `earlier progress did not move in: ${JSON.stringify(mine())?.slice(0, 200)}`)
+  // A phone that already has other progress joins the same account.
+  const b2 = await device([375, 760], { ...done(4), xp: 440 }); await b2.page.goto(`${url}#account`); await b2.page.waitForTimeout(900); await b2.shot('account-phone'); await b2.wide('account phone')
+  await b2.logIn('long enough one'); await b2.page.getByRole('heading', { name: 'My courses' }).waitFor(); await b2.saved(); await b2.wide('account phone in'); await b2.page.waitForTimeout(800); await b2.shot('account-phone-mine')
+  const joined = mine().data; say(Object.keys(joined.lessons).length === 4, 'phone lesson missing'); say(joined.xp === 420 + 440 - 60 - 10, `xp counted twice: ${joined.xp}`)
+  // Both change at once: the laptop saves while the phone is saving.
+  srv.race = (row) => { row.data = { ...row.data, xp: row.data.xp + 20, lessons: { ...row.data.lessons, 'python-1-1': '2026-01-03' } }; row.version++ }
+  await b2.answer(6); await b2.saved(); say(mine().data.lessons['python-1-1'] && mine().data.at['sql-1'].lesson === 'sql-1-6', 'one device erased the other'); say((await b2.local()).lessons['python-1-1'], 'phone did not get the laptop lesson')
+  await a.page.reload(); await a.saved(); say((await a.local()).lessons['python-1-1'], 'laptop did not get new progress')
+  // No connection: keep learning, no false promise, no lost work on log out.
+  srv.down = true; await a.answer(7); await a.page.goto(`${url}#account`); await a.page.getByText('in this browser only').waitFor({ timeout: 8000 }).catch(() => say(false, 'does not say it is waiting')); await a.btn('Log out').click(); await a.page.getByText('still logged in').waitFor({ timeout: 3000 }).catch(() => say(false, 'logs out and loses work')); await a.page.waitForTimeout(300); await a.shot('account-offline')
+  srv.down = false; await a.page.evaluate(() => dispatchEvent(new Event('online'))); await a.page.getByText('All your progress is saved').waitFor({ timeout: 8000 }); say(mine().data.at['sql-1'].lesson === 'sql-1-7', 'offline work was lost')
+  await a.btn('Log out').click(); await a.page.getByRole('heading', { name: 'Welcome back' }).waitFor(); const left = await a.local(); say(left.xp === 0 && !Object.keys(left.lessons).length, 'progress stays on a shared computer after log out'); say(await a.page.evaluate(() => !localStorage.getItem('learn.auth') && !localStorage.getItem('learn.sync')), 'login stays after log out')
+  await a.page.waitForTimeout(1800); say(Object.keys(mine().data.lessons).length === 5, 'log out emptied the account')
+  // Someone else on the same computer starts clean, and never touches the first account.
+  srv.users['other@example.com'] = { id: 'id-other', email: 'other@example.com', password: 'another long one', confirmed: true }; await a.fill('another long one', 'other@example.com'); await a.page.locator('form .btn').click(); await a.page.getByRole('heading', { name: 'My courses' }).waitFor(); await a.saved(); say(srv.rows['id-other'].data.xp === 0 && Object.keys(mine().data.lessons).length === 5, 'accounts are mixed'); await a.btn('Log out').click(); await a.page.getByRole('heading', { name: 'Welcome back' }).waitFor()
+  await a.btn('Forgot password?').click(); await a.page.getByLabel('Email').fill(me); await a.page.locator('form .btn').click(); await a.page.getByRole('heading', { name: 'Check your email' }).waitFor()
+  await a.page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.includes('code-verifier')); if (!k) throw new Error('no reset request') })
+  await a.page.goto(`${url}?code=good#home`); await a.page.getByRole('heading', { name: 'Choose a new password' }).waitFor({ timeout: 8000 }).catch(() => say(false, 'no form for a new password')); await a.page.waitForTimeout(500); await a.shot('account-reset'); await a.page.getByLabel(/password/i).fill('brand new password'); await a.btn('Save password').click(); await a.page.getByRole('heading', { name: 'Your account' }).waitFor(); say(srv.users[me].password === 'brand new password', 'password not changed')
+  const c = await device([1366, 800, 'dark']); await c.page.goto(`${url}?code=other#home`); await c.page.getByText('Now log in with').waitFor({ timeout: 8000 }).catch(() => say(false, 'no help for a link opened elsewhere')); await c.page.goto(`${url}?error=access_denied&error_description=Email+link+is+invalid+or+has+expired#x`); await c.page.getByText('link has expired').waitFor({ timeout: 8000 }).catch(() => say(false, 'no help for an old link')); await c.page.waitForTimeout(900); await c.shot('account-dark')
+  for (const w of [600, 768, 900, 1024]) { await a.page.setViewportSize({ width: w, height: 800 }); await a.page.goto(`${url}#courses`); await a.page.waitForTimeout(200); await a.wide(`menu at ${w}`); if (await a.page.locator('nav .wrap > div a').evaluateAll((l) => l.some((e) => e.getClientRects().length && e.offsetHeight > 46))) say(false, `menu wraps at ${w}`); await a.page.waitForTimeout(700); if (w === 768) await a.shot('account-768') }
+  known()
+}
+
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { motion, empty, stuck, flow, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { motion, empty, stuck, flow, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (!part || part === name) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)

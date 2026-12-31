@@ -10,7 +10,9 @@ import { Field } from './ui/Field.tsx'
 import { fadeTo, watchRise } from './ui/motion.ts'
 import { brand } from './brand.ts'
 import { careers, courses, findLesson } from './content/catalog.ts'
+import { startAccount, useAccount } from './lib/account.ts'
 import { reviewIds, streak, useProgress } from './lib/progress.ts'
+import { AccountPage } from './pages/Account.tsx'
 import { Certificates } from './pages/Certificates.tsx'
 import { CoursePage } from './pages/Course.tsx'
 import { Home } from './pages/Home.tsx'
@@ -28,6 +30,7 @@ function Page({ route }: { route: string }) {
   if (route === 'courses') return <main><Explore kind="courses" title="Explore all courses" /></main>
   const job = careers.find((k) => route === `job-${k.id}`)
   if (job || route === 'jobs') return <main><Explore key={route} kind="jobs" title="Job paths" start={job?.id} /></main>
+  if (route === 'account') return <AccountPage />
   if (route === 'review') return <Review />
   if (route === 'certificates') return <Certificates />
   return <Home />
@@ -43,7 +46,7 @@ function ModeButton() {
 }
 
 function App() {
-  const route = useRoute(), p = useProgress()
+  const route = useRoute(), p = useProgress(), me = useAccount()
   useEffect(() => { if (!findLesson(route)) scrollTo(0, 0) }, [route])
   const due = reviewIds(p).length, days = streak(p.days)
   if (findLesson(route)) return <Page route={route} />
@@ -51,12 +54,14 @@ function App() {
     <nav><div className="wrap">
       <a className="logo" href="#home" aria-label={`${brand.name} home`}><Logo /><span>{brand.name}</span></a>
       <div>{[['my-courses', 'My courses'], ['courses', 'Courses'], ['jobs', 'Job paths'], ['review', 'Review'], ['certificates', 'Certificates']].map(([to, name]) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
-      <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span><ModeButton />
+      <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span>
+      {me.status === 'in' ? <a className="me" href="#account" aria-label="Your account" title={me.email}><span className="avatar">{me.email[0]?.toUpperCase()}</span></a> : <a className="me" href="#account" aria-current={route === 'account' ? 'page' : undefined}>Log in</a>}<ModeButton />
     </div></nav>
     <Page route={route} />
-    <footer className="site"><div className="wrap">Practice data is made up. Your code runs in your own browser, and your progress is saved there too.</div></footer>
+    <footer className="site"><div className="wrap">Practice data is made up. {me.status === 'in' ? 'Your code runs in your own browser, and your progress is saved to your account.' : <>Your code runs in your own browser, and your progress is saved there too. <a className="link" href="#account">Log in</a> to keep it on every device.</>}</div></footer>
   </>
 }
 const app = document.getElementById('root')!
 watchRise(app)
+startAccount()
 createRoot(app).render(<App />)

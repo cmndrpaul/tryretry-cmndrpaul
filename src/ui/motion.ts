@@ -5,7 +5,7 @@ const RISE = [
   '.langs > :is(h2, p)', '.langs h3', '.langs li', '.proof > div:first-child > *', '.proof .paper',
   '.explore > .head', '.finder', '.explore section > .head', '.card', '.blank',
   '.mine > h1', '.switch', '.row', '.suggest > .head',
-  '.course aside > div', '.course section', '.certs > h1', '.certs > section',
+  '.course aside > div', '.course section', '.certs > h1', '.certs > section', '.gate > div',
   '.stage > div > :not(.options)', '.option',
 ].join()
 const calm = matchMedia('(prefers-reduced-motion: reduce)')

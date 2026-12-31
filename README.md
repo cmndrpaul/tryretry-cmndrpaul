@@ -27,6 +27,8 @@ Then open the address it prints.
 | Answer checking and explanations | `src/engine/grade.ts` |
 | Photos and their sources | `src/photos/` |
 | Saved progress | `src/lib/progress.ts` |
+| Login and saving to an account | `src/lib/account.ts`, `src/lib/merge.ts` |
+| Database table and rules for Supabase | `supabase/setup.sql` |
 
 ## Checks
 

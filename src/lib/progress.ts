@@ -18,20 +18,20 @@ export type Progress = {
 }
 // Not named after the app, so a new name never touches it. The app's earlier names are still read.
 const KEY = 'learn.progress', OLD = ['tryloop.progress', 'caret.progress']
-const empty = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, at: {}, started: {}, paths: {} })
+export const emptyProgress = (): Progress => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, at: {}, started: {}, paths: {} })
 
+/** Progress as this version of the app knows it, or nothing if it is something else. */
+export function tidy(p: any): Progress | undefined {
+  if (p?.v !== 1) return
+  const { last, ...old } = { ...emptyProgress(), ...p }
+  // Progress saved before My Courses existed still belongs there.
+  if (!p.started) for (const c of Object.keys(courses)) if (Object.keys({ ...old.steps, ...old.lessons }).some((k) => k.startsWith(`${c}-`))) old.started = { ...old.started, [c]: 1 }
+  if (last && !p.at) { const c = findLesson(last.lesson)?.course.id; if (c) old.at = { [c]: last } }
+  return old
+}
 function load(): Progress {
-  try {
-    const p = JSON.parse([KEY, ...OLD].map((k) => localStorage.getItem(k)).find(Boolean) ?? 'null')
-    if (p?.v === 1) {
-      const { last, ...old } = { ...empty(), ...p }
-      // Progress saved before My Courses existed still belongs there.
-      if (!p.started) for (const c of Object.keys(courses)) if (Object.keys({ ...old.steps, ...old.lessons }).some((k) => k.startsWith(`${c}-`))) old.started = { ...old.started, [c]: 1 }
-      if (last && !p.at) { const c = findLesson(last.lesson)?.course.id; if (c) old.at = { [c]: last } }
-      return old
-    }
-  } catch { /* storage is off: progress lasts for this visit */ }
-  return empty()
+  try { return tidy(JSON.parse([KEY, ...OLD].map((k) => localStorage.getItem(k)).find(Boolean) ?? 'null')) ?? emptyProgress() } catch { /* storage is off: progress lasts for this visit */ }
+  return emptyProgress()
 }
 let state = load()
 const subs = new Set<() => void>()
@@ -43,6 +43,8 @@ function update(f: (p: Progress) => Progress) {
 window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); subs.forEach((s) => s()) } })
 
 export const getProgress = () => state
+export const setProgress = (p: Progress) => update(() => p)
+export const onProgress = (f: () => void) => { subs.add(f) }
 export const useProgress = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, getProgress)
 
 export function localDay(d = new Date()) {
