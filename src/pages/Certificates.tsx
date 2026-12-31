@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useId } from 'react'
 import { courses, lessonsOf } from '../content/catalog.ts'
 import { downloadPdf, drawCert } from '../lib/cert.ts'
 import { useAccount } from '../lib/account.ts'
@@ -18,10 +18,11 @@ export function Certificates() {
 }
 
 function NameForm({ start, label, onSave }: { start: string; label: string; onSave: (n: string) => void }) {
+  const id = useId()
   const [typed, change] = useState<string>(), name = typed ?? start
   return <form className="actions" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name.trim()) }}>
-    <label htmlFor="cert-name" className="sr">Your full name</label>
-    <input id="cert-name" value={name} maxLength={60} autoComplete="name" placeholder="Your full name" onChange={(e) => change(e.target.value)} />
+    <label htmlFor={id} className="sr">Your full name</label>
+    <input id={id} value={name} maxLength={60} autoComplete="name" placeholder="Your full name" onChange={(e) => change(e.target.value)} />
     <button className="btn" disabled={!name.trim()}>{label}</button></form>
 }
 

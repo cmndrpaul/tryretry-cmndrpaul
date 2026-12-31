@@ -8,7 +8,7 @@ export type Must = { has: RegExp; why: string }
 
 /** A picture above the question. `keep` fades the other rows, `hi` colors columns, `row` colors one row. */
 export type TableShow = { of: string; cols: string[]; rows: number[]; hi?: string[]; keep?: number[]; row?: number; col?: string; label?: boolean; note?: string }
-export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: 'logic' | 'patterns' | 'sum' | 'nest' | 'flow' | 'mail' }
+export type Show = { k: 'tables'; tables: TableShow[]; link?: boolean } | { k: 'sessions'; /** Two people at the same time, line by line. */ who: [string, string]; steps: { by: 0 | 1; code: string; note?: string; bad?: boolean }[] } | { k: 'logic' | 'patterns' | 'sum' | 'nest' | 'flow' | 'mail' }
 
 /** One requirement of a build. `probe` runs after the learner's SQL and must give what the model answer gives. With `rejects`, the database must refuse it with that error code. `example` is a wrong build that fails this check. */
 export type Check = { label: string; why: string; probe: string; rejects?: string; example: string; /** Web and React only: a second probe, after the page was loaded again with its saved data. */ reload?: string }
@@ -19,7 +19,7 @@ export type Ask = string | { send: string; body?: unknown; headers?: Record<stri
 export type Reply = { send: string; sent?: string; status: number; type: string; text: string; extra: [string, string][] }
 
 /** `db` picks one of the course's practice databases. Without it, a step uses `main`. */
-export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]
+export type Step = { show?: Show; db?: string; /** What the learner "types" when a Python program asks. */ inputs?: string[]; /** Python only: files that are in the folder before the program runs, by name. The learner sees them. */ files?: Record<string, string>
   /** Another language than the rest of the course. */ lang?: Lang
   /** Files that are there already, written with `files`, `html`, `css`, `script` or `jsx`. The learner can read them. */ page?: string
   /** The file that code without a file name belongs to, such as `style.css`. */ file?: string

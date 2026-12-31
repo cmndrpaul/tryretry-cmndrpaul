@@ -52,6 +52,7 @@ function Linked({ tables, data }: { tables: TableShow[]; data: Db['data'] }) {
 
 export function Picture({ show, data }: { show: Show; data: Db['data'] }) {
   if (show.k === 'tables') return <div className="picture">{show.link ? <Linked tables={show.tables} data={data} /> : show.tables.map((t) => <Grid key={t.of} t={t} data={data} />)}</div>
+  if (show.k === 'sessions') return <ol className="picture sessions">{show.who.map((w, i) => <li key={w} className={`who by${i}`}><b>{w}</b></li>)}{show.steps.map((s, i) => <li key={i} className={`by${s.by}`} style={{ gridRow: i + 2 }}><span className="n">{i + 1}</span><small>{show.who[s.by]}</small><code>{s.code}</code>{s.note && <em className={s.bad ? 'bad' : ''}>{s.note}</em>}</li>)}</ol>
   if (show.k === 'logic') return <div className="picture"><table className="data truth"><thead><tr><th>coffee?</th><th>stock over 30?</th><th>with AND</th><th>with OR</th></tr></thead><tbody>
     {[[1, 1], [1, 0], [0, 0]].map(([a, b], i) => <tr key={i}>{[a, b, a & b, a | b].map((v, j) => <td key={j} className={j > 1 ? (v ? 'yes' : 'no') : ''}>{j > 1 ? (v ? 'kept' : 'left out') : v ? 'yes' : 'no'}</td>)}</tr>)}</tbody></table></div>
   if (show.k === 'patterns') return <div className="picture patterns">{([["'Flat%'", 'Flat', ' White', 'starts with'], ["'%Latte'", 'Latte', 'Spanish ', 'ends with'], ["'%Tea%'", 'Tea', 'Calamansi Iced ', 'has it anywhere']] as const).map(([p, hit, rest, say], i) =>

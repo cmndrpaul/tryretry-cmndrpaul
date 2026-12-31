@@ -61,7 +61,9 @@ export function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }
 
 export const Body = ({ step, children, wide }: { step: Step; children?: ReactNode; /** Room for a preview beside the code. */ wide?: boolean }) => <div className={wide ? 'stage wide' : 'stage'}><div>
   {step.show && <Picture show={step.show} data={dbOf(useContext(Here).course, step).data} />}
-  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{children}</div></div>
+  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{step.t !== 'read' && <Files step={step} />}{children}</div></div>
+/** The files a program finds in its folder. */
+const Files = ({ step }: { step: Step }) => <>{Object.entries(step.files ?? {}).map(([name, text]) => <figure key={name} className="result file"><figcaption>{name} <span>file</span></figcaption><pre tabIndex={0}>{text.replace(/\n$/, '')}</pre></figure>)}</>
 
 const hereOf = (id: string) => { const l = findLesson(id.split(':')[0])!; return { course: loaded(l.course.id)!, lesson: l.lesson } }
 export function StepView(p: StepProps) {
@@ -83,7 +85,7 @@ function Kind(p: StepProps) {
 type P<T extends Step['t']> = StepProps & { step: Extract<Step, { t: T }> }
 
 function Read({ step, onNext, nextLabel }: P<'read'>) {
-  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div>{step.code && <Sandbox step={step} code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
+  return <><Body step={step}><div className="prose"><Rich text={step.body} /></div><Files step={step} />{step.code && <Sandbox step={step} code={step.code} />}</Body><Tray onNext={onNext} nextLabel={nextLabel} /></>
 }
 
 function Sandbox({ step, code }: { step: Step; code: string }) {
@@ -213,7 +215,7 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
     if (busy) return
     setBusy(true)
     const got = await run(seed, text, step.inputs), want = await run(seed, step.solution, step.inputs)
-    const extra = py && got.ok && step.probe ? { mine: await run(text, step.probe.code, step.inputs), want: await run(step.solution, step.probe.code, step.inputs) } : undefined
+    const extra = py && got.ok && step.probe ? { mine: await run(seed + text, step.probe.code, step.inputs), want: await run(seed + step.solution, step.probe.code, step.inputs) } : undefined
     if (!alive.current) return
     setBusy(false); setSeen(false)
     if (py && want.ok) {
@@ -248,7 +250,10 @@ export function Peek({ data, first }: { data: Db['data']; first?: string }) {
 const SHAPE = `SELECT CASE n.nspname WHEN 'public' THEN '' ELSE n.nspname || '.' END || c.relname, a.attname, COALESCE(NULLIF(split_part(col_description(c.oid, a.attnum), '|', 1), ''), format_type(a.atttypid, a.atttypmod)), a.attnotnull::text,
   EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY (k.conkey))::text,
   (SELECT f.relname FROM pg_constraint k JOIN pg_class f ON f.oid = k.confrelid WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey) LIMIT 1), c.relkind
-  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'v') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.oid, a.attnum`
+  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.oid, a.attnum`
+/** Functions and triggers, for the picture of the database. They have no columns, so they stay out of the editor's suggestions. */
+const PARTS = `SELECT p.proname, pg_get_function_identity_arguments(p.oid), pg_get_function_result(p.oid), 'f' FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+  UNION ALL SELECT t.tgname, c.relname, p.proname, 't' FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_proc p ON p.oid = t.tgfoid WHERE NOT t.tgisinternal ORDER BY 4, 1`
 
 /** A build: the learner's SQL makes a database, and each requirement is tested on it. */
 function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
@@ -260,12 +265,13 @@ function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
   const [help, setHelp] = useState(0)
   const [out, setOut] = useState<Marked>()
   const [seen, setSeen] = useState(false)
-  const [shape, setShape] = useState<Table['rows']>([])
+  const [shape, setShape] = useState<Table['rows']>([]), [parts, setParts] = useState<Table['rows']>([])
   const alive = useRef(true), tables = useMemo(() => shape.reduce<Record<string, string[]>>((t, r) => ({ ...t, [r[0]!]: [...(t[r[0]!] ?? []), r[1]!] }), {}), [shape])
-  const isOld = (t: string) => step.setup.includes(`TABLE ${t} `) || step.setup.includes(`VIEW ${t} `)
+  const isOld = (t: string) => step.setup.includes(`TABLE ${t} `) || step.setup.includes(`VIEW ${t} `) || step.setup.includes(`FUNCTION ${t}(`) || step.setup.includes(`TRIGGER ${t}\n`) || step.setup.includes(`TRIGGER ${t} `)
   const look = async (sql: string) => {
     if (py) { if (sql.trim()) { const r = step.demo ? await run(`${step.setup}\n${sql}`, step.demo, step.inputs) : await run(step.setup, sql); if (alive.current) setSaid(r.out) } return }
-    const r = await run(step.setup, `${sql}\n;${lang === 'mysql' ? RAW : ''}${SHAPE}`); if (alive.current && r.ok && r.table) setShape(r.table.rows) }
+    const r = await run(step.setup, `${sql}\n;${lang === 'mysql' ? RAW : ''}${SHAPE}`); if (alive.current && r.ok && r.table) setShape(r.table.rows)
+    if (lang === 'postgres' && /create\s+(or\s+replace\s+)?(function|trigger)/i.test(step.setup + sql)) { const p = await run(step.setup, `${sql}\n;${PARTS}`); if (alive.current && p.ok && p.table) setParts(p.table.rows) } }
   useEffect(() => { alive.current = true; look(''); return () => { alive.current = false } }, [])
   useEffect(() => { box.current?.scrollIntoView({ block: 'nearest' }) }, [out])
   useStuck(stuck, () => setHelp((h) => Math.min(2, h + 1)))
@@ -287,6 +293,6 @@ function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
       onReset={() => { setReset(reset + 1); setText(step.start); setSeen(true) }} />
     {said && <div className="compare" ref={box}><Printed text={said} label={step.demo ? 'Your program, tried out' : 'Your output'} /></div>}
     {shape.length > 0 && <section className="blueprint"><h2>Your database now</h2><div>{Object.keys(tables).sort((a, b) => +isOld(a) - +isOld(b)).map((t) => { const mine = shape.filter((r) => r[0] === t)
-      return <article key={t} className={isOld(t) ? '' : 'new'}><b>{t}{mine[0][6] === 'v' && <small> view</small>}</b><ul>{mine.map((r) => <li key={r[1]}><span>{r[1]}</span><i>{r[5] ? `points at ${r[5]}` : r[4] === 'true' ? `${r[2]}, key` : `${r[2]}${r[3] === 'true' ? ', required' : ''}`}</i></li>)}</ul></article> })}</div></section>}
+      return <article key={t} className={isOld(t) ? '' : 'new'}><b>{t}{mine[0][6] !== 'r' && <small> {mine[0][6] === 'm' ? 'materialized view' : 'view'}</small>}</b><ul>{mine.map((r) => <li key={r[1]}><span>{r[1]}</span><i>{r[5] ? `points at ${r[5]}` : r[4] === 'true' ? `${r[2]}, key` : `${r[2]}${r[3] === 'true' ? ', required' : ''}`}</i></li>)}</ul></article> })}{parts.map((p) => <article key={p.join()} className={isOld(p[0]!) ? '' : 'new'}><b>{p[0]}<small> {p[3] === 't' ? 'trigger' : 'function'}</small></b><ul>{(p[3] === 't' ? [['on', p[1]], ['calls', p[2]]] : [['takes', p[1] || 'nothing'], ['returns', p[2]]]).map(([a, x]) => <li key={a}><span>{a}</span><i>{x}</i></li>)}</ul></article>)}</div></section>}
   </Body><Tray verdict={out && (!seen || out.verdict.ok) ? out.verdict : undefined} check={{ label: 'Continue', disabled: true, on: check }} onRetry={() => { setSeen(true); document.querySelector<HTMLElement>('.cm-content')?.focus() }} onNext={onNext} nextLabel={nextLabel}><small>{busy ? py ? 'Testing your program' : 'Testing your database' : 'Press Run to build and test it'}</small></Tray></>
 }

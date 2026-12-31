@@ -234,6 +234,194 @@
   ]
  },
  {
+  "id": "postgresql-2",
+  "title": "Intermediate PostgreSQL",
+  "blurb": "Make the database do more than store rows. You work for a coworking space, tie changes together so they cannot stop halfway, and put the rules where no program can go around them. Know SELECT, JOIN, GROUP BY, CREATE TABLE and a first transaction before you start.",
+  "outcomes": [
+   "Give each team a view that shows only what it needs",
+   "Tie changes together so they happen completely or not at all",
+   "Refuse overlaps, doubles and impossible values",
+   "Write functions that check, change and explain",
+   "Keep a history of every change with triggers",
+   "Build a stock system that refuses bad data"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Views the team can trust",
+    "lessons": [
+     {
+      "id": "postgresql-2-1",
+      "title": "Views for the team",
+      "summary": "Save a query, and change it later",
+      "steps": "read choice build read choice build read build"
+     },
+     {
+      "id": "postgresql-2-2",
+      "title": "Changing data through a view",
+      "summary": "WITH CHECK OPTION keeps changes inside",
+      "steps": "read output choice read build write build"
+     },
+     {
+      "id": "postgresql-2-3",
+      "title": "Materialized views",
+      "summary": "A saved answer, and when it gets old",
+      "steps": "read match read blank build fix"
+     }
+    ]
+   },
+   {
+    "title": "All or nothing",
+    "lessons": [
+     {
+      "id": "postgresql-2-4",
+      "title": "Transactions at work",
+      "summary": "Two changes that belong together",
+      "steps": "read choice choice read output order write write"
+     },
+     {
+      "id": "postgresql-2-5",
+      "title": "When a step fails",
+      "summary": "Errors, savepoints and undo",
+      "steps": "read choice choice read output blank write fix"
+     },
+     {
+      "id": "postgresql-2-6",
+      "title": "Changes that use another table",
+      "summary": "UPDATE FROM, DELETE USING, INSERT SELECT",
+      "steps": "read output fix read write read write write"
+     },
+     {
+      "id": "postgresql-2-7",
+      "title": "One statement, several changes",
+      "summary": "RETURNING inside WITH",
+      "steps": "read choice blank read fix write output write"
+     },
+     {
+      "id": "postgresql-2-8",
+      "title": "Two people at the same time",
+      "summary": "Lost updates, locks and FOR UPDATE",
+      "steps": "read choice read write read write choice write choice"
+     }
+    ]
+   },
+   {
+    "title": "Rules that hold",
+    "lessons": [
+     {
+      "id": "postgresql-2-9",
+      "title": "Rules across columns",
+      "summary": "CHECK on two columns, keys made of two",
+      "steps": "read output choice build read blank read build"
+     },
+     {
+      "id": "postgresql-2-10",
+      "title": "Unique, with exceptions",
+      "summary": "Partial indexes, letter case and NULL",
+      "steps": "read choice build read build output build"
+     },
+     {
+      "id": "postgresql-2-11",
+      "title": "When a parent row goes",
+      "summary": "ON DELETE, and keys that wait",
+      "steps": "read match build choice read build read fix"
+     },
+     {
+      "id": "postgresql-2-12",
+      "title": "Types of your own",
+      "summary": "ENUM, DOMAIN and generated columns",
+      "steps": "read output choice read choice build read build"
+     },
+     {
+      "id": "postgresql-2-13",
+      "title": "No overlaps",
+      "summary": "Ranges and exclusion constraints",
+      "steps": "read output write read choice build choice"
+     },
+     {
+      "id": "postgresql-2-14",
+      "title": "Changing a live table",
+      "summary": "New rules for old data",
+      "steps": "read choice order build read build build fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Functions",
+    "lessons": [
+     {
+      "id": "postgresql-2-15",
+      "title": "Your first functions",
+      "summary": "Give a query a name and inputs",
+      "steps": "read blank fix build read choice build"
+     },
+     {
+      "id": "postgresql-2-16",
+      "title": "Steps and decisions",
+      "summary": "PL/pgSQL: variables and IF",
+      "steps": "read blank fix build output read build"
+     },
+     {
+      "id": "postgresql-2-17",
+      "title": "Refuse with a clear message",
+      "summary": "RAISE EXCEPTION",
+      "steps": "read choice read build choice build choice"
+     },
+     {
+      "id": "postgresql-2-18",
+      "title": "Loops, and when to avoid them",
+      "summary": "Row by row, or all at once",
+      "steps": "read output read write choice build fix"
+     }
+    ]
+   },
+   {
+    "title": "Triggers and access",
+    "lessons": [
+     {
+      "id": "postgresql-2-19",
+      "title": "Before the row is saved",
+      "summary": "BEFORE triggers: clean and stamp",
+      "steps": "read choice build output blank build fix"
+     },
+     {
+      "id": "postgresql-2-20",
+      "title": "After the row is saved",
+      "summary": "AFTER triggers: history and totals",
+      "steps": "read output build read build build choice"
+     },
+     {
+      "id": "postgresql-2-21",
+      "title": "Who may do what",
+      "summary": "Roles, GRANT and safe functions",
+      "steps": "read read choice build read choice build choice"
+     },
+     {
+      "id": "postgresql-2-project",
+      "title": "A week of requests",
+      "summary": "Seven real jobs, with little help",
+      "project": true,
+      "steps": "read write write write build build build fix"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "postgresql-2-build",
+      "title": "Build a stock system",
+      "summary": "Wrong stock becomes impossible",
+      "project": true,
+      "file": "my-stock-system.sql",
+      "built": "stock system",
+      "steps": "read build build choice build build build build choice build build build build write write read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "python-1",
   "title": "Introduction to Python",
   "blurb": "Write real programs from the first lesson. You make decisions, repeat work and organize code, then build a cashier that applies discount rules.",
@@ -350,6 +538,188 @@
       "file": "my_cashier.py",
       "built": "cashier program",
       "steps": "read build build build read build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "python-2",
+  "title": "Intermediate Python",
+  "blurb": "Write programs that last: they save files, survive bad data and are easy to change. You work for a travelling theatre group and build its expense tracker. Know variables, loops, functions, lists and dictionaries before you start.",
+  "outcomes": [
+   "Clean, count, group and sort data in a few lines",
+   "Read and write text, CSV and JSON files safely",
+   "Handle errors without hiding bugs",
+   "Keep money and dates exactly right",
+   "Design classes that protect their own data",
+   "Test your code and build an expense tracker"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "Better tools for data",
+    "lessons": [
+     {
+      "id": "python-2-1",
+      "title": "Tuples and sets",
+      "summary": "Values that belong together, and no doubles",
+      "steps": "read write read output write read blank write"
+     },
+     {
+      "id": "python-2-2",
+      "title": "Comprehensions",
+      "summary": "Build a new list in one line",
+      "steps": "read output write read choice write read write"
+     },
+     {
+      "id": "python-2-3",
+      "title": "Counting and grouping",
+      "summary": "Counter and defaultdict",
+      "steps": "read output write read blank write read fix"
+     },
+     {
+      "id": "python-2-4",
+      "title": "Sorting your way",
+      "summary": "sorted with key and lambda",
+      "steps": "read write output read blank write choice fix"
+     }
+    ]
+   },
+   {
+    "title": "Functions you can trust",
+    "lessons": [
+     {
+      "id": "python-2-5",
+      "title": "Flexible arguments",
+      "summary": "By name, any number, and a star",
+      "steps": "read choice write read write read output fix"
+     },
+     {
+      "id": "python-2-6",
+      "title": "Lists that change by surprise",
+      "summary": "Two names for one list",
+      "steps": "read output fix read read fix output write"
+     },
+     {
+      "id": "python-2-7",
+      "title": "Clear and honest functions",
+      "summary": "No side effects, zero is not nothing",
+      "steps": "read choice fix read fix read output write"
+     }
+    ]
+   },
+   {
+    "title": "Dates, money and files",
+    "lessons": [
+     {
+      "id": "python-2-8",
+      "title": "Modules",
+      "summary": "Use the standard library, and your own files",
+      "steps": "read choice write read write output read blank"
+     },
+     {
+      "id": "python-2-9",
+      "title": "Dates",
+      "summary": "Read, compare and calculate with days",
+      "steps": "read output write read blank choice fix write"
+     },
+     {
+      "id": "python-2-10",
+      "title": "Money that adds up",
+      "summary": "Decimal instead of float",
+      "steps": "read output read blank write read write fix"
+     },
+     {
+      "id": "python-2-11",
+      "title": "Text files",
+      "summary": "Write, read, and keep the old lines",
+      "steps": "read output write read write fix read write"
+     },
+     {
+      "id": "python-2-12",
+      "title": "CSV files",
+      "summary": "Tables that every program can open",
+      "steps": "read output write read blank write read fix"
+     },
+     {
+      "id": "python-2-13",
+      "title": "JSON files",
+      "summary": "Save lists and dictionaries as they are",
+      "steps": "read write output read blank write read fix"
+     }
+    ]
+   },
+   {
+    "title": "When things go wrong",
+    "lessons": [
+     {
+      "id": "python-2-14",
+      "title": "Reading and catching errors",
+      "summary": "Tracebacks, try, else, finally",
+      "steps": "read choice read output write read fix write"
+     },
+     {
+      "id": "python-2-15",
+      "title": "Raising errors",
+      "summary": "Refuse bad values, clearly and early",
+      "steps": "read write choice read blank write read fix"
+     },
+     {
+      "id": "python-2-16",
+      "title": "Tests",
+      "summary": "Let the computer check your work",
+      "steps": "read choice read write choice fix read write"
+     },
+     {
+      "id": "python-2-project",
+      "title": "Project: the box office",
+      "summary": "Seven real questions with little help",
+      "project": true,
+      "steps": "read write write write fix write write write"
+     }
+    ]
+   },
+   {
+    "title": "Classes",
+    "lessons": [
+     {
+      "id": "python-2-17",
+      "title": "Your first class",
+      "summary": "Data and its functions in one place",
+      "steps": "read output write fix read fix read write"
+     },
+     {
+      "id": "python-2-18",
+      "title": "Dataclasses",
+      "summary": "Less typing for classes that hold data",
+      "steps": "read write read output blank read write write"
+     },
+     {
+      "id": "python-2-19",
+      "title": "Objects that stay correct",
+      "summary": "Checks at the start, and properties",
+      "steps": "read write output read write read choice write"
+     },
+     {
+      "id": "python-2-20",
+      "title": "Objects that work together",
+      "summary": "Has a, is a, and a clear structure",
+      "steps": "read write read output fix choice read write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "python-2-build",
+      "title": "Build an expense tracker",
+      "summary": "Checked, saved and ready for a report",
+      "project": true,
+      "file": "my_expense_tracker.py",
+      "built": "expense tracker",
+      "steps": "read build build build build build build read build build build build build choice build build build read"
      }
     ]
    }
@@ -684,6 +1054,194 @@
       "file": "my-shop-dashboard.sql",
       "built": "shop dashboard",
       "steps": "read build build read build build build choice build build build write fix read"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sql-3",
+  "title": "Advanced SQL",
+  "blurb": "Answer the questions that simple totals cannot. You are the analyst of a ferry company: rank, compare and follow customers over time, then design tables that stay right and build a small data warehouse. Know joins, GROUP BY, subqueries and WITH before you start.",
+  "outcomes": [
+   "Rank, compare and add up rows with window functions",
+   "Find streaks, visits, funnels and returning customers",
+   "Walk through trees and networks with recursive queries",
+   "Design tables in which facts cannot contradict each other",
+   "Keep the history of data that changes",
+   "Build a data warehouse that can be loaded again and again"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "Window functions",
+    "lessons": [
+     {
+      "id": "sql-3-1",
+      "title": "A total beside every row",
+      "summary": "OVER and PARTITION BY",
+      "steps": "read read output read blank write fix"
+     },
+     {
+      "id": "sql-3-2",
+      "title": "Numbers and ranks",
+      "summary": "ROW_NUMBER, RANK and DENSE_RANK",
+      "steps": "read read output choice write write read fix"
+     },
+     {
+      "id": "sql-3-3",
+      "title": "The best of each group",
+      "summary": "Top 1, top 3, and the latest row",
+      "steps": "read read order fix choice write write read"
+     },
+     {
+      "id": "sql-3-4",
+      "title": "The row before",
+      "summary": "LAG, LEAD and growth",
+      "steps": "read output blank fix write read write choice"
+     },
+     {
+      "id": "sql-3-5",
+      "title": "Running totals",
+      "summary": "SUM with an order, and a hidden trap",
+      "steps": "read output blank write read fix write"
+     }
+    ]
+   },
+   {
+    "title": "Frames, shares and duplicates",
+    "lessons": [
+     {
+      "id": "sql-3-6",
+      "title": "Frames",
+      "summary": "Moving averages, and the LAST_VALUE trap",
+      "steps": "read output choice write read fix read fix"
+     },
+     {
+      "id": "sql-3-7",
+      "title": "Shares, medians and groups",
+      "summary": "Percent of total, PERCENTILE_CONT and NTILE",
+      "steps": "read write read output write read write"
+     },
+     {
+      "id": "sql-3-8",
+      "title": "Removing duplicates",
+      "summary": "Keep one row, on purpose",
+      "steps": "read choice write read fix build read build"
+     }
+    ]
+   },
+   {
+    "title": "Questions analysts get",
+    "lessons": [
+     {
+      "id": "sql-3-9",
+      "title": "Streaks and gaps",
+      "summary": "Days in a row, and days without",
+      "steps": "read output write fix read write write"
+     },
+     {
+      "id": "sql-3-10",
+      "title": "Sessions",
+      "summary": "From single taps to visits",
+      "steps": "read blank choice write read fix write"
+     },
+     {
+      "id": "sql-3-11",
+      "title": "Funnels",
+      "summary": "FILTER, and where people stop",
+      "steps": "read write output read write choice fix"
+     },
+     {
+      "id": "sql-3-12",
+      "title": "Cohorts",
+      "summary": "Do people come back?",
+      "steps": "read write read blank fix choice write"
+     }
+    ]
+   },
+   {
+    "title": "Reports, trees and lists",
+    "lessons": [
+     {
+      "id": "sql-3-13",
+      "title": "Subtotals in one query",
+      "summary": "ROLLUP, CUBE and GROUPING SETS",
+      "steps": "read output read write read match write fix"
+     },
+     {
+      "id": "sql-3-14",
+      "title": "Rows from nothing",
+      "summary": "WITH RECURSIVE and missing days",
+      "steps": "read output choice read fix write"
+     },
+     {
+      "id": "sql-3-15",
+      "title": "Trees and networks",
+      "summary": "Who reports to whom, and how to get there",
+      "steps": "read order write blank read choice write"
+     },
+     {
+      "id": "sql-3-16",
+      "title": "LATERAL",
+      "summary": "A subquery for each row",
+      "steps": "read choice fix write choice write"
+     },
+     {
+      "id": "sql-3-project",
+      "title": "The board meeting",
+      "summary": "Seven questions, no help",
+      "project": true,
+      "steps": "read write write write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Designing tables that last",
+    "lessons": [
+     {
+      "id": "sql-3-17",
+      "title": "One fact, one place",
+      "summary": "Normal forms, by repairing a real sheet",
+      "steps": "read choice write read match read build build"
+     },
+     {
+      "id": "sql-3-18",
+      "title": "Links and history",
+      "summary": "Many to many, and prices that change",
+      "steps": "read choice build read output write fix write"
+     }
+    ]
+   },
+   {
+    "title": "A small data warehouse",
+    "lessons": [
+     {
+      "id": "sql-3-19",
+      "title": "The star",
+      "summary": "Facts, dimensions and grain",
+      "steps": "read match read choice write read fix write"
+     },
+     {
+      "id": "sql-3-20",
+      "title": "When a dimension changes",
+      "summary": "Overwrite it, or keep the history",
+      "steps": "read choice choice build build fix write"
+     },
+     {
+      "id": "sql-3-21",
+      "title": "Loading, again and again",
+      "summary": "Staging, upserts and unknown rows",
+      "steps": "read write read choice fix read build"
+     },
+     {
+      "id": "sql-3-build",
+      "title": "Build a data warehouse",
+      "summary": "From messy files to reports you can trust",
+      "project": true,
+      "file": "my-data-warehouse.sql",
+      "built": "data warehouse",
+      "steps": "read build read build read build build read build build build build choice build build write fix read"
      }
     ]
    }

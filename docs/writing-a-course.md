@@ -11,6 +11,8 @@ One course is one folder, `src/content/<id>/`, whose `index.ts` has a `Course` a
 - Use one believable world (a clinic, a delivery company, a school) with realistic, varied names and numbers. Every person and company is made up. No "foo", "test1" or placeholder data. Never reuse the world of another course: sql-1 café and library, sql-2 outdoor shop, postgresql-1 clinic, mysql-1 online shop and gym members, python-1 cashier.
 - Lesson ids are `<id>-1`, `<id>-2` and so on, then `<id>-project` and `<id>-build`.
 
+Good to know: in a `match` step each answer belongs to one row only. A `sessions` picture (see `types.ts` and `postgresql-2`) shows two people working at the same time, and `files` gives a Python exercise files to work with (see `python-2`).
+
 ## The final build
 
 `chain('', [...])` feeds each `build` step everything before it. Every step adds one meaningful piece. The finished file must run from nothing, and must be something to show an employer. For text languages give the lesson `proof: { inputs, has }`: a line that the finished file really prints. `ending` holds the last lines of the file, such as a demo run. `checks` test behaviour, not spelling: each `example` is a believable wrong build that fails exactly that check first.
@@ -51,6 +53,6 @@ npm run build && npx vite preview --port <port> --strictPort
 URL=http://localhost:<port>/ COURSE=<id> ONLY=play ALL=1 node test/play.mjs <folder for pictures>
 ```
 
-`FROM` and `TO` limit it to some lessons, and `WIDTH=375` is the phone. Keep code lines under about 75 characters, so they stay readable on a phone.
+`FROM` and `TO` limit it to some lessons, and `WIDTH=375` is the phone. `FROM` counts from 0 and `TO` is left out, so parts must touch: 0 to 6, then 6 to 12. The last lesson is played every time. Keep code lines under about 75 characters, so they stay readable on a phone.
 
 Last, read the whole course once as a learner would, from the first word, and fix what is unclear, repeated, untrue, or taught later than it is needed.

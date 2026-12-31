@@ -9,9 +9,12 @@ export const parsers = { 1082: (v: string) => v, 1114: (v: string) => v, 1184: (
 
 /** Every run starts from a fresh copy of the practice tables, so nothing a learner types can break the next try. */
 export async function resetSql(db: PGlite, seed: string) {
-  await db.exec('ROLLBACK; DISCARD ALL;').catch(() => {})
-  // Some lessons make schemas of their own, so all of them go, not only public.
-  await db.exec(`DO $$ DECLARE s text; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', s); END LOOP; END $$; CREATE SCHEMA public; ${seed}`)
+  // One at a time: DISCARD ALL refuses to run next to another statement.
+  for (const q of ['ROLLBACK', 'RESET ROLE', 'DISCARD ALL']) await db.exec(q).catch(() => {})
+  // Some lessons make schemas and roles of their own, so all of them go, not only public. As on a real server, every role may look into public.
+  await db.exec(`DO $$ DECLARE s name; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', s); END LOOP;
+    FOR s IN SELECT rolname FROM pg_roles WHERE rolname !~ '^pg_' AND rolname <> current_user LOOP EXECUTE format('DROP OWNED BY %I', s); EXECUTE format('DROP ROLE %I', s); END LOOP; END $$;
+    CREATE SCHEMA public; GRANT USAGE ON SCHEMA public TO public; ${seed}`)
 }
 export async function runSql(db: PGlite, seed: string, sql: string): Promise<RunResult> {
   await resetSql(db, seed)

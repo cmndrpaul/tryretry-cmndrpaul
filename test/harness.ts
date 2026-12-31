@@ -108,7 +108,7 @@ export async function testCourse(id: string, sample?: Course) { const course = s
     const verdict = async (code: string) => {
       const got = await go(code)
       if (!isPy) return grade(s, code, got, want!, tables, lang)
-      const extra = got.ok && s.probe ? { mine: await runIn(lang, code, s.probe.code, s.inputs), want: await runIn(lang, s.solution, s.probe.code, s.inputs) } : undefined
+      const extra = got.ok && s.probe ? { mine: await runIn(lang, seed + code, s.probe.code, s.inputs), want: await runIn(lang, seed + s.solution, s.probe.code, s.inputs) } : undefined
       return gradePython(s, code, got, model.out!, extra)
     }
     const v = await verdict(s.solution)

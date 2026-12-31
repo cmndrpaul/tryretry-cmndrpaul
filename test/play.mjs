@@ -1,11 +1,11 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
 // SAMPLES=1 plays a sample course of test/samples, on the build of vite.samples.config.ts, e.g. SAMPLES=1 COURSE=web-sample ONLY=play. THEME=dark for the dark look.
-// ONLY=icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
+// ONLY=lock, icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { readCourse } from '../src/content/all.ts'
-import { courses, languages, lessonsOf } from '../src/content/catalog.ts'
+import { courses, languages, lessonsOf, needs } from '../src/content/catalog.ts'
 import { hasFiles, mainFile, readFiles } from '../src/content/files.ts'
 import { isPage, isWeb, langOf, langs } from '../src/content/langs.ts'
 let chromium
@@ -20,15 +20,17 @@ async function open(size, seed) {
   const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? process.env.THEME ?? 'light', isMobile: size[0] < 500, hasTouch: size[0] < 500 })
   if (seed) await cx.addInitScript((s) => { if (!localStorage.getItem('learn.progress')) localStorage.setItem('learn.progress', s) }, JSON.stringify(seed))
   const page = await cx.newPage()
-  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => { if (r.status() >= 400) console.log(r.status(), r.url(), r.headers()['x-vercel-mitigated'] ?? '', r.headers().server ?? '') }); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   const shot = (n, o = {}) => shots && page.screenshot({ path: `${shots}/${n}.png`, fullPage: !!process.env.SAMPLES, ...o })
-  const wide = async (n) => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 0) errors.push(`${n} is ${w}px too wide`) }
+  const wide = async (n) => { const w = await page.evaluate(() => Math.round(Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('main')].map((e) => e.getBoundingClientRect().right)) - innerWidth)); if (w > 0) errors.push(`${n} is ${w}px too wide`) }
   return { page, shot, wide }
 }
-const done = (n) => ({ v: 1, name: '', xp: 420, days: {}, steps: id === 'sql-1' ? { 'sql-1-1:1': { tries: 2, ok: true, review: true } } : {}, lessons: Object.fromEntries(lessons.slice(0, n).map((l) => [l.id, '2026-01-02'])), certs: {} })
+/** Lessons of every course that has to be finished before this one opens. */
+const all = (x) => needs(x).flatMap((y) => [...all(y), y]), earlier = [...new Set(all(id))].filter((x) => courses[x]).flatMap((x) => lessonsOf(courses[x]))
+const done = (n) => ({ v: 1, name: '', xp: 420, days: {}, steps: id === 'sql-1' ? { 'sql-1-1:1': { tries: 2, ok: true, review: true } } : {}, lessons: Object.fromEntries([...earlier, ...lessons.slice(0, n)].map((l) => [l.id, '2026-01-02'])), certs: {} })
 
 async function play(group, size) {
-  const { page, shot, wide } = await open(size, group.at(-1).file && !process.env.SAMPLES ? done(lessons.length - 1) : undefined)
+  const { page, shot, wide } = await open(size, done(group.at(-1).file && !process.env.SAMPLES ? lessons.length - 1 : 0))
   const typeRaw = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete'); await page.keyboard.insertText(q) }
   // Types each file into its own tab.
   const typeFiles = async (s, lang, code) => {
@@ -147,7 +149,7 @@ async function stuck() {
   await page.goto(url)
   for (const l of lessons) for (const [i, s] of l.steps.entries()) if (s.t !== 'read' && !seen.has(s.t)) {
     seen.add(s.t)
-    await page.evaluate(([lesson, step]) => localStorage.setItem('learn.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: {}, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i]).catch(() => {})
+    await page.evaluate(([lesson, step, lessons]) => localStorage.setItem('learn.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i, done(0).lessons]).catch(() => {})
     await page.goto(`${url}?${l.id}-${i}#${l.id}`)
     if (!await page.evaluate(() => localStorage.getItem('learn.progress')?.includes('"at"'))) errors.push('no saved place')
     const help = page.getByRole('button', { name: 'Stuck?' })
@@ -160,7 +162,7 @@ async function stuck() {
 let pdf
 async function certificate() {
   const { page, shot } = await open([1280, 1000], done(lessons.length))
-  await page.goto(`${url}#certificates`); await page.getByLabel('Your full name').fill('Sample Learner'); await page.getByRole('button', { name: 'Create certificate' }).click()
+  await page.goto(`${url}#certificates`); await page.locator('section', { hasText: course.title }).filter({ has: page.getByLabel('Your full name') }).last().getByLabel('Your full name').fill('Sample Learner'); await page.locator('section', { hasText: course.title }).filter({ has: page.getByLabel('Your full name') }).last().getByRole('button', { name: 'Create certificate' }).click()
   await page.waitForSelector('.paper canvas'); await shot('certificate')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()])
   pdf = { name: dl.suggestedFilename(), bytes: fs.statSync(await dl.path()).size }
@@ -190,6 +192,23 @@ async function empty() {
     await page.goto(`${url}#courses`); await page.getByRole('searchbox').fill('zzz'); await mid('.blank', 'search') }
 }
 
+/** A level stays shut until every lesson and project of the level before it is finished. */
+async function lock() {
+  const basics = lessonsOf(courses['sql-1']), seed = (n) => ({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons: Object.fromEntries(basics.slice(0, n).map((l) => [l.id, '2026-01-02'])), certs: {}, started: { 'sql-1': 1, 'sql-2': 2 }, paths: {} }), say = (ok, what) => { if (!ok) errors.push(`lock: ${what}`) }
+  for (const size of [[1366, 800], [1366, 800, 'dark'], [375, 760]]) for (const n of [0, 5, basics.length - 1, basics.length]) {
+    const { page, shot, wide } = await open(size, seed(n)), free = n === basics.length, name = `lock-${size[0]}${size[2] ?? ''}-${n}`
+    await page.goto(`${url}#home`); await page.locator('.langs').scrollIntoViewIfNeeded(); await page.waitForTimeout(500)
+    say(await page.locator('.langs a.shut[href="#course-sql-2"]').count() === (free ? 0 : 1), `${name}: home`); say(await page.locator('.langs a[href="#course-sql-1"]:not(.shut)').count() === 1, `${name}: Beginner is open`)
+    if (n === 5) { await shot(`${name}-home`); await wide(`${name} home`) }
+    await page.goto(`${url}#courses`); await page.waitForTimeout(400)
+    const card = page.locator('.card', { hasText: courses['sql-2'].title }); say(await card.locator('a.soon', { hasText: 'Finish Introduction to SQL first' }).count() === (free ? 0 : 1), `${name}: card`); if (n === 5) await shot(`${name}-cards`)
+    await page.goto(`${url}#course-sql-2`); await page.waitForTimeout(400); say(await page.locator('.path a[href]').count() === (free ? lessonsOf(courses['sql-2']).length : 0), `${name}: course page`); if (n === 5) { await shot(`${name}-course`); await wide(`${name} course`) }
+    await page.goto(`${url}#sql-2-1`); await page.waitForTimeout(700); say(await page.getByText('is still locked').count() === (free ? 0 : 1), `${name}: a lesson by its address`); say(await page.locator('.stage').count() === (free ? 1 : 0), `${name}: lesson shown`); if (n === 5) { await shot(`${name}-lesson`); await wide(`${name} lesson`) }
+    await page.goto(`${url}#my-courses`); await page.waitForTimeout(400); say(await page.getByRole('link', { name: 'Locked: Intermediate SQL' }).count() === (free ? 0 : 1), `${name}: my courses`); if (n === 5) { await shot(`${name}-mine`); await wide(`${name} my courses`) }
+    await page.context().close()
+  }
+}
+
 /** Pick any course or path, find it in My courses, open it, take it off again. */
 async function flow() {
   const { page, shot } = await open([1366, 800]), link = (name) => page.getByRole('link', { name, exact: true }), must = async (what, n = 1) => { if (await what.count() < n) errors.push(`flow: missing ${what}`) }
@@ -197,13 +216,13 @@ async function flow() {
   await page.goto(`${url}#my-courses`); await must(page.getByText('Nothing started yet')); await shot('flow-empty')
   for (const [tab, title] of [['PostgreSQL', 'Introduction to PostgreSQL'], ['MySQL', 'Introduction to MySQL'], ['Python', 'Introduction to Python'], ['SQL', 'Introduction to SQL']]) {
     await page.goto(`${url}#courses`); await page.getByRole('tab', { name: tab, exact: true }).click()
-    if (await page.locator('.card .btn').count() !== languages.find((l) => l.name === tab).titles.filter((_, i) => courses[`${languages.find((l) => l.name === tab).id}-${i + 1}`]).length) errors.push(`${tab}: wrong number of open courses`)
+    if (await page.locator('.card .btn, .card a.soon').count() !== languages.find((l) => l.name === tab).titles.filter((_, i) => courses[`${languages.find((l) => l.name === tab).id}-${i + 1}`]).length) errors.push(`${tab}: wrong number of open courses`)
     await page.locator('.card .btn').first().click(); await page.getByRole('heading', { level: 1, name: title }).waitFor()
     if (tab === 'MySQL') { await link('Start lesson 1').click(); await page.getByRole('button', { name: 'Continue' }).click(); await page.locator('.quit').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor() }
   }
   await page.goto(`${url}#jobs`); await page.getByRole('tab', { name: 'Data Scientist' }).click(); await shot('flow-job'); await link('Start this path').click()
   await page.getByRole('heading', { level: 1, name: 'Introduction to Python' }).waitFor()
-  await link('My courses').click(); await shot('flow-mine', { fullPage: true }); if (await page.locator('.row').count() !== 5) errors.push(`flow: ${await page.locator('.row').count()} rows, not 5`)
+  await link('My courses').click(); await page.locator('.row').nth(4).waitFor({ timeout: 5000 }).catch(() => {}); await shot('flow-mine', { fullPage: true }); if (await page.locator('.row').count() !== 5) errors.push(`flow: ${await page.locator('.row').count()} rows, not 5`)
   await pct('Introduction to MySQL').getByRole('link').click(); await link('Start lesson 1').click()
   await page.waitForSelector('[role=progressbar][aria-valuenow="2"]', { timeout: 3000 }).catch(() => errors.push('flow: did not resume at step 2'))
   await page.goto(`${url}#my-courses`); await pct('Introduction to SQL').getByRole('button').click(); await shot('flow-menu'); await page.getByRole('button', { name: 'Start over' }).click(); await must(page.getByRole('button', { name: 'Yes, clear my progress' }))
@@ -327,7 +346,7 @@ async function account() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { icons, motion, header, empty, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { lock, icons, motion, header, empty, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account') await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
