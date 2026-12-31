@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { data as cafe } from '../content/sql-1/schema.ts'
 import type { Db } from '../content/db.ts'
 import type { Show, TableShow } from '../content/types.ts'
 import { Icon } from './bits.tsx'
@@ -17,7 +18,7 @@ function Grid({ t, link, data, tones = {} }: { t: TableShow; link?: boolean; dat
         {t.cols.map((c, i) => { const v = r[d.cols.indexOf(c)]
           const key = link && tones[target(c, data) ?? (c === 'id' ? t.of : '')]
           return <td key={c} className={`${typeof v === 'number' ? 'num' : ''} ${t.hi?.includes(c) || t.col === c ? 'hi' : ''} ${key ? `key-${key}` : ''}`}>
-            {t.of === 'products' && data.products.cols.includes('category') && c === 'name' && !link && <img src={photo(r[0] as number)} alt={photoAlt[r[0] as number]} width="26" height="26" />}{v ?? <em>NULL</em>}
+            {t.of === 'products' && data === cafe && c === 'name' && !link && <img src={photo(r[0] as number)} alt={photoAlt[r[0] as number]} width="26" height="26" />}{v ?? <em>NULL</em>}
             {t.label && t.row === r[0] && i === t.cols.length - 1 && <span className="tag row-tag">one row</span>}</td> })}</tr>)}</tbody></table>
     {t.label && <span className="tag col-tag">one column</span>}
   </div>

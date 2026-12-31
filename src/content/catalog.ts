@@ -3,8 +3,9 @@ import { mysql1 } from './mysql-1/index.ts'
 import { postgresql1 } from './postgresql-1/index.ts'
 import { python1 } from './python-1/index.ts'
 import { sql1 } from './sql-1/index.ts'
+import { sql2 } from './sql-2/index.ts'
 
-export const courses: Record<string, Course> = Object.fromEntries([sql1, postgresql1, mysql1, python1].map((c) => [c.id, c]))
+export const courses: Record<string, Course> = Object.fromEntries([sql1, sql2, postgresql1, mysql1, python1].map((c) => [c.id, c]))
 
 export const levels = ['Beginner', 'Intermediate', 'Advanced', 'Expert'] as const
 export type Level = (typeof levels)[number]

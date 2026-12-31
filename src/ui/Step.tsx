@@ -57,7 +57,7 @@ function Tray({ children, verdict: v, check, onRetry, onNext, nextLabel }: TrayP
 
 const Body = ({ step, children }: { step: Step; children?: ReactNode }) => <div className="stage"><div>
   {step.show && <Picture show={step.show} data={dbOf(useContext(Here), step).data} />}
-  <h1>{step.t === 'read' ? step.title : <Inline text={step.q} />}</h1>{children}</div></div>
+  <h1>{step.t === 'read' ? step.title : <Inline text={step.q.split('\n\n')[0]} />}</h1>{step.t !== 'read' && step.q.includes('\n\n') && <div className="rules"><Rich text={step.q.split('\n\n').slice(1).join('\n\n')} /></div>}{children}</div></div>
 
 export const StepView = (p: StepProps) => <Here value={findLesson(p.id.split(':')[0])!.course}><Kind {...p} /></Here>
 function Kind(p: StepProps) {
@@ -217,7 +217,7 @@ function Code({ step, onAnswer, onNext, nextLabel, stuck }: StepProps & { step: 
   return <><Body step={step}>
     {!py && <Peek data={db.data} first={/from (\w+)/i.exec(step.solution)?.[1]} />}
     {step.inputs && <p className="typed">When your program asks, it gets: {step.inputs.map((x) => <code key={x}>{x}</code>)}</p>}
-    {help > 0 && <div className="note"><strong>Hint</strong><p><Inline text={step.hint} /></p>{help > 1 && <><p>One way to write it. Try typing it yourself:</p><pre>{py ? step.solution : step.solution.replace(/ (FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT) /g, '\n$1 ')}</pre></>}</div>}
+    {help > 0 && <div className="note"><strong>Hint</strong><p><Inline text={step.hint} /></p>{help > 1 && <><p>One way to write it. Try typing it yourself:</p><pre>{py || step.solution.includes('\n') ? step.solution : step.solution.replace(/ (FROM|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT) /g, '\n$1 ')}</pre></>}</div>}
     <Editor key={reset.n} value={reset.value} onChange={(t) => { setText(t); if (out && !out.v.ok) setSeen(true) }} onRun={check} busy={busy} lang={lang} schema={tables} label={py ? 'Your code' : 'Your query'}
       onReset={() => { setReset({ n: reset.n + 1, value: step.start }); setText(step.start); setSeen(true) }} />
     {out && (out.said || out.aim) && <div className="compare" ref={box}>{out.said && <Printed text={out.said} label="Your output" />}{out.aim && <Printed text={out.aim} label="Expected output" />}</div>}
@@ -232,10 +232,10 @@ function Peek({ data, first }: { data: Db['data']; first?: string }) {
     <div className="scroll" tabIndex={0}><table className="data"><thead><tr>{d.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead><tbody>{d.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={typeof v === 'number' ? 'num' : ''}>{v ?? <em>NULL</em>}</td>)}</tr>)}</tbody></table></div></div>
 }
 
-const SHAPE = `SELECT c.relname, a.attname, COALESCE(NULLIF(split_part(col_description(c.oid, a.attnum), '|', 1), ''), format_type(a.atttypid, a.atttypmod)), a.attnotnull::text,
+const SHAPE = `SELECT CASE n.nspname WHEN 'public' THEN '' ELSE n.nspname || '.' END || c.relname, a.attname, COALESCE(NULLIF(split_part(col_description(c.oid, a.attnum), '|', 1), ''), format_type(a.atttypid, a.atttypmod)), a.attnotnull::text,
   EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'p' AND a.attnum = ANY (k.conkey))::text,
   (SELECT f.relname FROM pg_constraint k JOIN pg_class f ON f.oid = k.confrelid WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey) LIMIT 1), c.relkind
-  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.oid, a.attnum`
+  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'v') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY c.oid, a.attnum`
 
 /** A build: the learner's SQL makes a database, and each requirement is tested on it. */
 function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
@@ -249,7 +249,7 @@ function Build({ step, onAnswer, onNext, nextLabel, stuck }: P<'build'>) {
   const [seen, setSeen] = useState(false)
   const [shape, setShape] = useState<Table['rows']>([])
   const alive = useRef(true), tables = useMemo(() => shape.reduce<Record<string, string[]>>((t, r) => ({ ...t, [r[0]!]: [...(t[r[0]!] ?? []), r[1]!] }), {}), [shape])
-  const isOld = (t: string) => step.setup.includes(`TABLE ${t} `)
+  const isOld = (t: string) => step.setup.includes(`TABLE ${t} `) || step.setup.includes(`VIEW ${t} `)
   const look = async (sql: string) => {
     if (py) { if (sql.trim()) { const r = step.demo ? await run(`${step.setup}\n${sql}`, step.demo, step.inputs) : await run(step.setup, sql); if (alive.current) setSaid(r.out) } return }
     const r = await run(step.setup, `${sql}\n;${lang === 'mysql' ? RAW : ''}${SHAPE}`); if (alive.current && r.ok && r.table) setShape(r.table.rows) }

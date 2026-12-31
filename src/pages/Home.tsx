@@ -22,10 +22,10 @@ export function Home() {
         const id = `${l.id}-${i + 1}`, inner = <><b>{lv}</b><span>{l.topics[i]}</span><em>Build: {l.builds[i][0].toLowerCase() + l.builds[i].slice(1)}</em></>
         return <li key={lv}>{courses[id] ? <a href={`#course-${id}`}>{inner}<Icon name="right" size={18} /></a> : <div>{inner}</div>}</li>
       })}</ol></article>)}</div>
-      <p>Every Beginner course is open, so start with whichever language you like. The outlined levels are being written.</p>
+      <p>Every Beginner course is open, and so is Intermediate SQL. The outlined levels are being written.</p>
     </section>
     <div className="band"><Explore kind="jobs" title="Heading for a job? Follow its path" /></div>
-    <section className="wrap proof"><div><h2>Leave with proof, and with the work itself</h2><p>Every course ends with something you built: a library database, a clinic, an online shop or a cashier program. Download it as a file, together with a certificate in your name.</p><a className="btn" href="#certificates">Your certificates</a></div><Sample /></section>
+    <section className="wrap proof"><div><h2>Leave with proof, and with the work itself</h2><p>Every course ends with something you built: a library database, a shop dashboard, a clinic or a cashier program. Download it as a file, together with a certificate in your name.</p><a className="btn" href="#certificates">Your certificates</a></div><Sample /></section>
   </main>
 }
 

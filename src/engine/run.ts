@@ -10,7 +10,8 @@ export const parsers = { 1082: (v: string) => v, 1114: (v: string) => v, 1184: (
 /** Every run starts from a fresh copy of the practice tables, so nothing a learner types can break the next try. */
 export async function runSql(db: PGlite, seed: string, sql: string): Promise<RunResult> {
   await db.exec('ROLLBACK; DISCARD ALL;').catch(() => {})
-  await db.exec(`DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; ${seed}`)
+  // Some lessons make schemas of their own, so all of them go, not only public.
+  await db.exec(`DO $$ DECLARE s text; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', s); END LOOP; END $$; CREATE SCHEMA public; ${seed}`)
   try {
     const out = await db.exec(sql, { rowMode: 'array' })
     const last = [...out].reverse().find((r) => r.fields.length)

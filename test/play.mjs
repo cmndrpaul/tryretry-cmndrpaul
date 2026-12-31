@@ -34,7 +34,7 @@ async function play(group, size) {
     for (const [i, s] of lesson.steps.entries()) {
       const tag = `${lesson.id}-${i + 1}`
       try {
-      await page.waitForSelector(`[role=progressbar][aria-valuenow="${i + 1}"]`); await wide(tag); if (process.env.ALL) await shot(tag)
+      await page.waitForSelector(`[role=progressbar][aria-valuenow="${i + 1}"]`); await wide(tag); if (await page.locator('.peek [role=tab]').evaluateAll((l) => l.some((e) => e.scrollWidth > e.clientWidth))) errors.push(`${tag}: table names overlap`); if (process.env.ALL) await shot(tag)
       if (s.t === 'read') { if (s.code) { await btn('Run').click(); await page.waitForSelector(s.fails ? '.note.bad' : isPy ? '.printed' : '.result', { timeout: 20000 }) } }
       else if (s.t === 'choice' || s.t === 'output') {
         const pick = (o) => page.getByRole('radio').filter({ hasText: plain(o.text) }).filter({ has: page.getByText(plain(o.text), { exact: true }) }).first().click()
@@ -64,7 +64,7 @@ async function play(group, size) {
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
     await page.waitForSelector('.finish')
-    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); if (!script.includes({ 'sql-1': 'CREATE VIEW open_loans', 'postgresql-1': 'CREATE VIEW schedule', 'mysql-1': 'CREATE VIEW low_stock', 'python-1': 'cashier(member=True)' }[id])) errors.push('script is incomplete') }
+    if (lesson.file) { await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); if (!script.includes({ 'sql-1': 'CREATE VIEW open_loans', 'sql-2': 'CREATE VIEW data_problems', 'postgresql-1': 'CREATE VIEW schedule', 'mysql-1': 'CREATE VIEW low_stock', 'python-1': 'cashier(member=True)' }[id])) errors.push('script is incomplete') }
   }
 }
 
@@ -177,8 +177,8 @@ async function flow() {
   await page.goto(`${url}#my-courses`); await must(page.getByText('Nothing started yet')); await shot('flow-empty')
   for (const [tab, title] of [['PostgreSQL', 'Introduction to PostgreSQL'], ['MySQL', 'Introduction to MySQL'], ['Python', 'Introduction to Python'], ['SQL', 'Introduction to SQL']]) {
     await page.goto(`${url}#courses`); await page.getByRole('tab', { name: tab, exact: true }).click()
-    if (await page.locator('.card .btn').count() !== 1) errors.push(`${tab}: only Beginner should be open`)
-    await page.locator('.card .btn').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor()
+    if (await page.locator('.card .btn').count() !== (tab === 'SQL' ? 2 : 1)) errors.push(`${tab}: wrong number of open courses`)
+    await page.locator('.card .btn').first().click(); await page.getByRole('heading', { level: 1, name: title }).waitFor()
     if (tab === 'MySQL') { await link('Start lesson 1').click(); await page.getByRole('button', { name: 'Continue' }).click(); await page.locator('.quit').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor() }
   }
   await page.goto(`${url}#jobs`); await page.getByRole('tab', { name: 'Data Scientist' }).click(); await shot('flow-job'); await link('Start this path').click()
