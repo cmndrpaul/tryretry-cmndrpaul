@@ -69,6 +69,12 @@ describe('a page cannot leave its frame', () => {
     expect(origin).toBe('null'); expect(out).toMatchObject({ parent: 'refused', top: 'refused', storage: 'refused', own: 'null', frame: 'refused', open: 'refused', db: 'refused', xhr: 'refused', nav: 'refused' })
     expect(await page.evaluate("[document.title, localStorage.getItem('login'), location.href, document.querySelectorAll('iframe').length]")).toEqual(['Lab', 'secret', 'http://localhost:4999/', 0])
   })
+  it('has no direct line to another computer', async () => {
+    const r = await webPage({ lang: 'web', files: { 'index.html': '<p>a</p>' }, probe: "try { const c = new RTCPeerConnection({ iceServers: [{ urls: 'stun:127.0.0.1:3478' }] }); let found = 0; c.onicecandidate = (e) => { if (e.candidate) found++ }; c.createDataChannel('x'); await c.setLocalDescription(await c.createOffer()); const end = performance.now() + 500; while (performance.now() < end) await new Promise((r) => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0) }); return found ? 'open' : 'refused' } catch { return 'refused' }" })
+    expect(r.value).toBe('"refused"')
+    const inner = await webPage({ lang: 'web', files: { 'index.html': '<iframe name="deep"></iframe><iframe srcdoc="<script>parent.postMessage(typeof RTCPeerConnection, 1)</script>"></iframe>' }, probe: "const f = document.body.appendChild(document.createElement('iframe')), out = []; for (const g of [() => f.contentWindow.RTCPeerConnection, () => window[0].RTCPeerConnection, () => frames[1].RTCPeerConnection, () => deep.RTCPeerConnection, () => window.deep.RTCPeerConnection, () => f.contentDocument.defaultView.RTCPeerConnection]) { try { out.push(typeof g()) } catch { out.push('refused') } } return out" })
+    expect(JSON.parse(inner.value!)).not.toContain('function')
+  })
   it('cannot send false results', async () => {
     const step = { t: 'write', q: '', start: '', solution: '<p>ok</p>', hint: '', done: '', checks: [{ label: 'x', why: 'no', probe: "return text('p') === 'ok'", example: '' }] } as unknown as Step
     const fake = "<p>bad</p><script>const c = new MessageChannel(); parent.postMessage('hello', '*', [c.port2]); setInterval(() => { c.port1.postMessage({ id: 1, value: 'true' }); c.port1.postMessage({ ready: { height: 1, text: '', noApp: false } }); parent.postMessage({ id: 1, value: 'true' }, '*') }, 1)</script>"

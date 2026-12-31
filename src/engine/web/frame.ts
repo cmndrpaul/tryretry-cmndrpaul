@@ -64,6 +64,11 @@ export type ToFrame = { probe: string; id: number } | { ok: number }
   // The history is shared with the app, so a page here may not walk through it.
   for (const k of ['back', 'forward', 'go'] as const) History.prototype[k] = () => { leave(`history.${k}()`) }
   for (const k of ['pushState', 'replaceState'] as const) History.prototype[k] = () => { print(`history.${k} does nothing in the practice space.`, true) }
+  // The content rules stop every request, but not direct lines between browsers. A frame inside this one would bring them back.
+  const cut = (w: object) => { for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection']) Object.defineProperty(w, k, { value: undefined, writable: false, configurable: false }) }
+  cut(W)
+  for (const [C, k] of [[HTMLIFrameElement, 'contentWindow'], [HTMLIFrameElement, 'contentDocument'], [HTMLObjectElement, 'contentWindow'], [HTMLObjectElement, 'contentDocument'], [HTMLEmbedElement, 'getSVGDocument'], [HTMLIFrameElement, 'getSVGDocument'], [HTMLObjectElement, 'getSVGDocument']] as const) if (k in C.prototype) Object.defineProperty(C.prototype, k, k === 'getSVGDocument' ? { value: () => null } : { get: () => null })
+  Object.defineProperty(W, 'length', { value: 0 })
   W.open = (to: unknown) => { leave(String(to)); return null }
   const store = (keep: boolean) => {
     const m = new Map(Object.entries(keep ? setup.saved : {})), save = () => { if (keep) post({ saved: Object.fromEntries(m) }) }
