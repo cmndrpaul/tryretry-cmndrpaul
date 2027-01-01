@@ -244,13 +244,6 @@ const loadProducts = py`def load_products(con, path="products.csv"):
         con.execute(PRODUCTS)
         con.executemany(
             "INSERT OR REPLACE INTO products VALUES (?, ?, ?, ?, ?)", rows)`
-const productOn = py`def product_on(con, code, day):
-    row = con.execute("""SELECT name, category, cents FROM products
-        WHERE code = ? AND valid_from <= ?
-        ORDER BY valid_from DESC LIMIT 1""", (code, day)).fetchone()
-    if row is None:
-        return product_on(con, "?", day)
-    return row`
 const viewFn = py`def make_view(con):
     with con:
         con.execute("""CREATE VIEW IF NOT EXISTS sales_named AS
@@ -262,6 +255,10 @@ const viewFn = py`def make_view(con):
             LEFT JOIN products p ON p.code = s.code AND p.valid_from = (
                 SELECT MAX(valid_from) FROM products
                 WHERE code = s.code AND valid_from <= s.day)""")`
+const unknownFn = py`def unknown_codes(con, day):
+    return con.execute("""SELECT DISTINCT shop, code FROM sales_named
+        WHERE day = ? AND name = 'Unknown product'
+        ORDER BY shop, code""", (day,)).fetchall()`
 const categories = py`def category_totals(con, day):
     return con.execute("""SELECT category, SUM(cents) FROM sales_named
         WHERE day = ? GROUP BY category
@@ -283,13 +280,13 @@ const productsSteps = chain(after(loader), [
     check('All versions are stored', 'Keep every line, also two versions of the same code. The key is `(code, valid_from)`.', 'con = connect(":memory:")\nload_products(con)\nprint(con.execute("SELECT COUNT(*), COUNT(DISTINCT code) FROM products WHERE code != \'?\'").fetchone())\nprint(con.execute("SELECT cents, valid_from FROM products WHERE code = \'P03\' ORDER BY valid_from").fetchall())', mine(loadProducts, ['    rows.append(("?"', '    rows = list({r[0]: r for r in rows}.values())\n    rows.append(("?"'])),
     check('Loading twice changes nothing', 'Use `INSERT OR REPLACE`.', 'con = connect(":memory:")\nload_products(con)\nload_products(con)\nprint(con.execute("SELECT COUNT(*) FROM products WHERE code != \'?\'").fetchone()[0])', mine(loadProducts, ['INSERT OR REPLACE INTO products', 'INSERT INTO products'])),
     check('The unknown row', 'Add the row with code `?`.', 'con = connect(":memory:")\nload_products(con)\nprint(con.execute("SELECT * FROM products WHERE code = \'?\'").fetchall())', mine(loadProducts, ['    rows.append(("?", "Unknown product", "Unknown", 0, "0000-01-01"))\n', ''])) ] },
-  { t: 'build', q: 'Write `product_on(con, code, day)`: `(name, category, cents)` of the version that was valid on `day`. If there is none, return the unknown product.', start: 'def product_on(con, code, day):\n    \n', solution: productOn, hint: 'Newest `valid_from` on or before the day, and `LIMIT 1`.', done: 'The same code gives different answers on different days, and that is correct.', checks: [
-    check('The version of that day', 'Take the newest version with `valid_from` on or before the day. Milk is 1.40 on 3 March and 1.55 from 4 March.', 'con = connect(":memory:")\nload_products(con)\nfor code in ("P03", "P09"):\n    print(product_on(con, code, "2026-03-03"), product_on(con, code, "2026-03-04"))', mine(productOn, ['ORDER BY valid_from DESC', 'ORDER BY valid_from'])),
-    check('Unknown codes', 'A code that is not in the list should give the unknown product, not `None`.', 'con = connect(":memory:")\nload_products(con)\nprint(product_on(con, "P31", "2026-03-03"))', mine(productOn, ['    if row is None:\n        return product_on(con, "?", day)\n', ''])) ] },
   { t: 'build', q: 'Now join every sale to its product. Write `make_view(con)`: a view `sales_named` with `shop`, `day`, `code`, `qty`, `cents`, `name` and `category`.\n\nJoin the version that was valid on the day of the sale (`LEFT JOIN`, with a subquery for the newest `valid_from`). Take the unknown row for the codes without one, using `COALESCE`.', start: 'def make_view(con):\n    with con:\n        con.execute("""CREATE VIEW IF NOT EXISTS sales_named AS\n            ...""")\n', solution: viewFn, hint: '`JOIN products u ON u.code = \'?\'` gives the unknown row to every sale. `COALESCE(p.name, u.name)` picks the real one first.', done: 'Nothing is copied: the view looks up the right version when you ask.', checks: [
     check('Every sale appears once', 'A `LEFT JOIN` to the right version: never two rows for one sale, never none.', `${setupDb}print(con.execute("SELECT COUNT(*), SUM(cents) FROM sales_named").fetchone())`, mine(viewFn, ['LEFT JOIN products p ON p.code = s.code AND p.valid_from = (\n                SELECT MAX(valid_from) FROM products\n                WHERE code = s.code AND valid_from <= s.day)', 'LEFT JOIN products p ON p.code = s.code'])),
     check('Unknown codes keep a name', 'Codes without a product show `Unknown product`.', `${setupDb}print(con.execute("SELECT DISTINCT code, name, category FROM sales_named WHERE code = 'P31'").fetchall())`, mine(viewFn, ['COALESCE(p.name, u.name) AS name', 'p.name AS name'])),
     check('The category of that day', 'Orange juice is `Drinks` on 3 March and `Chilled` on 4 March.', `${setupDb}print(con.execute("SELECT DISTINCT day, category FROM sales_named WHERE code = 'P09' ORDER BY day").fetchall())`, mine(viewFn, ['WHERE code = s.code AND valid_from <= s.day)', 'WHERE code = s.code)'])) ] },
+  { t: 'build', q: 'The report will warn about codes that the list does not know. Write `unknown_codes(con, day)`: a list of `(shop, code)` pairs from `sales_named` for the sales of that day with the unknown product. Each pair once, ordered by shop and code.', start: 'def unknown_codes(con, day):\n    \n', solution: unknownFn, hint: '`SELECT DISTINCT`, and filter on the day and the name.', done: 'Somebody can add the missing code to `products.csv`, and the old sales will find it.', checks: [
+    check('Which code, at which shop', 'Filter on the day that is passed in, and on the name `Unknown product`.', `${setupDb}for d in days_in():\n    print(d, unknown_codes(con, d))`, mine(unknownFn, ['WHERE day = ?', 'WHERE day >= ?'])),
+    check('Each pair once', 'Two lines with the same code at one shop should give one pair.', `${setupDb}con.execute("INSERT INTO sales VALUES ('hill', 'H-9', 1, '2026-03-03', 'P31', 1, 240, 'f')")\nprint(unknown_codes(con, "2026-03-03"))`, mine(unknownFn, ['SELECT DISTINCT', 'SELECT'])) ] },
   { t: 'build', q: 'Write `category_totals(con, day)`: a list of `(category, cents)` for the day, biggest first, and by name when two are equal.', start: 'def category_totals(con, day):\n    \n', solution: categories, hint: 'GROUP BY on the view, then `ORDER BY SUM(cents) DESC, category`.', done: 'A report that says what sold, and in what order.', checks: [
     check('Per category, biggest first', 'Sum per category and order from high to low.', `${setupDb}print(category_totals(con, "2026-03-05"))`, mine(categories, ['ORDER BY SUM(cents) DESC, category', 'ORDER BY category'])),
     check('Only that day', 'Filter on the day that is passed in.', `${setupDb}print(category_totals(con, "2026-03-02"), category_totals(con, "2026-03-09"))`, mine(categories, ['WHERE day = ? GROUP BY', 'WHERE day >= ? GROUP BY'])) ] },

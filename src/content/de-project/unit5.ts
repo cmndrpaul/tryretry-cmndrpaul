@@ -40,9 +40,7 @@ const warningsFn = py`def day_warnings(con, day, closing):
     for shop, count in con.execute("""SELECT shop, COUNT(*) FROM refused
             WHERE day = ? GROUP BY shop ORDER BY shop""", (day,)):
         warnings.append(f"{SHOPS[shop]}: {count} refused line(s)")
-    for shop, code in con.execute("""SELECT DISTINCT shop, code
-            FROM sales_named WHERE day = ? AND name = 'Unknown product'
-            ORDER BY shop, code""", (day,)):
+    for shop, code in unknown_codes(con, day):
         warnings.append(f"{SHOPS[shop]}: unknown product {code}")
     return warnings`
 
@@ -69,7 +67,7 @@ print("Warnings:" if warnings else "No warnings", *warnings)`),
     check('The differences of the week', 'Only shops whose numbers differ belong in the list.', `${week}c = read_closing()\nfor d in days_in():\n    print(d, mismatches(con, d, c))`, mine(mismatchFn, ['ours[shop] != closing[shop, day]', 'ours[shop] > closing[shop, day]'])),
     check('No typed number, no mismatch', 'A shop without a typed total cannot differ. Skip it.', `${week}print(mismatches(con, "2026-03-03", {}))`, mine(mismatchFn, ['if (shop, day) in closing and ours[shop] != closing[shop, day]', 'if ours[shop] != closing.get((shop, day), 0)'])),
     check('euros', 'Two decimals, with the minus sign for refunds.', 'print(euros(2890), euros(-320), euros(5))', mine(mismatchFn, ['f"{cents / 100:.2f}"', 'str(cents / 100)'])) ] },
-  { t: 'build', q: 'Write `day_warnings(con, day, closing)`: a list of sentences, in this order. Each starts with the shop name.\n\n`<Shop>: no file for <day>, newest is <day>`\n`<Shop>: till lines 1.00, manager typed 2.00`\n`<Shop>: <n> refused line(s)`\n`<Shop>: unknown product <code>`', start: 'def day_warnings(con, day, closing):\n    warnings = []\n    \n    return warnings\n', solution: warningsFn, hint: 'Four loops, one for each kind. The last two are short queries on `refused` and `sales_named`.', done: 'One list that says everything that is not in order.', checks: [
+  { t: 'build', q: 'Write `day_warnings(con, day, closing)`: a list of sentences, in this order. Each starts with the shop name.\n\n`<Shop>: no file for <day>, newest is <day>`\n`<Shop>: till lines 1.00, manager typed 2.00`\n`<Shop>: <n> refused line(s)`\n`<Shop>: unknown product <code>`', start: 'def day_warnings(con, day, closing):\n    warnings = []\n    \n    return warnings\n', solution: warningsFn, hint: 'Four loops, one for each kind. The third is a short query on `refused`, and `unknown_codes` does the fourth.', done: 'One list that says everything that is not in order.', checks: [
     check('A quiet day has no warnings', 'Only real problems belong in the list.', `${week}print(day_warnings(con, "2026-03-02", read_closing()))`, mine(warningsFn, ['    return warnings', '    return warnings or ["all fine"]'])),
     check('The week in sentences', 'Compare the text and the order with the task.', `${week}c = read_closing()\nfor d in days_in():\n    print(d, day_warnings(con, d, c))`, mine(warningsFn, ['warnings.append(f"{SHOPS[shop]}: {count} refused line(s)")', 'warnings.append(f"{shop}: {count} refused line(s)")'])) ] },
   fix('This check for stale shops never warns, because it compares a date with the newest day of **any** shop. Fix `stale`: a shop is stale when its own newest day is older than `day`.', { start: py`def stale(newest, day):
@@ -88,7 +86,7 @@ print([])`] ] }),
   ask('The closing total of Hillview differs by 6.30 on 4 March. What should the program do?', [
     ['Report both numbers and let a person decide', 'The program cannot know whether the till or the typing is wrong.'],
     ['Change the till total to match the typed one', 'That hides a fault, and no line in the database would explain the number.'],
-    ['Leave out Hillview from the report', 'Then the whole day of one shop is missing for a difference that is easy to show.'] ])
+    ['Leave out Hillview from the report', 'Then the whole day of one shop is missing for a difference that one sentence can show.'] ])
 ])
 
 const part5: Unit['lessons'][number] = { id: 'de-project-8', title: 'Check against the truth', summary: 'Missing, different, refused, unknown', file: 'daily_sales_part5.py', built: 'morning checks', uses: ['de-project-3', 'de-project-4', 'de-project-6', 'de-project-7'], ending: py`con = connect()

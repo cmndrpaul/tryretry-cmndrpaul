@@ -203,7 +203,7 @@ const look: Unit['lessons'][number] = { id: 'de-project-2', title: 'Look before 
     ['A corrected version of the same day, sent again', 'Tills and shop staff resend a day after fixing a mistake. The newest version should win.'],
     ['A second batch of sales of the same day', 'Then the two files would hold different receipts. Open both and compare: the receipts are the same.'],
     ['A copy that can be added to the first', 'Adding both would count the whole day twice.'] ]),
-  write('Invisible things break programs. For each file in `inbox` in name order, print a line `<name> starts with a BOM` when the file begins with the three BOM bytes, and `<name> blank lines: <n>` when it has blank lines.', { start: py`from pathlib import Path
+  write('Invisible things break programs. A **BOM** is a mark of three bytes that some programs put at the start of a text file.\n\nFor each file in `inbox` in name order, print a line `<name> starts with a BOM` when the file begins with the three BOM bytes, and `<name> blank lines: <n>` when it has blank lines.', { start: py`from pathlib import Path
 
 for path in sorted(Path("inbox").iterdir()):
     text = path.read_bytes()
