@@ -482,6 +482,20 @@
       "steps": "read build build build build build read choice"
      }
     ]
+   },
+   {
+    "title": "Hand it over",
+    "lessons": [
+     {
+      "id": "de-project-build",
+      "title": "Hand over the pipeline",
+      "summary": "One command, a report and a README",
+      "project": true,
+      "file": "daily_sales.py",
+      "built": "daily sales pipeline",
+      "steps": "read choice build build build build fix choice choice"
+     }
+    ]
    }
   ]
  },
