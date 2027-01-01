@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readAll, readCourse } from '../src/content/all.ts'
 import { cards, careers, courses, languages, lessonsOf, needs } from '../src/content/catalog.ts'
@@ -11,6 +12,7 @@ import { runPython } from '../src/engine/python.ts'
 import { missing, type Progress } from '../src/lib/progress.ts'
 import { agrees, my, python, runIn, tableOf } from './harness.ts'
 import { cases } from './mysql-cases.ts'
+import { bank, programs, refused } from './mysql-programs.ts'
 
 const sql1 = await readCourse('sql-1')
 const run = (sql: string, from = seed) => runIn('postgres', from, sql)
@@ -156,4 +158,20 @@ describe('what has to be finished first', () => {
   it('opens only after the last lesson and project', () => { const all = lessonsOf(courses['sql-1']).length; for (let n = 0; n < all; n++) expect(missing(after(n), 'sql-2'), `${n} lessons`).toEqual(['sql-1']); expect(missing(after(all), 'sql-2')).toEqual([]) })
   it('names real courses and never goes in a circle', () => { const walk = (id: string, seen: string[]): void => { expect(cards[id], id).toBeTruthy(); expect(seen).not.toContain(id); needs(id).forEach((x) => walk(x, [...seen, id])) }; Object.keys(cards).forEach((id) => walk(id, [])) })
   it('never asks a job path for something its steps do not lead to', () => { for (const k of careers) k.path.forEach((c, i) => { const have = new Set<string>(); const add = (id: string) => { have.add(id); needs(id).forEach(add) }; k.path.slice(0, i).forEach((x) => add(x.id)); const lang = /^(.+)-\d$/.exec(c.id)?.[1]; for (const n of needs(c.id)) if (!lang || !n.startsWith(lang)) expect([...have], `${k.id}: ${c.id}`).toContain(n) }) })
+})
+
+describe('MySQL programs, transactions, indexes and rights', () => {
+  const real = JSON.parse(readFileSync(new URL('mysql-programs.json', import.meta.url), 'utf8')) as { error?: string; rows?: string[][] }[]
+  const loose = (rows: (string | null)[][]) => rows.map((r) => r.map((v, i) => (r.length === 15 && i === 6 ? 'an estimate' : (v === null ? 'NULL' : /^-?\d+\.\d+$/.test(v) ? String(+v) : v.replaceAll('bank', 'DB')))))
+  it('has an answer of the real server for every script', () => { expect(real).toHaveLength(programs.length) })
+  programs.forEach((sql, i) => it(`${i} ${sql.replace(/\s+/g, ' ').slice(0, 90)}`, async () => {
+    const r = await runMysql(await my(), bank, sql.replaceAll('DB.', 'bank.')), { error, rows = [] } = real[i]
+    if (error) { expect(r.ok, sql).toBe(false); if (!r.ok) { expect(r.error.hint?.split(':')[0], `${sql}\n${r.error.code} ${r.error.message}`).toBe(error); expect(explainError(r.error, sql, {}, 'mysql').title).not.toMatch(/reported an error/) } return }
+    expect(r, sql).toMatchObject({ ok: true })
+    if (r.ok) { const mine = loose(r.table?.rows ?? []); expect(mine, sql).toEqual(loose(rows.slice(rows.length - mine.length))); expect(mine.length > 0).toBe(rows.length > 0) }
+  }))
+  refused.forEach((sql) => it(`says no to ${sql.replace(/\s+/g, ' ').slice(0, 90)}`, async () => {
+    const r = await runMysql(await my(), bank, sql); expect(r.ok, sql).toBe(false)
+    if (!r.ok) expect(r.error.code, `${r.error.message} ${sql}`).toMatch(/^MY0/)
+  }))
 })

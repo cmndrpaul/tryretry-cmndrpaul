@@ -1121,6 +1121,206 @@
   ]
  },
  {
+  "id": "mysql-3",
+  "title": "Advanced MySQL",
+  "blurb": "Look after the money of a small bank. You make slow queries fast, keep transfers safe when things break or happen twice, put rules and programs into the database, and build a transfer system of your own. Know joins, subqueries, views and keys before you start, as in Intermediate MySQL.",
+  "outcomes": [
+   "Read a query plan and make slow queries fast",
+   "Keep money safe with transactions and locks",
+   "Let triggers keep history and refuse bad changes",
+   "Write procedures and functions that handle errors",
+   "Give each program only the rights it needs",
+   "Build bank transfers that never lose money"
+  ],
+  "lang": "mysql",
+  "units": [
+   {
+    "title": "Find rows fast",
+    "lessons": [
+     {
+      "id": "mysql-3-1",
+      "title": "How MySQL finds a row",
+      "summary": "Sorted tables, and your first index",
+      "steps": "read choice read build read build read build"
+     },
+     {
+      "id": "mysql-3-2",
+      "title": "Read the plan",
+      "summary": "EXPLAIN shows how MySQL will search",
+      "steps": "read choice choice read match build build choice"
+     },
+     {
+      "id": "mysql-3-3",
+      "title": "Two columns, one index",
+      "summary": "The order of the columns decides",
+      "steps": "read choice choice read write build build choice"
+     },
+     {
+      "id": "mysql-3-4",
+      "title": "What an index costs",
+      "summary": "Covering indexes, and too many of them",
+      "steps": "read choice build fix read choice build choice"
+     },
+     {
+      "id": "mysql-3-5",
+      "title": "When an index cannot help",
+      "summary": "Small changes to a WHERE, large effect",
+      "steps": "read choice fix fix read choice write choice"
+     }
+    ]
+   },
+   {
+    "title": "All or nothing",
+    "lessons": [
+     {
+      "id": "mysql-3-6",
+      "title": "Between two statements",
+      "summary": "What an error leaves behind",
+      "steps": "read choice write read choice output fix"
+     },
+     {
+      "id": "mysql-3-7",
+      "title": "Saved without asking",
+      "summary": "Implicit commits, and SAVEPOINT",
+      "steps": "read output write read blank build output"
+     },
+     {
+      "id": "mysql-3-8",
+      "title": "Take money only if it is there",
+      "summary": "One safe UPDATE, and ROW_COUNT()",
+      "steps": "read output write read fix build choice"
+     },
+     {
+      "id": "mysql-3-9",
+      "title": "Two connections at once",
+      "summary": "Old numbers, and REPEATABLE READ",
+      "steps": "read choice fix read choice match write"
+     },
+     {
+      "id": "mysql-3-10",
+      "title": "Look, and lock",
+      "summary": "SELECT ... FOR UPDATE",
+      "steps": "read choice write order choice read write"
+     },
+     {
+      "id": "mysql-3-11",
+      "title": "When two wait for each other",
+      "summary": "Deadlock 1213 and timeout 1205",
+      "steps": "read choice write read choice match choice write"
+     },
+     {
+      "id": "mysql-3-project",
+      "title": "After a bad night",
+      "summary": "Seven real questions, little help",
+      "project": true,
+      "steps": "read write write write write build build choice"
+     }
+    ]
+   },
+   {
+    "title": "Rules that run by themselves",
+    "lessons": [
+     {
+      "id": "mysql-3-12",
+      "title": "Your first trigger",
+      "summary": "A history that nobody can forget",
+      "steps": "read match blank output build build choice"
+     },
+     {
+      "id": "mysql-3-13",
+      "title": "A trigger with several steps",
+      "summary": "BEGIN, END, IF, and the DELIMITER",
+      "steps": "read choice output build read build choice"
+     },
+     {
+      "id": "mysql-3-14",
+      "title": "A trigger that says no",
+      "summary": "SIGNAL, and changing NEW",
+      "steps": "read choice build build read build build"
+     },
+     {
+      "id": "mysql-3-15",
+      "title": "What triggers hide",
+      "summary": "Limits, surprises, and when to use none",
+      "steps": "read build choice output read match choice"
+     }
+    ]
+   },
+   {
+    "title": "Programs in the database",
+    "lessons": [
+     {
+      "id": "mysql-3-16",
+      "title": "Your first procedure",
+      "summary": "CREATE PROCEDURE and CALL",
+      "steps": "read blank build output build choice choice"
+     },
+     {
+      "id": "mysql-3-17",
+      "title": "Variables and decisions",
+      "summary": "DECLARE, SELECT ... INTO, OUT",
+      "steps": "read output choice read build build order"
+     },
+     {
+      "id": "mysql-3-18",
+      "title": "When something goes wrong",
+      "summary": "Handlers with ROLLBACK and RESIGNAL",
+      "steps": "read read choice blank build build choice"
+     },
+     {
+      "id": "mysql-3-19",
+      "title": "Functions of your own",
+      "summary": "One value back, inside any query",
+      "steps": "read choice build output build write match"
+     },
+     {
+      "id": "mysql-3-20",
+      "title": "Who may do what",
+      "summary": "An app that can only call your procedure",
+      "steps": "read build choice build build choice read"
+     }
+    ]
+   },
+   {
+    "title": "A bank you can trust",
+    "lessons": [
+     {
+      "id": "mysql-3-21",
+      "title": "Both sides of a payment",
+      "summary": "Double-entry bookkeeping",
+      "steps": "read build write build output choice"
+     },
+     {
+      "id": "mysql-3-22",
+      "title": "The nightly check",
+      "summary": "Reversals, a check view, and events",
+      "steps": "build write build build choice choice choice"
+     },
+     {
+      "id": "mysql-3-23",
+      "title": "Never twice",
+      "summary": "The same request can come again",
+      "steps": "read choice build read build choice choice"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "mysql-3-build",
+      "title": "Build a bank that loses nothing",
+      "summary": "Safe transfers, history, checks and rights",
+      "project": true,
+      "file": "my-safe-bank.sql",
+      "built": "bank transfer system",
+      "steps": "read build build build build build build build build build build choice"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "pandas",
   "title": "pandas",
   "blurb": "Work with whole tables in Python: load them, find what is wrong, repair it honestly, and answer real questions. You work for the travel office of a city and turn messy survey answers into a clean dataset. Know lists, dictionaries, functions and simple errors in Python before you start.",
