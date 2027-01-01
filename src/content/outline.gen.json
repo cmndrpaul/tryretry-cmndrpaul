@@ -1515,6 +1515,200 @@
   ]
  },
  {
+  "id": "pipelines",
+  "title": "Pipelines",
+  "blurb": "Fetch, clean and load data on a schedule, and recover when a step fails. You work for a company with charging stations for electric cars, and build the program that brings its data together every night. Know Python files, errors and dataclasses, and SQL joins and totals before you start.",
+  "outcomes": [
+   "Read imperfect files and web APIs without losing a row",
+   "Retry what is worth a retry, and stop at the rest",
+   "Load into a database so that a second run changes nothing",
+   "Keep bad rows apart, with the reason",
+   "Recover at the step that failed, and repeat old days",
+   "Build a pipeline that checks itself and logs every run"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "From a file to clean records",
+    "lessons": [
+     {
+      "id": "pipelines-1",
+      "title": "What a pipeline is",
+      "summary": "Extract, transform, load",
+      "steps": "read match write read choice read choice order fix"
+     },
+     {
+      "id": "pipelines-2",
+      "title": "Files that are not perfect",
+      "summary": "Encodings, separators, missing columns",
+      "steps": "read write read output read write write fix"
+     },
+     {
+      "id": "pipelines-3",
+      "title": "JSON and JSON Lines",
+      "summary": "Data with a shape, one object per line",
+      "steps": "read write read blank choice write fix"
+     },
+     {
+      "id": "pipelines-4",
+      "title": "Clean records",
+      "summary": "Types, exact money, empty values",
+      "steps": "read output write read write read write"
+     },
+     {
+      "id": "pipelines-5",
+      "title": "One time for everyone",
+      "summary": "UTC, offsets and summer time",
+      "steps": "read output write read fix read write write"
+     }
+    ]
+   },
+   {
+    "title": "Fetching from an API",
+    "lessons": [
+     {
+      "id": "pipelines-6",
+      "title": "Ask an API",
+      "summary": "Requests, status codes and a secret key",
+      "steps": "read write read write choice read fix read match"
+     },
+     {
+      "id": "pipelines-7",
+      "title": "Page after page",
+      "summary": "Cursors, and data that is quietly missing",
+      "steps": "read choice write fix read output write"
+     },
+     {
+      "id": "pipelines-8",
+      "title": "Try again, but wisely",
+      "summary": "Timeouts, retries and backoff",
+      "steps": "read write read blank write read write choice"
+     },
+     {
+      "id": "pipelines-9",
+      "title": "Keep the raw data",
+      "summary": "Save first, change later, never half a file",
+      "steps": "read choice write read fix read write"
+     }
+    ]
+   },
+   {
+    "title": "Loading it safely",
+    "lessons": [
+     {
+      "id": "pipelines-10",
+      "title": "Check every row",
+      "summary": "Rules, reasons and a place for bad rows",
+      "steps": "read write read write output read fix"
+     },
+     {
+      "id": "pipelines-11",
+      "title": "Load into SQLite",
+      "summary": "sqlite3, placeholders and commit",
+      "steps": "read read write fix read fix write"
+     },
+     {
+      "id": "pipelines-12",
+      "title": "Run it twice",
+      "summary": "Loads that add nothing the second time",
+      "steps": "read read write choice fix read write"
+     },
+     {
+      "id": "pipelines-13",
+      "title": "All or nothing",
+      "summary": "Transactions and rollback",
+      "steps": "read output read fix write choice write"
+     }
+    ]
+   },
+   {
+    "title": "New days, old days and failures",
+    "lessons": [
+     {
+      "id": "pipelines-14",
+      "title": "Only what is new",
+      "summary": "Remember how far you got",
+      "steps": "read read write read fix write read write"
+     },
+     {
+      "id": "pipelines-15",
+      "title": "Fill the gaps",
+      "summary": "Backfill days that were missed",
+      "steps": "read write fix read write write choice"
+     },
+     {
+      "id": "pipelines-16",
+      "title": "Steps that depend on each other",
+      "summary": "Find the order, skip what cannot run",
+      "steps": "read write read fix output write"
+     },
+     {
+      "id": "pipelines-17",
+      "title": "Write it down",
+      "summary": "Logs and a table of runs",
+      "steps": "read output write read write fix choice"
+     },
+     {
+      "id": "pipelines-18",
+      "title": "Go on where it stopped",
+      "summary": "Resume after a failed step",
+      "steps": "read write write fix choice choice"
+     }
+    ]
+   },
+   {
+    "title": "Running it without you",
+    "lessons": [
+     {
+      "id": "pipelines-19",
+      "title": "On a schedule",
+      "summary": "Cron lines, time zones and a lock",
+      "steps": "read match write write read choice read write choice"
+     },
+     {
+      "id": "pipelines-20",
+      "title": "Alerts and freshness",
+      "summary": "Find out before somebody else does",
+      "steps": "read output write write read write fix choice"
+     },
+     {
+      "id": "pipelines-21",
+      "title": "Settings and tests",
+      "summary": "Secrets outside, tests without the internet",
+      "steps": "read write write choice read write write fix"
+     },
+     {
+      "id": "pipelines-22",
+      "title": "Bigger tools",
+      "summary": "Airflow and friends, for reading",
+      "steps": "read choice match write write read fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Your pipeline",
+    "lessons": [
+     {
+      "id": "pipelines-project",
+      "title": "Practice: the partner's files",
+      "summary": "Gridley's files into one database",
+      "project": true,
+      "steps": "write write write write write write choice"
+     },
+     {
+      "id": "pipelines-build",
+      "title": "Build the nightly charging pipeline",
+      "summary": "Fetch, clean, load, resume and report",
+      "project": true,
+      "file": "my_charging_pipeline.py",
+      "built": "nightly charging pipeline",
+      "steps": "read build build build build build build build build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "postgresql-1",
   "title": "Introduction to PostgreSQL",
   "blurb": "Learn the free database behind many modern apps. You question the data of a bike rental, then design a clinic database that makes double bookings impossible.",
