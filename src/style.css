@@ -17,7 +17,9 @@
 }
 @layer components {
   .field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; color: var(--accent); pointer-events: none; }
-  .wrap { max-width: 1152px; margin-inline: auto; padding-inline: 16px; }
+  /* The same 1240px of content and side space as the portfolio. Phones and tablets keep 16px. */
+  :root { --side: 16px; } @media (min-width: 1024px) { :root { --side: clamp(24px, 4vw, 48px); } }
+  .wrap { max-width: calc(1240px + 2 * var(--side)); margin-inline: auto; padding-inline: var(--side); }
   .sr { @apply sr-only; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px; font: 700 16px var(--head); background: var(--accent); color: var(--on-accent); border-radius: 10px; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent), #000 38%); }
@@ -37,7 +39,7 @@
   @media (prefers-reduced-transparency: reduce) { .top[data-scrolled] { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   .top[data-scrolled] .wrap { min-height: var(--top-small); }
   .top .wrap { transition: min-height .24s var(--calm); display: flex; align-items: center; gap: 4px 22px; min-height: var(--top); font-weight: 600; font-size: 15px; }
-  .links { display: flex; gap: 4px 20px; } .links i, .nav > .btn, .burger { display: none; } .top a[aria-current] { color: var(--accent); } .top a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; } .top a:hover { color: var(--accent); } .top a b { background: var(--accent); color: var(--on-accent); border-radius: 9px; padding: 0 7px; font-size: 13px; }
+  .links { display: flex; gap: 4px 20px; white-space: nowrap; } @media (max-width: 1023px) { .stats > :not(.bump) { display: none; } } .links i, .nav > .btn, .burger { display: none; } .top a[aria-current] { color: var(--accent); } .top a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; } .top a:hover { color: var(--accent); } .top a b { background: var(--accent); color: var(--on-accent); border-radius: 9px; padding: 0 7px; font-size: 13px; }
   .logo { font: 700 21px var(--head); } .stats { margin-left: auto; display: flex; gap: 16px; white-space: nowrap; }
   .mode { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; } @media (hover: hover) { .mode:hover { background: var(--card); } }
   .site { font-size: 14px; color: #c6d0e2; background: light-dark(#0b1e3f, #0b1120); border-top: 1px solid light-dark(transparent, #2a3448); } .site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; min-height: 58px; padding-block: 4px; } .site nav { display: flex; gap: 20px; }
