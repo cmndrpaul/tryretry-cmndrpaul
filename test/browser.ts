@@ -16,7 +16,7 @@ export const browser = () => going ??= (async () => {
     const path = new URL(r.request().url()).pathname, file = pictureFile(path)
     if (path === '/') return r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><meta charset="utf-8"><title>Lab</title><body><script src="/lab.js"></script>' })
     if (path === '/lab.js') return r.fulfill({ contentType: 'text/javascript', body: code })
-    return path.startsWith('/images/') && existsSync(file) ? r.fulfill({ body: readFileSync(file) }) : r.abort()
+    return path.startsWith('/images/') && existsSync(file) ? r.fulfill({ body: readFileSync(file) }) : path.startsWith('/images/') ? r.fulfill({ status: 404, body: '' }) : r.abort()
   })
   const page = await context.newPage(); page.on('pageerror', (e: Error) => { console.error(e) }); await page.goto(home)
   return { page, fresh: async () => (await b.newContext({ offline: true })).newPage(), close: () => b.close() }

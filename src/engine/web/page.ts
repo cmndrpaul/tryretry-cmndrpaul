@@ -90,6 +90,7 @@ const wrap = (probe: string, react: boolean) => {
 }
 /** Is the connection to blame for a picture that did not load? A picture that does not exist is the learner's own mistake. */
 const lostOnTheWay = async (src: string) => {
+  if (!src.startsWith(new URL('images/', document.baseURI).href)) return false
   try { const r = await fetch(src, { cache: 'reload' }); return r.ok ? /^image\//.test(r.headers.get('content-type') ?? '') : r.status !== 404 } catch { return true }
 }
 const TRIES = 4
