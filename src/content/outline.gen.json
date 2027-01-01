@@ -3044,5 +3044,199 @@
     ]
    }
   ]
+ },
+ {
+  "id": "warehousing",
+  "title": "Warehousing",
+  "blurb": "Keep years of data ready for reports. You work for a company with snack machines, turn messy files into facts and dimensions, remember every move of a machine, and build a warehouse whose load can run twice. Know joins, GROUP BY, WITH, CREATE TABLE and primary keys before you start, as Data modeling teaches them.",
+  "outcomes": [
+   "Turn the tables of an app into facts and dimensions",
+   "Keep the history of things that change",
+   "Load new, late and corrected data without doubling it",
+   "Prove with checks that the numbers are right",
+   "Keep reports quick with summaries and partitions",
+   "Build a warehouse with three years of sales"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "A database for questions",
+    "lessons": [
+     {
+      "id": "warehousing-1",
+      "title": "Two different jobs",
+      "summary": "Why reports leave the app database",
+      "steps": "read write read match choice read choice"
+     },
+     {
+      "id": "warehousing-2",
+      "title": "Facts and dimensions",
+      "summary": "The star that reports love",
+      "steps": "read match write write read choice build"
+     },
+     {
+      "id": "warehousing-3",
+      "title": "The grain",
+      "summary": "Say what one fact row is",
+      "steps": "read choice read fix choice build write"
+     },
+     {
+      "id": "warehousing-4",
+      "title": "A table of days",
+      "summary": "The calendar every warehouse has",
+      "steps": "read write read blank choice build write"
+     }
+    ]
+   },
+   {
+    "title": "Facts of every kind",
+    "lessons": [
+     {
+      "id": "warehousing-5",
+      "title": "Keys and unknown rows",
+      "summary": "Own numbers, and no empty links",
+      "steps": "read choice read read build write choice"
+     },
+     {
+      "id": "warehousing-6",
+      "title": "Small facts without a home",
+      "summary": "Receipt numbers and little flags",
+      "steps": "read write read match build fix choice"
+     },
+     {
+      "id": "warehousing-7",
+      "title": "What you may add up",
+      "summary": "Money, stock levels and percentages",
+      "steps": "read choice write build read fix match"
+     },
+     {
+      "id": "warehousing-8",
+      "title": "Work that takes days",
+      "summary": "One row that grows with each step",
+      "steps": "read match write build build write choice"
+     },
+     {
+      "id": "warehousing-9",
+      "title": "What did not happen",
+      "summary": "Fact tables without a number",
+      "steps": "read choice write build write choice"
+     },
+     {
+      "id": "warehousing-10",
+      "title": "One meaning for everybody",
+      "summary": "Compare two fact tables",
+      "steps": "read choice fix read write write"
+     }
+    ]
+   },
+   {
+    "title": "Dimensions with a memory",
+    "lessons": [
+     {
+      "id": "warehousing-11",
+      "title": "Overwrite or remember",
+      "summary": "Slowly changing dimensions",
+      "steps": "read match read write write write choice"
+     },
+     {
+      "id": "warehousing-12",
+      "title": "A new version",
+      "summary": "Compare, close, add",
+      "steps": "read build read write read build build order"
+     },
+     {
+      "id": "warehousing-13",
+      "title": "The version of that day",
+      "summary": "Which row does a sale belong to?",
+      "steps": "read output blank fix build choice"
+     },
+     {
+      "id": "warehousing-14",
+      "title": "When things arrive late",
+      "summary": "Old sales and unknown machines",
+      "steps": "read choice write read build build choice"
+     }
+    ]
+   },
+   {
+    "title": "The nightly load",
+    "lessons": [
+     {
+      "id": "warehousing-15",
+      "title": "First take everything in",
+      "summary": "Raw files, clean rows, three layers",
+      "steps": "read match build read write build choice"
+     },
+     {
+      "id": "warehousing-16",
+      "title": "Loads that can run twice",
+      "summary": "The same night, the same result",
+      "steps": "read read output build read build read build"
+     },
+     {
+      "id": "warehousing-17",
+      "title": "Only what is new",
+      "summary": "Watermarks and MERGE",
+      "steps": "read choice write build read blank build choice"
+     },
+     {
+      "id": "warehousing-18",
+      "title": "Trust, but check",
+      "summary": "Queries that look for trouble",
+      "steps": "read match write write read write build choice"
+     }
+    ]
+   },
+   {
+    "title": "Reports that stay quick",
+    "lessons": [
+     {
+      "id": "warehousing-19",
+      "title": "Totals of totals",
+      "summary": "ROLLUP and stored summaries",
+      "steps": "read output read write blank read build choice"
+     },
+     {
+      "id": "warehousing-20",
+      "title": "One drawer for each month",
+      "summary": "Partitions, and saying goodbye to old data",
+      "steps": "read build read fix read build choice"
+     },
+     {
+      "id": "warehousing-21",
+      "title": "Columns instead of rows",
+      "summary": "What cloud warehouses do differently",
+      "steps": "read choice read match choice write read write choice"
+     },
+     {
+      "id": "warehousing-22",
+      "title": "Clear, traceable, careful",
+      "summary": "Names, notes and personal data",
+      "steps": "read build match read choice build build"
+     },
+     {
+      "id": "warehousing-project",
+      "title": "A week of requests",
+      "summary": "Seven jobs, with little help",
+      "project": true,
+      "steps": "write write build write fix build choice"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "warehousing-build",
+      "title": "Build the warehouse",
+      "summary": "Three years of sales, ready for reports",
+      "project": true,
+      "file": "my-sales-warehouse.sql",
+      "built": "data warehouse",
+      "steps": "read match build build build build build build build build build build build build write write write choice choice read"
+     }
+    ]
+   }
+  ]
  }
 ]
