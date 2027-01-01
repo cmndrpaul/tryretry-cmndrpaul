@@ -90,6 +90,12 @@ export function courseProgress(p: Progress, id: string) {
 export const finished = (p: Progress, id: string) => { if (!courses[id]) return false; if (p.certs[id]) return true; const c = courseProgress(p, id); return c.done === c.total }
 /** Courses that must be finished first. An empty list means the course is open. */
 export const missing = (p: Progress, id: string) => (finished(p, id) ? [] : needs(id).filter((x) => !finished(p, x)))
+/** Lessons open one after another. This is the lesson to finish first, or nothing when the lesson is open. Finished lessons stay open. */
+export const before = (p: Progress, course: string, lesson: string) => {
+  if (p.lessons[lesson] || finished(p, course)) return
+  const { next } = courseProgress(p, course)
+  return next?.id === lesson ? undefined : next
+}
 export const reviewIds = (p: Progress) => Object.keys(p.steps).filter((id) => {
   if (!p.steps[id].review) return false
   const [l, i] = id.split(':'), course = findLesson(l)?.course.id

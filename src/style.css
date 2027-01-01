@@ -65,7 +65,7 @@
 
   .langs li a.shut { background: var(--bg); color: var(--ink); border: 1.5px dashed color-mix(in srgb, var(--dim) 55%, transparent); } .langs li a.shut :is(span, svg) { color: var(--dim); } .langs li a.shut b { color: inherit; } .langs li a.shut:hover { background: var(--card); }
   .locked { display: grid; gap: 12px; justify-items: start; max-width: 520px; } .locked > p:first-child { display: flex; gap: 9px; align-items: flex-start; } .locked > p > svg { flex: none; margin-top: 3px; } .empty .locked svg { display: none; } .empty .locked .where { max-width: 380px; grid-template-columns: minmax(80px, 1fr) auto; } .locked .where { margin: 0; width: 100%; } .empty .locked { margin-inline: auto; justify-items: center; }
-  .soon span { text-align: center; } a.soon:hover { color: var(--accent); } .path a:not([href]) { cursor: default; opacity: .75; }
+  .soon span { text-align: center; } a.soon:hover { color: var(--accent); } .path .shut a > :not(.node) { opacity: .75; } .path .shut a .node { color: var(--dim); }
   .langs li > * { height: 100%; } .langs li a { border: 1.5px solid transparent; }
   @media (min-width: 561px) { .langs article { display: grid; grid-row: span 5; grid-template-rows: subgrid; } .langs > div { row-gap: 6px; } .langs ol { grid-row: span 4; grid-template-rows: subgrid; } }
   @media (min-width: 561px) and (max-width: 860px) { .langs article { padding-bottom: 14px; } }
@@ -111,7 +111,8 @@
   .course aside .where { grid-template-columns: 1fr auto; } .course aside .bar { background: #2b4470; } .course aside .bar i { background: var(--gold); } .course aside .btn { background: var(--gold); color: #0b1e3f; box-shadow: 0 3px 0 #a98a34; }
   .course section + section { margin-top: 20px; } .course section h2 { font-size: 21px; margin-bottom: 8px; }
   .path { background: var(--card); border-radius: 16px; padding: 6px 0; } .path li { position: relative; } .path li:not(:last-child)::before { content: ''; position: absolute; left: 32px; top: 42px; bottom: -14px; width: 3px; background: var(--line); } .path li.done:not(:last-child)::before { background: var(--good); }
-  .path a { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 16px; min-height: 56px; position: relative; } .path a:hover b { color: var(--accent); }
+  .path a { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 16px; min-height: 56px; position: relative; } .path li:not(.shut) a:hover b { color: var(--accent); }
+  .rule { color: var(--dim); font-size: 15px; margin-bottom: 14px; }
   .node { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tray); font: 700 15px var(--head); } .done .node { background: var(--good); color: var(--card); } .next .node { background: var(--accent); color: var(--on-accent); }
   .path b { font: 700 17px/1.3 var(--head); display: block; } .path small { display: block; line-height: 1.35; } .path i { font-style: normal; font-size: 14px; color: var(--dim); white-space: nowrap; }
 
@@ -229,12 +230,12 @@
   :is(.btn, .run):hover::after { background-position: -30% 0; transition: background-position .75s ease-out; }
   .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 color-mix(in srgb, var(--accent), #000 38%), 0 14px 20px -10px color-mix(in srgb, var(--accent) 70%, transparent); } .btn.quiet:hover:not(:disabled) { box-shadow: 0 3px 0 var(--accent); }
   .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: none; transition-duration: .06s; }
-  .btn:hover svg, .path a:hover i, .langs li a:hover svg, .track button:last-child:hover:not(:disabled) svg, .arrows button:last-child:hover:not(:disabled) svg { transform: translateX(4px); } .path i { transition: transform .3s var(--ease); } .track button:first-child:hover:not(:disabled) svg, .arrows button:first-child:hover:not(:disabled) svg { transform: translateX(-4px); }
+  .btn:hover svg, .path li:not(.shut) a:hover i, .langs li a:hover svg, .track button:last-child:hover:not(:disabled) svg, .arrows button:last-child:hover:not(:disabled) svg { transform: translateX(4px); } .path i { transition: transform .3s var(--ease); } .track button:first-child:hover:not(:disabled) svg, .arrows button:first-child:hover:not(:disabled) svg { transform: translateX(-4px); }
   .tile:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 14px -8px #04070f59; } .tile:active:not(:disabled) { transform: translateY(2px); box-shadow: none; } .run:hover svg { transform: scale(1.2); }
 
   .card:not(.off):hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 16px 26px -18px #04070f80; } .card:not(.off):hover .mark { transform: rotate(-5deg) scale(1.06); } .card.off:hover { border-color: var(--dim); } .card.off:hover .soon svg { animation: shake .4s; }
   .row:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 14px 24px -18px #04070f80; } .row:hover .mark { transform: rotate(-5deg) scale(1.06); }
-  .path a:hover { background: color-mix(in srgb, var(--mark) 55%, transparent); } .path a:hover .node { transform: scale(1.12); } .langs li a:hover { box-shadow: 0 0 0 2px var(--gold); }
+  .path li:not(.shut) a:hover { background: color-mix(in srgb, var(--mark) 55%, transparent); } .path li:not(.shut) a:hover .node { transform: scale(1.12); } .langs li a:hover { box-shadow: 0 0 0 2px var(--gold); }
   .logo path { transform-origin: 15px 15px; transition: transform .7s var(--ease); } .logo:hover path { transform: rotate(360deg); } .mode:hover svg { transform: rotate(40deg) scale(1.1); } .quit:hover svg { transform: rotate(90deg); } .stuck:hover svg { transform: rotate(-12deg) scale(1.15); } .editor footer button:not(.run):hover svg { transform: rotate(-120deg); } .editor header button:hover svg { transform: scale(1.2); } .arrows button:hover:not(:disabled) { background: var(--mark); }
   .shelf li:hover img { transform: scale(1.06); } .proof .paper:hover { rotate: 0deg; box-shadow: 0 26px 44px -22px #04070f; }
   input:hover { border-color: var(--dim); } input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); outline: none; }

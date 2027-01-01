@@ -1,5 +1,5 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=lock, loading, icons, motion, header, burger, boxes, empty, play, pages, stuck, flow, pick, cert, google or account runs one part.
+// ONLY=lock, order, loading, icons, motion, header, burger, boxes, empty, play, pages, stuck, flow, pick, cert, google or account runs one part.
 // The sample courses need their own build: npx vite build -c test/samples/vite.config.ts --outDir dist-samples && npx vite preview -c test/samples/vite.config.ts --outDir dist-samples --port 4185
 // Then COURSE=sample-charts or COURSE=web-sample with ONLY=play, or ONLY=loading for the progress line, a broken connection and an endless loop (add WIDTH=375 for the phone). DARK=1 plays everything in dark mode.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
@@ -38,7 +38,7 @@ const all = (x) => needs(x).flatMap((y) => [...all(y), y]), earlier = [...new Se
 const done = (n) => ({ v: 1, name: '', xp: 420, days: {}, steps: id === 'sql-1' ? { 'sql-1-1:1': { tries: 2, ok: true, review: true } } : {}, lessons: Object.fromEntries([...earlier, ...lessons.slice(0, n)].map((l) => [l.id, '2026-01-02'])), certs: {} })
 
 async function play(group, size) {
-  const { page, shot, wide } = await open(size, done(group.at(-1).file && !full ? lessons.length - 1 : 0))
+  const { page, shot, wide } = await open(size, done(lessons.indexOf(group[0])))
   const typeRaw = async (q) => { await page.locator('.cm-content').click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete'); await page.keyboard.insertText(q) }
   // Types each file into its own tab.
   const typeFiles = async (s, lang, code) => {
@@ -90,7 +90,7 @@ async function play(group, size) {
       await page.locator('.tray .btn').click()
       } catch (e) { await shot(`fail-${tag}`); errors.push(`${tag} ${s.t}: ${e.message.split('\n')[0]}`); return }
     }
-    await page.waitForSelector('.finish')
+    await page.waitForSelector('.finish'); const to = lessons[lessons.indexOf(lesson) + 1]; if (await page.locator('.tray .btn').getAttribute('href') !== (to ? `#${to.id}` : '#certificates')) errors.push(`${lesson.id}: the finish page does not open the next lesson`)
     if (lesson.file) { await page.waitForTimeout(1500); await shot('finish'); const [dl] = await Promise.all([page.waitForEvent('download'), btn('Download it').click()]); script = fs.readFileSync(await dl.path(), 'utf8'); const last = isWeb(langIn(lesson.steps[0])) ? Object.values(readFiles(lesson.steps.findLast((x) => x.t === 'build').solution, 'main')).at(-1) : lesson.steps.findLast((x) => x.t === 'build').solution; if (!script.replace(/\s+/g, '').includes(last.replace(/[\s;]+$/, '').replace(/\s+/g, ''))) errors.push('script is incomplete') }
   }
 }
@@ -158,7 +158,7 @@ async function stuck() {
   await page.goto(url)
   for (const l of lessons) for (const [i, s] of l.steps.entries()) if (s.t !== 'read' && !seen.has(s.t)) {
     seen.add(s.t)
-    await page.evaluate(([lesson, step, lessons]) => localStorage.setItem('learn.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i, done(0).lessons]).catch(() => {})
+    await page.evaluate(([lesson, step, lessons]) => localStorage.setItem('learn.progress', JSON.stringify({ v: 1, name: '', xp: 0, days: {}, steps: {}, lessons, certs: {}, work: {}, started: {}, paths: {}, at: { [lesson.replace(/-[^-]+$/, '')]: { lesson, step } } })), [l.id, i, done(lessons.indexOf(l)).lessons]).catch(() => {})
     await page.goto(`${url}?${l.id}-${i}#${l.id}`)
     if (!await page.evaluate(() => localStorage.getItem('learn.progress')?.includes('"at"'))) errors.push('no saved place')
     const help = page.getByRole('button', { name: 'Stuck?' })
@@ -211,7 +211,7 @@ async function lock() {
     if (n === 5) { await shot(`${name}-home`); await wide(`${name} home`) }
     await page.goto(`${url}#courses`); await page.waitForTimeout(400)
     const card = page.locator('.card', { hasText: courses['sql-2'].title }); say(await card.locator('a.soon', { hasText: 'Finish Introduction to SQL first' }).count() === (free ? 0 : 1), `${name}: card`); if (n === 5) await shot(`${name}-cards`)
-    await page.goto(`${url}#course-sql-2`); await page.waitForTimeout(400); say(await page.locator('.path a[href]').count() === (free ? lessonsOf(courses['sql-2']).length : 0), `${name}: course page`); if (n === 5) { await shot(`${name}-course`); await wide(`${name} course`) }
+    await page.goto(`${url}#course-sql-2`); await page.waitForTimeout(400); say(await page.locator('.path li:not(.shut) a').count() === (free ? 1 : 0), `${name}: course page`); if (n === 5) { await shot(`${name}-course`); await wide(`${name} course`) }
     await page.goto(`${url}#sql-2-1`); await page.waitForTimeout(700); say(await page.getByText('is still locked').count() === (free ? 0 : 1), `${name}: a lesson by its address`); say(await page.locator('.stage').count() === (free ? 1 : 0), `${name}: lesson shown`); if (n === 5) { await shot(`${name}-lesson`); await wide(`${name} lesson`) }
     await page.goto(`${url}#my-courses`); await page.waitForTimeout(400); say(await page.getByRole('link', { name: 'Locked: Intermediate SQL' }).count() === (free ? 0 : 1), `${name}: my courses`); if (n === 5) { await shot(`${name}-mine`); await wide(`${name} my courses`) }
     await page.context().close()
@@ -219,6 +219,23 @@ async function lock() {
 }
 
 /** Pick any course or path, find it in My courses, open it, take it off again. */
+/** Lessons open one after another, on the course page and by address. */
+async function order() {
+  const ids = lessons.map((l) => l.id), last = ids.length - 1, say = (ok, what) => { if (!ok) errors.push(`order: ${what}`) }
+  const has = (list, more = {}) => ({ ...done(0), xp: 0, steps: {}, lessons: { ...done(0).lessons, ...Object.fromEntries(list.map((i) => [ids[i], '2026-01-02'])) }, ...more })
+  const upTo = (n) => ids.slice(0, n).map((_, i) => i)
+  // Done lessons, which one is next, and how many are open. An older account may have done a later lesson already: it stays open.
+  for (const [name, list, next, count, more] of [['new', [], 0, 1], ['middle', upTo(4), 4, 5], ['gap', [0, 1, 7], 2, 4], ['build', upTo(last), last, last + 1], ['all', upTo(last + 1), -1, last + 1], ['certificate', [0], 1, last + 1, { certs: { [id]: { id: 'TEST', course: id, name: 'A', date: '2026-01-02' } } }]])
+    for (const size of [[1366, 800], [1366, 800, 'dark'], [375, 760]]) {
+      const { page, shot, wide } = await open(size, has(list, more)), n = `order-${name}-${size[0]}${size[2] ?? ''}`
+      await page.goto(`${url}#course-${id}`); await rest(page, n); await wide(n); await shot(n); const links = await page.locator('.path li:not(.shut) a').evaluateAll((l) => l.map((a) => a.hash.slice(1))); say(links.length === count && (next < 0 || links.includes(ids[next])), `${n}: open ${links}`)
+      say(await page.locator('.path .next').count() === (next < 0 ? 0 : 1), `${n}: next`); if (next >= 0) say(await page.locator('.aside .btn, aside .btn').first().getAttribute('href') === `#${ids[next]}`, `${n}: main button`)
+      for (const i of [0, 1, 2, 5, 8, last]) { await page.goto(`${url}#${ids[i]}`); const free = links.includes(ids[i]); await page.locator(free ? '.player' : '.empty').waitFor({ timeout: 8000 }).catch(() => say(false, `${n}: lesson ${ids[i]} should be ${free ? 'open' : 'locked'}`)); if (!free && await page.locator('.empty .btn').count()) { await wide(`${n} locked`); await page.waitForTimeout(size[0] < 500 ? 700 : 0); await shot(`${n}-locked`); await page.locator('.empty .btn').click(); await page.locator('.player').waitFor({ timeout: 8000 }).catch(() => say(false, `${n}: the button`)); say(new URL(page.url()).hash === `#${ids[next]}`, `${n}: the button goes to ${page.url()}`) } }
+      const shut = page.locator('.path .shut a').first(); await page.goto(`${url}#course-${id}`); await page.waitForTimeout(300); if (await shut.count()) { const look = () => shut.evaluate((e) => [e, ...e.querySelectorAll('.node, b, i')].map((x) => { const c = getComputedStyle(x); return [c.color, c.backgroundColor, c.transform, c.cursor].join() }).join('|')), calm = await look(); await shut.hover(); await page.waitForTimeout(450); say(await look() === calm, `${n}: a locked lesson reacts to the mouse`); say(await page.locator('.path .shut a .node').evaluateAll((l) => l.filter((e) => !/^\d+$/.test(e.textContent)).length) <= lessons.filter((l) => l.project).length, `${n}: numbers are gone`); await shut.click(); await page.waitForTimeout(150); await page.locator('.empty').getByText('is still locked').waitFor({ timeout: 4000 }).catch(() => say(false, `${n}: a locked lesson opens`)) }
+      await page.context().close()
+    }
+}
+
 async function flow() {
   const { page, shot } = await open([1366, 800]), link = (name) => page.getByRole('link', { name, exact: true }), must = async (what, n = 1) => { if (await what.count() < n) errors.push(`flow: missing ${what}`) }
   const pct = (t) => page.locator('.row', { hasText: t }), choose = async (name) => { await page.locator('.pick > button').click(); await page.getByRole('option', { name: new RegExp(`^${name} ?\\d`) }).click() }
@@ -404,10 +421,10 @@ async function account() {
   const joined = mine().data; say(Object.keys(joined.lessons).length === 4, 'phone lesson missing'); say(joined.xp === 420 + 440 - 60 - 10, `xp counted twice: ${joined.xp}`)
   // Both change at once: the laptop saves while the phone is saving.
   srv.race = (row) => { row.data = { ...row.data, xp: row.data.xp + 20, lessons: { ...row.data.lessons, 'python-1-1': '2026-01-03' } }; row.version++ }
-  await b2.answer(6); await b2.saved(); say(mine().data.lessons['python-1-1'] && mine().data.at['sql-1'].lesson === 'sql-1-6', 'one device erased the other'); say((await b2.local()).lessons['python-1-1'], 'phone did not get the laptop lesson')
+  await b2.answer(5); await b2.saved(); say(mine().data.lessons['python-1-1'] && mine().data.at['sql-1'].lesson === 'sql-1-5', 'one device erased the other'); say((await b2.local()).lessons['python-1-1'], 'phone did not get the laptop lesson')
   await a.page.reload(); await a.saved(); say((await a.local()).lessons['python-1-1'], 'laptop did not get new progress')
   // No connection: keep learning, no false promise, no lost work on log out.
-  srv.down = true; await a.answer(7); await a.page.goto(`${url}#account`); await a.page.getByText('in this browser only').waitFor({ timeout: 8000 }).catch(() => say(false, 'does not say it is waiting')); await a.btn('Log out').click(); await a.page.getByText('still logged in').waitFor({ timeout: 3000 }).catch(() => say(false, 'logs out and loses work')); await a.page.waitForTimeout(300); await a.shot('account-offline')
+  srv.down = true; await a.answer(5); await a.page.goto(`${url}#account`); await a.page.getByText('in this browser only').waitFor({ timeout: 8000 }).catch(() => say(false, 'does not say it is waiting')); await a.btn('Log out').click(); await a.page.getByText('still logged in').waitFor({ timeout: 3000 }).catch(() => say(false, 'logs out and loses work')); await a.page.waitForTimeout(300); await a.shot('account-offline')
   srv.down = false; await a.page.evaluate(() => dispatchEvent(new Event('online'))); await a.page.getByText('All your progress is saved').waitFor({ timeout: 8000 }); say(mine().data.at['sql-1'].lesson === 'sql-1-7', 'offline work was lost')
   await a.btn('Log out').click(); await a.page.getByRole('heading', { name: 'Welcome back' }).waitFor(); const left = await a.local(); say(left.xp === 0 && !Object.keys(left.lessons).length, 'progress stays on a shared computer after log out'); say(await a.page.evaluate(() => !localStorage.getItem('learn.auth') && !localStorage.getItem('learn.sync')), 'login stays after log out')
   await a.page.waitForTimeout(1800); say(Object.keys(mine().data.lessons).length === 5, 'log out emptied the account')
@@ -425,9 +442,10 @@ async function account() {
 
 /** Python packages: the progress line, a lost connection, a restart without a new download, and another course next to it. */
 async function loading() {
+  const every = Object.fromEntries([...Object.values(courses), ...await Promise.all(samples.map(readSample))].flatMap(lessonsOf).map((l) => [l.id, '2026-01-02']))
   const say = (ok, what) => { if (!ok) errors.push(`loading: ${what}`) }, first = lessons[0], at = first.steps.findIndex((s) => s.t === 'read' && s.code)
   for (const size of process.env.WIDTH ? [[375, 760, 'dark']] : [[1366, 768]]) {
-    const { page, shot, wide } = await open(size), n = `loading-${size[0]}`, asked = []; let broken = true
+    const { page, shot, wide } = await open(size, { ...done(0), lessons: every }), n = `loading-${size[0]}`, asked = []; let broken = true
     const run = page.getByRole('button', { name: /^(Run|Waiting|Running)$/ }), out = page.locator('.printed, .chart').first()
     page.on('request', (r) => { if (/\.whl$/.test(r.url())) asked.push(r.url()); if (new URL(r.url()).origin !== new URL(url).origin && !/^(blob|data):/.test(r.url())) errors.push(`loading: asks ${r.url()}`) })
     await page.route('**/py/*.whl', async (r) => { if (broken && /pandas/.test(r.request().url())) return r.abort(); await new Promise((ok) => setTimeout(ok, 1500)); await r.continue() })
@@ -450,7 +468,7 @@ async function loading() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { lock, loading, icons, motion, header, empty, burger, boxes, stuck, flow, pick, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { lock, order, loading, icons, motion, header, empty, burger, boxes, stuck, flow, pick, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account' && (name !== 'loading' || course.packages)) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
