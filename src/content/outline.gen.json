@@ -364,6 +364,60 @@
   ]
  },
  {
+  "id": "de-project",
+  "title": "Build a daily sales pipeline",
+  "blurb": "Your first real project as a data engineer. Harvest Lane, a chain of four grocery shops, needs a correct report every morning from messy till files. You read the request, look at the files, build the pipeline and hand it over. Finish the Python, SQL, PostgreSQL, data modeling, pipelines and warehousing courses before you start.",
+  "outcomes": [
+   "Turn a manager's wishes into rules that a program can check",
+   "Find the mess in real files before writing the code",
+   "Load two till formats into one database without losing a line",
+   "Keep bad lines apart with their reason, and still count them",
+   "Warn about missing files and totals that do not match",
+   "Hand over one program that builds the morning report"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "The request",
+    "lessons": [
+     {
+      "id": "de-project-1",
+      "title": "The request",
+      "summary": "Vague wishes become rules",
+      "steps": "read match choice write write read write write write"
+     },
+     {
+      "id": "de-project-2",
+      "title": "Look before you build",
+      "summary": "Let the files tell you what is wrong",
+      "steps": "read write choice write read write write write write write"
+     }
+    ]
+   },
+   {
+    "title": "Read and check",
+    "lessons": [
+     {
+      "id": "de-project-3",
+      "title": "Read both tills",
+      "summary": "Two formats, one shape",
+      "file": "daily_sales_part1.py",
+      "built": "till reader",
+      "steps": "read build build choice build output build fix build choice"
+     },
+     {
+      "id": "de-project-4",
+      "title": "Check every line",
+      "summary": "Nothing is lost without a reason",
+      "file": "daily_sales_part2.py",
+      "built": "till checker",
+      "steps": "read match build build output build build build order"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "html-css",
   "title": "HTML and CSS",
   "blurb": "Your first web page, from an empty file to a finished site. No experience needed. You work for a small company that rents out cabins by a lake, and build the landing page they need: clear for guests, good on phones, and open to people who use a keyboard or a screen reader.",
