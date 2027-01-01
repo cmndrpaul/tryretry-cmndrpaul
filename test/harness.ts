@@ -88,7 +88,7 @@ export function play(course: Course, listed = false) { const { id } = course; de
       for (const c of [...t.cols, ...(t.hi ?? [])]) expect(data[t.of].cols).toContain(c)
       for (const r of [...t.rows, ...(t.keep ?? [])]) expect(ids).toContain(r)
     }
-    if (s.t === 'match') { for (const r of s.rows) expect(s.bank).toContain(r.answer); return }
+    if (s.t === 'match') { expect(new Set(s.rows.map((r) => r.answer)).size, 'each answer can be used once').toBe(s.rows.length); for (const r of s.rows) expect(s.bank).toContain(r.answer); return }
     if (s.t === 'read') {
       if (s.code && s.fails) { const r = await go(s.code); expect(r.ok).toBe(false); if (!r.ok) expect(explainError(r.error, s.code, tables, lang).title).not.toMatch(/reported an error/) }
       else if (s.code) await shown(s.code)
