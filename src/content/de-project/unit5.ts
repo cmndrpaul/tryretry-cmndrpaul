@@ -1,5 +1,5 @@
 import { chain } from '../chain.ts'
-import { ask, check, fix, gap, read, says } from '../make.ts'
+import { ask, check, fix, read, says } from '../make.ts'
 import type { Unit } from '../types.ts'
 import { code7 } from './unit3.ts'
 import { after, mine, py } from './data.ts'
@@ -143,6 +143,9 @@ body{font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:720px;
 padding:16px;color:#1c2420;background:#f7f7f3}
 h1{font-size:22px;margin:0}h2{font-size:16px;margin:20px 0 6px}
 .total{font-size:30px;font-weight:700;color:#1d6b45;margin:4px 0}
+.total small{font-size:14px;font-weight:400;color:#5c6660}
+.bad{padding-left:18px}.bad li{margin-bottom:8px}
+code{display:block;font-size:13px;color:#5c6660;overflow-wrap:anywhere}
 .warn{background:#fff4d6;border-left:4px solid #b7791f;padding:8px 12px}
 .warn ul{margin:0;padding-left:18px}
 div{overflow-x:auto}
@@ -158,13 +161,14 @@ const htmlFn = py`def html_report(con, day, closing):
     shops = [(n, "no file", "") if now is None else
              (n, euros(now), change(now, before)) for n, now, before in rows]
     top = [(n, q, euros(c)) for n, q, c in top_products(con, day)]
-    back = [(SHOPS[s], n, q, euros(c)) for s, n, q, c in refunds(con, day)]
+    back = [(f"{SHOPS[s]}: {n}", q, euros(c))
+            for s, n, q, c in refunds(con, day)]
     refused = con.execute("""SELECT file, number, reason, text FROM refused
         WHERE day = ? ORDER BY file, number""", (day,)).fetchall()
     items = "".join(f"<li>{escape(w)}</li>"
                     for w in day_warnings(con, day, closing))
     parts = [f"<h1>Harvest Lane, {escape(day)}</h1>",
-             f'<p class="total">{euros(total)}</p>',
+             f'<p class="total">{euros(total)} <small>total sales</small></p>',
              f'<div class="warn"><ul>{items or "<li>No warnings</li>"}</ul></div>',
              "<h2>Shops</h2>", '<div class="num">',
              table(["Shop", "Sales", "Change"], shops), "</div>",
@@ -172,10 +176,12 @@ const htmlFn = py`def html_report(con, day, closing):
              table(["Product", "Sold", "Money"], top), "</div>"]
     if back:
         parts += ["<h2>Refunds</h2>", '<div class="num">',
-                  table(["Shop", "Product", "Qty", "Money"], back), "</div>"]
+                  table(["Refund", "Qty", "Money"], back), "</div>"]
     if refused:
-        parts += ["<h2>Refused lines</h2>", "<div>",
-                  table(["File", "Line", "Reason", "Text"], refused), "</div>"]
+        bad = "".join(f"<li><b>{escape(why)}</b> in {escape(file)}, line {n}"
+                      f"<code>{escape(text)}</code></li>"
+                      for file, n, why, text in refused)
+        parts += ["<h2>Refused lines</h2>", f'<ul class="bad">{bad}</ul>']
     head = ('<!doctype html><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f"<title>Sales {escape(day)}</title><style>{STYLE}</style>")
@@ -203,7 +209,7 @@ print(escape('<b>"Milk" & bread</b>'))`),
   { t: 'build', given: style, q: 'The style is typed for you. Write `table(head, rows)`: an HTML table as text, with a `<th>` for each head and a `<td>` for each value. Pass **every** value through `escape(str(...))`.', start: 'def table(head, rows):\n    \n', solution: tableFn, hint: 'A small inner function that builds the cells of one row saves you from writing it twice.', done: 'A product name with `<` in it can no longer break the page.', checks: [
     check('The parts of a table', 'One header row with `th`, and one row of `td` for each entry.', 'print(table(["A", "B"], [(1, 2), (3, 4)]))', mine(tableFn, ['return f"<table><tr>{cells(\'th\', head)}</tr>{body}</table>"', 'return f"<table>{body}</table>"'])),
     check('Nothing can break the page', 'Escape every value, in the header and in the body.', 'print(table(["<i>"], [("<b> & co",)]))', mine(tableFn, ['escape(str(v))', 'str(v)'])) ] },
-  { t: 'build', q: 'Now the page. Write `html_report(con, day, closing)`. Give the warnings a list in a box near the top, and use `table` for shops, top products, refunds and refused lines. Use `STYLE` and `escape` on the day.\n\nAn empty section can be left out.', start: 'def html_report(con, day, closing):\n    \n', solution: htmlFn, hint: 'Make a list of text parts and join them. Start with `<!doctype html>` and the style.', done: 'Open it in a browser later. This is what Nadia sees.', checks: [
+  { t: 'build', q: 'Now the page. Write `html_report(con, day, closing)`. Give it a heading, the total, and the warnings as a list in a box near the top. Use `table` for shops, top products and refunds, and show the refused lines as a list with their file, line number, reason and text. Use `STYLE`, and `escape` everything from a file.\n\nThe headings are `Shops`, `Top products`, `Refunds` and `Refused lines` (as `<h2>`). The last two can be left out when empty.', start: 'def html_report(con, day, closing):\n    \n', solution: htmlFn, hint: 'Make a list of text parts and join them. Start with `<!doctype html>` and the style.', done: 'Open it in a browser later. This is what Nadia sees.', checks: [
     check('The sections', 'The page has headings for Shops, Top products, Refunds and Refused lines on a day that has them.', `${week}page = html_report(con, "2026-03-04", read_closing())\nprint([h in page for h in ("<h2>Shops</h2>", "<h2>Top products</h2>", "<h2>Refunds</h2>", "<h2>Refused lines</h2>")])`, mine(htmlFn, ['    if refused:', '    if refused and not back:'])),
     check('Warnings are in the page', 'Put each warning of `day_warnings` in the page, escaped.', `${week}page = html_report(con, "2026-03-05", read_closing())\nprint("Old Station: no file for 2026-03-05" in page, "No warnings" in page)`, mine(htmlFn, ['for w in day_warnings(con, day, closing)', 'for w in []'])),
     check('A full document', 'Start with `<!doctype html>`, set `utf-8` and use `STYLE`.', `${week}page = html_report(con, "2026-03-02", read_closing())\nprint(page.startswith("<!doctype html>"), \'charset="utf-8"\' in page, ".warn{" in page)`, mine(htmlFn, ['<style>{STYLE}</style>', ''])) ] },

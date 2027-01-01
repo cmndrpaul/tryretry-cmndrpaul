@@ -1,6 +1,6 @@
-import { ask, check, gap, order, read, says, write } from '../make.ts'
+import { ask, read, write } from '../make.ts'
 import type { Unit } from '../types.ts'
-import { files, mine, py } from './data.ts'
+import { mine, py } from './data.ts'
 
 // The request: words become rules, rules become small functions.
 const lineSum = py`def sales_total(lines):

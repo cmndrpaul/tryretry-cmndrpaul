@@ -1,5 +1,5 @@
 import { chain } from '../chain.ts'
-import { ask, check, fix, order, read, says, write } from '../make.ts'
+import { ask, check, fix, read, write } from '../make.ts'
 import type { Unit } from '../types.ts'
 import { code4 } from './unit2.ts'
 import { after, mine, py } from './data.ts'
