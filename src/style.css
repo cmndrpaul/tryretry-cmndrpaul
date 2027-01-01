@@ -39,7 +39,7 @@
   .top .wrap { transition: min-height .24s var(--calm); display: flex; align-items: center; gap: 4px 22px; min-height: var(--top); font-weight: 600; font-size: 15px; }
   .links { display: flex; gap: 4px 20px; } .links i, .nav > .btn, .burger { display: none; } .top a[aria-current] { color: var(--accent); } .top a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; } .top a:hover { color: var(--accent); } .top a b { background: var(--accent); color: var(--on-accent); border-radius: 9px; padding: 0 7px; font-size: 13px; }
   .logo { font: 700 21px var(--head); } .stats { margin-left: auto; display: flex; gap: 16px; white-space: nowrap; }
-  .mode { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; margin-right: -10px; } @media (hover: hover) { .mode:hover { background: var(--card); } }
+  .mode { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; } @media (hover: hover) { .mode:hover { background: var(--card); } }
   .site { font-size: 14px; color: #c6d0e2; background: light-dark(#0b1e3f, #0b1120); border-top: 1px solid light-dark(transparent, #2a3448); } .site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; min-height: 58px; padding-block: 4px; } .site nav { display: flex; gap: 20px; }
   .site a { display: inline-flex; align-items: center; min-height: 44px; color: #edf0f6; font-weight: 600; background: linear-gradient(#f6d673, #f6d673) 0 calc(100% - 10px) / 0 2px no-repeat; transition: background-size .4s cubic-bezier(.65,0,.35,1), color .22s; } .site a:hover { color: #f6d673; } .site a:is(:hover, :focus-visible, .by) { background-size: 100% 2px; } .site .by { font-weight: 700; }
 
@@ -196,7 +196,7 @@
   @media (max-width: 860px) {
     /* Logo, name, light or dark, and the burger. Everything else waits in a menu that fills the screen. */
     :root { --top: 64px; } .top { --bar: var(--top); } .top[data-scrolled] { --bar: var(--top-small); } .top .wrap { gap: 2px; } .stats, .top .me { display: none; } .mode { margin: 0 0 0 auto; }
-    .burger { display: grid; place-content: center; width: 44px; height: 44px; border-radius: 10px; margin-right: -10px; } @media (hover: hover) { .burger:hover { background: var(--card); } }
+    .burger { display: grid; place-content: center; width: 44px; height: 44px; border-radius: 10px; } @media (hover: hover) { .burger:hover { background: var(--card); } }
     .burger span { grid-area: 1 / 1; width: 24px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .3s var(--ease); } .burger span:first-child { transform: translateY(-4px); } .burger span:last-child { transform: translateY(4px); }
     .burger[aria-expanded=true] span:first-child { transform: rotate(45deg); } .burger[aria-expanded=true] span:last-child { transform: rotate(-45deg); }
     .nav { position: absolute; inset: 100% 0 auto; z-index: -1; height: calc(100dvh - var(--bar)); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 8px 16px max(20px, env(safe-area-inset-bottom)); background: var(--bg); visibility: hidden; opacity: 0; transform: translateY(-10px); transition: opacity .25s, transform .35s var(--ease), visibility 0s .25s; }
