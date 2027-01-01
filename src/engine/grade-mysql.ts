@@ -1,7 +1,7 @@
 import type { RunError } from './run.ts'
 import type { Verdict } from './grade.ts'
 
-/** Statements that MySQL refuses, or that the practice database cannot do. `NAME` is replaced by the word in question. */
+/** Statements that MySQL refuses, or that the practice database cannot do. `NAME` is replaced by the word in question, and `PART2` and `PART3` by more of them. */
 const OURS: Record<string, [string, string]> = {
   MY001: ['VARCHAR needs a length', 'MySQL wants to know the longest text the column may hold, such as `VARCHAR(80)`.'],
   MY002: ['AUTO_INCREMENT needs a key', 'Only a key column can count up by itself. Write `AUTO_INCREMENT PRIMARY KEY`.'],
@@ -20,14 +20,60 @@ const OURS: Record<string, [string, string]> = {
   MY016: ['There is no rule called NAME', 'Check the name of the constraint. MySQL gives names such as `classes_ibfk_1` when you do not choose one.'],
   MY017: ['That column is part of the key', '`NAME` belongs to the primary key of the table, so it cannot be dropped alone.'],
   MY018: ['REPLACE is a dangerous shortcut', 'REPLACE deletes the old row first, with everything that hangs on it, and then adds a new one. Use `INSERT ... ON DUPLICATE KEY UPDATE` instead.'],
+  MY020: ['The program was cut in two', 'The mysql program sends everything up to the first `;` to the server. Here that is only the first part of your NAME. Write `DELIMITER //` before it, end it with `END //`, and go back with `DELIMITER ;`.'],
+  MY021: ['EXPLAIN needs a real server', 'A plan depends on the real MySQL and on real amounts of data. This practice database would have to invent it, so it does not. The course shows plans that come from a real MySQL 8.'],
+  MY022: ['Two parameters have one name', 'Each parameter needs its own name, and `NAME` is there twice.'],
+  MY023: ['Say what the function does with data', 'Write `DETERMINISTIC`, `NO SQL` or `READS SQL DATA` between RETURNS and BEGIN. A normal MySQL 8 server keeps a log of all changes, and it refuses the function `NAME` without one of these words.'],
+  MY024: ['OLD cannot be changed', 'OLD holds the row as it was, and the past stays as it is. In a BEFORE trigger, change NEW instead.'],
+  MY025: ['Too late to change NEW', 'In an AFTER trigger, the row is already stored. To change the new row, use a BEFORE trigger.'],
+  MY026: ['There is no variable called NAME', 'Declare it first with `DECLARE NAME` and a type, at the top of the block. A parameter works too. Names with `@` belong to the connection.'],
+  MY027: ['There is no NAME row here', 'An INSERT has only NEW, a DELETE has only OLD, and an UPDATE has both. This trigger belongs to PART2.'],
+  MY028: ['The number does not exist yet', 'In a BEFORE INSERT trigger, MySQL has not counted yet, so `NEW.NAME` is still 0. Use an AFTER INSERT trigger when you need the new number.'],
+  MY029: ['The program does not end', 'A `NAME` is missing. Every BEGIN needs an END, and every IF needs an END IF. Each statement inside ends with `;`.'],
+  MY030: ['NAME takes a text or a variable', 'A calculation such as CONCAT is not allowed right there. Put the text in a variable first, and then write `MESSAGE_TEXT = your_variable`.'],
+  MY031: ['The message does not fit', 'The text of an error can have at most 128 characters, and it cannot be NULL.'],
+  MY032: ['Only a function can return', '`NAME` belongs in a function. A procedure gives something back with an OUT parameter or a SELECT.'],
+  MY033: ['No commit in here', 'A NAME works inside a statement that is still running. So it cannot save, undo or start a transaction, and it cannot change tables with CREATE, ALTER or DROP.'],
+  MY034: ['The result has nowhere to go', 'A NAME cannot show rows. Put the value in a variable with `SELECT ... INTO`.'],
+  MY035: ['The order of DECLARE is wrong', 'MySQL wants the variables first, then the handlers, and then the statements.'],
+  MY036: ['The variable is there twice', 'This block declares `NAME` two times. Give one of them another name.'],
+  MY037: ['The function gives nothing back', 'The function `NAME` needs a RETURN with a value.'],
+  MY038: ['A variable cannot name a column', 'In ORDER BY and GROUP BY, the variable `NAME` is only a fixed value, so it sorts nothing. Write the column with its table, such as `t.NAME`, or rename the variable.'],
+  MY039: ['The number of values does not fit', 'Each variable takes exactly one value. Count the columns of the SELECT and the names after INTO.'],
+  MY040: ['That index name is taken', 'The table already has an index called `NAME`. Look at `SHOW INDEX FROM` and choose another name.'],
+  MY041: ['The delimiter is still NAME', 'Your script changed the delimiter and did not change it back. End with a line `DELIMITER ;`, or the next statements will not run.'],
+  MY042: ['The number of values does not fit', '`NAME` expects PART2, and you gave PART3. Every parameter needs one value, in the same order.'],
+  MY043: ['No column called NAME', 'The index asks for the column `NAME`, and the table does not have it. Check the spelling with DESCRIBE.'],
+  MY044: ['The column is there twice', 'An index can hold `NAME` only once.'],
+  MY045: ['A foreign key needs this index', 'MySQL uses the index `NAME` to check a foreign key. It can go only when another index starts with the same column.'],
+  MY046: ['The delimiter line is not complete', 'Write the word and the new sign alone on one line, such as `DELIMITER //`.'],
+  MY047: ['Two rules work against each other', 'The foreign key may set `NAME` to NULL, and a CHECK rule uses the same column. MySQL does not allow both.'],
+  MY048: ['The table is already in use', 'The statement that started this trigger is using `NAME` right now. So the trigger cannot change it. To change the new row itself, use a BEFORE trigger with `SET NEW.column`.'],
+  MY049: ['There is no error to pass on', 'RESIGNAL works only inside a handler, while an error is being handled.'],
+  MY050: ['NAME does not exist', 'Check the spelling, and check that the part with CREATE ran before.'],
+  MY051: ['An OUT parameter needs a variable', 'MySQL wants to write a result there, so value number NAME must be a variable, such as `@result`.'],
+  MY052: ['More than one row came back', 'A variable holds one value, and the SELECT found several rows. Add a WHERE on the primary key, or use a total such as SUM.'],
+  MY053: ['NAME is there already', 'Remove the old one first with DROP, or choose another name.'],
+  MY054: ['There is no trigger NAME', 'Check the name of the trigger.'],
+  MY055: ['That right was never given', 'The user NAME does not exist or does not have this right. Look at `SHOW GRANTS FOR` the user.'],
+  MY056: ['NAME did not work', 'For CREATE USER, the user is there already. For DROP USER, there is no such user. The user in question is PART2.'],
+  MY057: ['That right does not fit', '`NAME` does not belong to this kind of object. Tables have SELECT, INSERT, UPDATE and DELETE. Procedures have EXECUTE.'],
+  MY059: ['Text where a number belongs', '`NAME` was declared as a number, and `PART3` is not one. MySQL refuses it.'],
+  MY060: ['The program has no end sign', 'After the last END, write the sign that you chose with DELIMITER, such as `END //`. Without it, the mysql program keeps waiting for more.'],
+  MY058: ['There is no such user', 'GRANT gives rights only to a user that exists. Create NAME first with CREATE USER.'],
 }
 
 /** Explanations that differ from the other databases. The number is what a person would look up at work. */
 export function explainMysql(e: RunError): Verdict | undefined {
   const [number, words] = e.hint?.split(/: (.*)/s) ?? [], name = e.message.match(/"([^"]+)"/)?.[1] ?? ''
   const v = (title: string, why: string): Verdict => ({ ok: false, title, why: number ? `${why}\n\nMySQL calls this error ${number}: \`${words}\`.` : why })
-  if (OURS[e.code]) return v(...(OURS[e.code].map((x) => x.replaceAll('NAME', e.message)) as [string, string]))
+  if (OURS[e.code]) return v(...(OURS[e.code].map((x) => x.replace(/PART([23])/g, (_, n) => e.message.split('|')[n - 1] ?? '').replaceAll('NAME', e.message.split('|')[0])) as [string, string]))
   const column = words?.match(/column '(.+?)'/i)?.[1], key = words?.match(/key '(.+?)'/)?.[1], rule = words?.match(/constraint '(.+?)'/)?.[1]
+  if (e.code === 'P0003') return explainMysql({ ...e, code: 'MY052' })
+  if (e.code === '45000') return v('A rule in the database said no', `A SIGNAL stopped the statement with the message: ${e.message}${/[.?]$/.test(e.message) ? '' : '.'}`)
+  if (e.code === '3B001') return v(`There is no savepoint ${name}`, 'A savepoint lives only inside an open transaction, and COMMIT and ROLLBACK remove it. Check the name, and check that START TRANSACTION comes first.')
+  if (e.code === '2F005') return v('The function reached its end', 'It came to END without a RETURN. Every way through the IFs needs a RETURN.')
+  if (e.code === '25006') return v('This transaction may only read', 'It began with READ ONLY, so MySQL refuses every change in it.')
   if (e.code === '23514') return column ? v('The table refused a value', `The column \`${column}\` is an ENUM. It takes only the words in its list, spelled the same way.`) : v('A CHECK rule refused that row', `The rule \`${rule}\` is not true for one of the rows. Compare the values with the rules of the table.`)
   if (e.code === '23505') return v('That value is already taken', `The key \`${key}\` allows each value only once, and this one is there already.${/PRIMARY/.test(key ?? '') ? ' Check the ids, or leave the id out so MySQL can count.' : ''}`)
   if (e.code === '23503') return number === '1451' ? v('Other rows still point at this one', 'A foreign key protects this row, because rows in another table use its id. Deal with those rows first, or decide with ON DELETE what should happen to them.') : v('That id does not exist', 'The foreign key did its job: it refused a row that points at something missing. Check the id numbers, and create the row it points at first.')

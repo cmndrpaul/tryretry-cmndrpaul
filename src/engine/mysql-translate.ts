@@ -2,15 +2,19 @@
  *  Where MySQL would refuse a statement that PostgreSQL accepts, it throws an error with a code that starts with MY.
  *  The explanations are in grade-mysql.ts. */
 
+import type { Program } from './mysql-program.ts'
+
 export type Tok = { k: 'word' | 'quoted' | 'str' | 'num' | 'op' | 'gap'; t: string }
-export type Col = { name: string; type: string; /** The counter behind AUTO_INCREMENT. */ auto: string | null; kind: string }
+export type Col = { name: string; type: string; /** The counter behind AUTO_INCREMENT. */ auto: string | null; kind: string; /** A generated column. */ made?: boolean; required?: boolean }
 export type Key = { name: string; primary: boolean; cols: string[] }
-export type Shape = Record<string, { cols: Col[]; keys: Key[]; checks: string[] }>
+/** A plain index. `link` means that MySQL made it by itself for a foreign key. */
+export type Index = { name: string; cols: string[]; down: boolean[]; link: boolean }
+export type Shape = Record<string, { cols: Col[]; keys: Key[]; checks: string[]; indexes?: Index[]; links?: string[][]; /** A foreign key of the table points at itself and changes rows. */ own?: boolean }>
 /** What to run. With several `any`, the next one is tried when a value is already taken. */
 export type Part = string | { any: string[] }
-export type Context = { shape: Shape; /** Typed by the learner, not by us. */ mine: boolean; /** What LAST_INSERT_ID() gives. */ last: string }
+export type Context = { shape: Shape; /** Typed by the learner, not by us. */ mine: boolean; /** What LAST_INSERT_ID() gives. */ last: string; /** What ROW_COUNT() gives, when it is known. */ rows?: number; /** Procedures and functions by name. */ routines?: Record<string, Program> }
 
-const RE = /(--[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|\s+)|('(?:[^'\\]|''|\\.)*'|"(?:[^"\\]|""|\\.)*")|(`[^`]*`)|(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_][\w$]*)|(<=>|<>|!=|<=|>=|&&|[\s\S])/g
+const RE = /(--(?=\s|$)[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|\s+)|('(?:[^'\\]|''|\\.)*'|"(?:[^"\\]|""|\\.)*")|(`[^`]*`)|(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_][\w$]*)|(<=>|<>|!=|<=|>=|&&|[\s\S])/g
 export function lex(sql: string): Tok[] {
   return [...sql.matchAll(RE)].map((m): Tok => {
     if (m[1]) return { k: 'gap', t: /^\s/.test(m[1]) ? m[1] : ' ' }
@@ -21,7 +25,7 @@ export function lex(sql: string): Tok[] {
 }
 const join = (t: Tok[]) => t.map((x) => x.t).join('')
 export const up = (t?: Tok) => (t?.k === 'word' ? t.t.toUpperCase() : t?.t ?? '')
-const is = (t: Tok | undefined, ...w: string[]) => t?.k === 'word' && w.includes(t.t.toUpperCase())
+export const is = (t: Tok | undefined, ...w: string[]) => t?.k === 'word' && w.includes(t.t.toUpperCase())
 export const solid = (t: Tok[]) => t.filter((x) => x.k !== 'gap')
 const raw = (t: string): Tok => ({ k: 'op', t })
 const word = (t: string): Tok => ({ k: 'word', t })
@@ -53,7 +57,7 @@ const TOTALS = ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'GROUP_CONCAT']
 const RESERVED = ['RANK', 'DENSE_RANK', 'ROW_NUMBER', 'GROUPS', 'NTILE', 'LEAD', 'LAG', 'FIRST_VALUE', 'LAST_VALUE', 'CUME_DIST', 'PERCENT_RANK', 'SYSTEM', 'ROWS', 'KEYS', 'KEY', 'INDEX', 'CONDITION', 'READ', 'WRITE', 'MATCH', 'CHANGE', 'RANGE', 'OF', 'OVER', 'WINDOW', 'FUNCTION']
 
 /** Brackets with a query inside, at any depth. */
-function nested(t: Tok[], c: Context): Tok[] {
+export function nested(t: Tok[], c: Context): Tok[] {
   const out: Tok[] = []
   for (let i = 0; i < t.length; i++) {
     const end = t[i].t === '(' ? closing(t, i) : -1
@@ -123,13 +127,14 @@ function swap(t: Tok[], names: Record<string, Tok[]>): Tok[] {
 }
 
 /** In MySQL any number is true or false, so a column alone can be a condition. */
-function truthy(t: Tok[]): Tok[] {
+export function truthy(t: Tok[]): Tok[] {
   const out: Tok[] = []; let part: Tok[] = [], between = false
   const flush = () => {
     const s = solid(part), ref = (s.length === 1 && (named(s[0]) || s[0].k === 'num')) || (s.length === 3 && named(s[0]) && s[1].t === '.' && named(s[2]))
     const open = part.findIndex((x) => x.t === '(')
     if (between) out.push(...part)
     else if (ref && !is(s[0], 'NULL', 'TRUE', 'FALSE')) out.push(gap, raw('(('), ...trim(part), raw(')::int OPERATOR(pg_catalog.<>) 0)'), gap)
+    else if (s[0]?.k === 'word' && s[1]?.t === '(' && closing(s, 1) === s.length - 1 && !is(s[0], 'EXISTS', 'NOT', 'ANY', 'ALL', 'SOME')) out.push(gap, raw('(('), ...trim(part), raw(')::int OPERATOR(pg_catalog.<>) 0)'), gap)
     else if (ref) out.push(...part.map((x) => (is(x, 'TRUE', 'FALSE') ? raw(x.t.toLowerCase()) : x)))
     else if (s[0]?.t === '(' && closing(s, 0) === s.length - 1 && !isQuery(s.slice(1))) out.push(...part.slice(0, open + 1), ...truthy(part.slice(open + 1, closing(part, open))), ...part.slice(closing(part, open)))
     else out.push(...part)
@@ -215,7 +220,17 @@ function known(groups: Tok[][], seen: Source[], links: Link[], c: Context): stri
   return seen.filter((s) => fixed.has(s.alias)).flatMap((s) => c.shape[s.table!].keys.find((k) => k.primary)!.cols.map((x) => `${s.alias}.${x}`))
 }
 
-const CLAUSES = ['SELECT', 'FROM', 'WHERE', 'GROUP', 'HAVING', 'WINDOW', 'ORDER', 'LIMIT', 'FOR']
+const CLAUSES = ['SELECT', 'FROM', 'WHERE', 'GROUP', 'HAVING', 'WINDOW', 'ORDER', 'LIMIT', 'FOR', 'LOCK']
+/** With one connection, a lock changes nothing that you can see. So the words are checked and left out. */
+function lock(four?: Tok[], old?: Tok[]) {
+  const s = solid(four ?? [])
+  if (old && !(is(solid(old)[0], 'IN') && is(solid(old)[1], 'SHARE') && is(solid(old)[2], 'MODE') && solid(old).length === 3)) throw syntax(solid(old)[0])
+  if (!four) return
+  if (!is(s[0], 'UPDATE', 'SHARE')) throw syntax(s[0])
+  let i = 1; if (is(s[i], 'OF')) { i += 2; while (s[i]?.t === ',') i += 2 }
+  if (is(s[i], 'NOWAIT')) i++; else if (is(s[i], 'SKIP') && is(s[i + 1], 'LOCKED')) i += 2
+  if (s[i]) throw syntax(s[i])
+}
 /** One SELECT with its clauses. */
 function block(t: Tok[], c: Context): Tok[] {
   const at: [string, number][] = []
@@ -255,7 +270,8 @@ function block(t: Tok[], c: Context): Tok[] {
     const type = c.shape[seen.find((x) => x.alias === a)?.table ?? '']?.cols.find((x) => x.name === k)?.type
     return type?.startsWith('enum(') ? `array_position(ARRAY[${type.slice(5, -1)}]::text[], (${is(first, 'DISTINCT') ? bare(s.at(-1)) : name})::text COLLATE mysql.ci)` : undefined
   }
-  const order = cut.ORDER && orderBy(nested([word('ORDER'), ...cut.ORDER], c), names, place), end = [...limit(cut.LIMIT ? [word('LIMIT'), ...cut.LIMIT] : []), ...(cut.FOR ? [raw(' FOR'), ...cut.FOR] : [])]
+  const order = cut.ORDER && orderBy(nested([word('ORDER'), ...cut.ORDER], c), names, place), end = [...limit(cut.LIMIT ? [word('LIMIT'), ...cut.LIMIT] : [])]
+  if (cut.FOR || cut.LOCK) { const at = t.indexOf((cut.FOR ?? cut.LOCK)![0]), late = find(t.slice(at), 'WHERE', 'GROUP', 'HAVING', 'ORDER', 'LIMIT'); if (at >= 0 && late >= 0) throw syntax(t[at + late]); lock(cut.FOR, cut.LOCK) }
   const body = [raw('SELECT'), ...(distinct ? [gap, first, gap] : [gap]), ...nested(put(cols, [raw(',')]), c), ...(src ? [raw(' FROM '), ...src] : []), ...(where ? [raw(' WHERE '), ...where] : []), ...(group ? [raw(' GROUP BY '), ...group] : []),
     ...(having ? [raw(' HAVING '), ...having] : []), ...(cut.WINDOW ? [raw(' WINDOW'), ...nested(cut.WINDOW, c)] : [])]
   const tail = [...(order ? [gap, ...order] : []), ...end]
@@ -304,6 +320,10 @@ export function sql(t: Tok[], c: Context): string {
       else if (w === 'CAST') { const as = find(inner, 'AS'); if (as > 0) done = cast(inner.slice(0, as), inner.slice(as + 1), c) }
       else if (w === 'CONVERT' && args().length === 2) done = cast(args()[0], args()[1], c)
       else if (w === 'LAST_INSERT_ID') done = c.last
+      else if (w === 'ROW_COUNT') { if (c.rows === undefined) throw oops('MY011', 'ROW_COUNT() at this place'); done = String(c.rows) }
+      else if (w === 'UUID') done = '(gen_random_uuid()::text)'
+      else if (['USER', 'CURRENT_USER', 'SESSION_USER', 'DATABASE', 'SCHEMA', 'VERSION', 'CONNECTION_ID', 'SLEEP', 'FOUND_ROWS', 'GET_LOCK', 'RELEASE_LOCK'].includes(w)) throw oops('MY011', `${w}()`)
+      else if (c.routines?.[w.toLowerCase()]?.kind === 'FUNCTION') { const f = c.routines[w.toLowerCase()], a = args(); if (a.length !== f.params.length) throw oops('MY042', `FUNCTION ${f.name}|${f.params.length}|${a.length}`); done = `public."${f.name}"(${a.map((y, n) => `(${sql(y, c)})::${f.params[n].type.replace(/\(.*/, '')}`).join(', ')})` }
       else if (w === 'GROUP_CONCAT') done = groupConcat(inner, c)
       else if (w === 'COUNT' && is(solid(inner)[0], 'DISTINCT')) { const a = split(inner.slice(inner.findIndex((y) => is(y, 'DISTINCT')) + 1), comma).map((y) => sql(y, c)); if (a.length > 1) done = `COUNT(DISTINCT CASE WHEN ${a.map((y) => `(${y}) IS NOT NULL`).join(' AND ')} THEN (${a.join(',')}) END)` }
       else if (Object.hasOwn(PLACE, w) && !(w === 'DATE' && !args().length)) { const a = args().map((y) => sql(y, c).trim()); if (['DATE_ADD', 'DATE_SUB'].includes(w) && !/mysql\.(iv|clock)\(/.test(a[1] ?? '')) throw oops('MY012', w); done = PLACE[w](a) }
@@ -360,7 +380,7 @@ function groupConcat(t: Tok[], c: Context) {
 
 /* ------------------------------------------------------------------ changes */
 
-const expr = (t: Tok[], c: Context) => sql(nested(t, c), c)
+export const expr = (t: Tok[], c: Context) => sql(nested(t, c), c)
 const home = (c: Context, table: string) => { const t = c.shape[bare(table)]; if (!t) throw Object.assign(new Error(`relation "${bare(table)}" does not exist`), { code: '42P01' }); return t }
 /** MySQL does not let a change read the table it is changing, except through a query in FROM. */
 function selfRead(t: Tok[], table: string, inFrom = false) {
@@ -400,7 +420,7 @@ function insert(t: Tok[], c: Context): Part[] {
   }
   return [one(sql(query(rest, c), c))]
 }
-const syntax = (t?: Tok) => Object.assign(new Error(t ? `syntax error at or near "${t.t}"` : 'syntax error at end of input'), { code: '42601' })
+export const syntax = (t?: Tok) => Object.assign(new Error(t ? `syntax error at or near "${t.t}"` : 'syntax error at end of input'), { code: '42601' })
 /** One version for each key that may be hit. */
 function onDuplicate(t: Tok[], name: string, table: Shape[string], rest: Tok[], c: Context): string[] {
   const at = t.findIndex((x) => is(x, 'UPDATE')), as = find(rest, 'AS'), fresh = is(rest[0], 'VALUES', 'VALUE') && as > 0 ? bare(solid(rest.slice(as + 1))[0]) : ''
@@ -482,7 +502,7 @@ const TYPES: Record<string, string> = { DATETIME: 'timestamp(0)', TIMESTAMP: 'ti
 const IS_TEXT = ['VARCHAR', 'CHAR', 'ENUM', 'TINYTEXT', 'TEXT', 'MEDIUMTEXT', 'LONGTEXT'], RANGE: Record<string, [string, string, string]> = { TINYINT: ['-128', '127', '255'], SMALLINT: ['-32768', '32767', '65535'], INT: ['-2147483648', '2147483647', '4294967295'], INTEGER: ['-2147483648', '2147483647', '4294967295'] }
 type Column = { name: string; sql: string; rest: string; rules: string[]; note: string; auto: boolean; required: boolean; fallback?: string; type: string; preset: boolean }
 /** One column as MySQL writes it: name, type and rules. */
-function columnOf(w: Tok[], table: string, c: Context): Column {
+export function columnOf(w: Tok[], table: string, c: Context): Column {
   const name = w[0].t, plain = bare(name), type = up(w[1]), hasArgs = w[2]?.t === '(', close = hasArgs ? closing(w, 2) : 1, args = hasArgs ? w.slice(3, close).map((x) => x.t).join('') : ''
   if (is(w[0], ...RESERVED)) throw oops('MY006', w[0].t)
   if (!type || !Object.hasOwn(TYPES, type)) throw Object.assign(new Error(`type "${w[1]?.t.toLowerCase() ?? ''}" does not exist`), { code: w[1] ? '42704' : '42601' })
@@ -517,6 +537,35 @@ function columnOf(w: Tok[], table: string, c: Context): Column {
     rest: `${generated ? `GENERATED ALWAYS AS (${/^(int|smallint)$/.test(real) ? `(${generated})::int` : generated}) STORED ` : ''}${auto ? 'GENERATED BY DEFAULT AS IDENTITY ' : ''}${expr(fine, c)}`,
     fallback: listed ? args.match(/^'(?:[^']|'')*'/)?.[0] : textual ? "''" : ['int', 'smallint', 'bigint', 'numeric', 'real', 'double precision'].includes(base) ? '0' : undefined }
 }
+/** The name without the table in front of it, as MySQL shows it. */
+export const plainName = (k: { name: string; primary?: boolean }) => (k.primary ? 'PRIMARY' : k.name.slice(k.name.indexOf('.') + 1))
+/** The columns of an index: `(account_id, booked_at DESC)`. */
+function indexCols(s: Tok[], table: string, have: string[]): { cols: string[]; down: boolean[] } {
+  if (s[0]?.t !== '(' || closing(s, 0) < 0) throw syntax(s[0])
+  const parts = split(s.slice(1, closing(s, 0)), comma)
+  for (const q of parts) { if (q[0]?.t === '(') throw oops('MY011', 'An index on a calculation'); if (q[1]?.t === '(') throw oops('MY011', 'An index on the first letters of a column'); if (!named(q[0]) || (q[1] && !is(q[1], 'ASC', 'DESC')) || q[2]) throw syntax(q.find((_, i) => i > 0) ?? s[closing(s, 0)]); if (!have.includes(bare(q[0]))) throw oops('MY043', bare(q[0])) }
+  const cols = parts.map((q) => bare(q[0])); const twice = cols.find((x, i) => cols.indexOf(x) !== i); if (twice) throw oops('MY044', twice)
+  return { cols, down: parts.map((q) => is(q[1], 'DESC')) }
+}
+const starts = (long: string[], short: string[]) => short.every((x, i) => long[i] === x)
+const makeIndex = (table: string, x: Index) => [`CREATE INDEX "${table}.${x.name}" ON "${table}" (${x.cols.map((k, i) => `"${k}"${x.down[i] ? ' DESC' : ''}`).join(', ')})`, ...(x.link ? [`COMMENT ON INDEX "${table}.${x.name}" IS 'link'`] : [])]
+type Named = { name: string; cols: string[] }
+/** Index lines and foreign keys of a table. MySQL makes an index for every foreign key that has none. */
+function indexesOf(items: Tok[][], table: string, have: string[], old: { taken: Named[] }, single: Named[] = []): Index[] {
+  const taken = [...old.taken, ...single], out: Index[] = [], links: { name: string; cols: string[]; at: number }[] = [], at: number[] = []
+  const free = (first: string) => { let n = first; for (let i = 2; [...taken, ...out].some((x) => x.name === n); i++) n = `${first}_${i}`; return n }
+  for (const [n, w] of items.entries()) {
+    let s = w, own = ''
+    if (is(s[0], 'CONSTRAINT')) { if (!is(s[1], 'PRIMARY', 'FOREIGN', 'UNIQUE', 'CHECK')) { own = bare(s[1]); s = s.slice(2) } else s = s.slice(1) }
+    const open = s.findIndex((x) => x.t === '('), body = s.slice(open)
+    if (is(s[0], 'PRIMARY', 'UNIQUE')) { const { cols } = indexCols(body, table, have); taken.push({ name: is(s[0], 'PRIMARY') ? 'PRIMARY' : (open > 1 && !is(s[open - 1], 'KEY', 'INDEX') ? bare(s[open - 1]) : '') || own || cols[0], cols }) }
+    if (is(s[0], 'KEY', 'INDEX')) { const { cols, down } = indexCols(body, table, have), name = open > 1 ? bare(s[1]) : free(cols[0]); if ([...taken, ...out].some((x) => x.name === name)) throw oops('MY040', name); out.push({ name, cols, down, link: false }); at.push(n) }
+    if (is(s[0], 'FULLTEXT', 'SPATIAL')) throw oops('MY011', `A ${up(s[0])} index`)
+    if (is(s[0], 'FOREIGN')) links.push({ name: own, cols: indexCols(body, table, have).cols, at: n })
+  }
+  for (const l of links) if (![...taken, ...out].some((x) => starts(x.cols, l.cols))) out.push({ name: l.name || free(l.cols[0]), cols: l.cols, down: l.cols.map(() => false), link: true }) && at.push(l.at)
+  return out.map((x, i) => ({ x, i: at[i] })).sort((a, b) => a.i - b.i).map(({ x }) => x)
+}
 const RULES = ['PRIMARY', 'FOREIGN', 'UNIQUE', 'CHECK', 'CONSTRAINT', 'KEY', 'INDEX', 'FULLTEXT', 'SPATIAL']
 /** Names as MySQL gives them: classes_ibfk_1 for a foreign key, classes_chk_1 for a check, and the first column for UNIQUE. */
 function rule(w: Tok[], table: string, count: (kind: string) => number, c: Context): string {
@@ -535,28 +584,62 @@ function rule(w: Tok[], table: string, count: (kind: string) => number, c: Conte
   return ''
 }
 const counter = (old: string[] = []) => { const n: Record<string, number> = {}; return (kind: string) => { n[kind] ??= Math.max(0, ...old.map((x) => +(new RegExp(`_${kind}_(\\d+)$`).exec(x)?.[1] ?? 0))); return ++n[kind] } }
+const isRule = (w: Tok[]) => is(w[0], ...RULES) && !(w[1] && Object.hasOwn(TYPES, up(w[1])) && w[1].k === 'word' && !is(w[0], 'KEY', 'INDEX'))
 function createTable(t: Tok[], c: Context): Part[] {
   const s = solid(t), at = up(s[1]) === 'TEMPORARY' ? 3 : 2, name = s[is(s[at], 'IF') ? at + 3 : at], open = t.findIndex((x) => x.t === '('), end = closing(t, open), as = find(t, 'SELECT', 'WITH')
   if (!name || !named(name)) throw syntax(name)
   if (as > 0) { const first = t.slice(0, as).findLastIndex((x) => is(x, 'AS')); return [`${join(t.slice(0, first < 0 ? as : first))} AS ${sql(query(t.slice(as), c), c)}`] }
-  if (is(s[s.indexOf(name) + 1], 'LIKE')) return [`CREATE TABLE ${name.t} (LIKE ${s[s.indexOf(name) + 2]?.t} INCLUDING ALL)`]
+  if (is(s[s.indexOf(name) + 1], 'LIKE')) { const from = bare(s[s.indexOf(name) + 2]), old = home(c, from), me = bare(name)
+    return [`CREATE TABLE "${me}" (LIKE "${from}" INCLUDING ALL EXCLUDING INDEXES)`, ...old.keys.map((k) => `ALTER TABLE "${me}" ADD ${k.primary ? '' : `CONSTRAINT "${me}.${plainName(k)}" `}${k.primary ? 'PRIMARY KEY' : 'UNIQUE'} (${k.cols.map((x) => `"${x}"`).join(', ')})`), ...(old.indexes ?? []).flatMap((x) => makeIndex(me, { ...x, name: plainName(x), link: false }))] }
   if (open < 0 || end < 0) throw syntax()
   const table = bare(name), n = counter(), notes: string[] = [], late: string[] = [], items = split(t.slice(open + 1, end), comma).map((x) => solid(x))
   if (items.some((x) => !x.length)) throw syntax(items.at(-1)!.length ? raw(',') : raw(')'))
   const keyed = (col: string) => items.some((w) => is(w[0], 'PRIMARY', 'UNIQUE', 'KEY', 'INDEX', 'CONSTRAINT') && !w.some((x) => is(x, 'FOREIGN', 'CHECK')) && w.some((x) => bare(x) === col))
   const cols = items.flatMap((w) => {
-    if (is(w[0], ...RULES) && !(w[1] && Object.hasOwn(TYPES, up(w[1])) && w[1].k === 'word' && !is(w[0], 'KEY', 'INDEX'))) return rule(w, table, n, c) || []
+    if (isRule(w)) return rule(w, table, n, c) || []
     if (!w[1]) throw syntax(w[0])
     const k = columnOf(w, table, c)
     if (k.auto && !/PRIMARY/i.test(k.rest) && !k.rules.some((r) => / UNIQUE \(/.test(r)) && !keyed(bare(k.name))) throw oops('MY002', 'AUTO_INCREMENT needs a key')
     notes.push(k.note); late.push(...k.rules)
     return `${k.name} ${k.sql} ${k.rest}`
   })
-  return [`CREATE TABLE ${is(s[at], 'IF') ? 'IF NOT EXISTS ' : ''}${name.t} (${[...cols, ...late].join(', ')})`, ...notes]
+  const rules = items.filter((w) => isRule(w)), own = items.filter((w) => !isRule(w)), names = own.map((w) => bare(w[0]))
+  const single = own.flatMap((w) => [...(w.some((x) => is(x, 'PRIMARY')) ? [{ name: 'PRIMARY', cols: [bare(w[0])] }] : []), ...(w.some((x) => is(x, 'UNIQUE')) ? [{ name: bare(w[0]), cols: [bare(w[0])] }] : [])])
+  if (is(s[at], 'IF') && c.shape[table]) return []
+  for (const f of items) { const n = f.findIndex((x) => is(x, 'FOREIGN')), col = bare(f[f.findIndex((x) => x.t === '(') + 1]); if (n >= 0 && n < 3 && f.some((x, i) => is(x, 'SET') && is(f[i + 1], 'NULL')) && items.some((w) => w.some((x, i) => is(x, 'CHECK') && w.slice(i).some((y) => bare(y) === col)))) throw oops('MY047', col) }
+  return [`CREATE TABLE ${is(s[at], 'IF') ? 'IF NOT EXISTS ' : ''}${name.t} (${[...cols, ...late].join(', ')})`, ...notes, ...indexesOf(rules, table, names, { taken: [] }, single).flatMap((x) => makeIndex(table, x))]
+}
+
+/** A new index takes the place of the one that MySQL made for a foreign key. */
+const replaced = (table: Shape[string], cols: string[]) => (table.indexes ?? []).filter((x) => x.link && starts(cols, x.cols)).map((x) => `DROP INDEX "${x.name}"`)
+function dropIndex(name: string, what: string, table: Shape[string]): Part[] {
+  const key = table.keys.find((k) => plainName(k).toLowerCase() === what), index = table.indexes?.find((x) => plainName(x) === what)
+  if (!key && !index) throw oops('MY016', what)
+  const others = [...table.keys, ...(table.indexes ?? [])].filter((x) => x !== key && x !== index)
+  if (table.links?.some((l) => starts((key ?? index)!.cols, l) && !others.some((x) => starts(x.cols, l)))) throw oops('MY045', what)
+  return [key ? `ALTER TABLE "${name}" DROP CONSTRAINT "${key.name}"` : `DROP INDEX "${index!.name}"`]
+}
+/** The list of SHOW INDEX. MySQL estimates the cardinality, and here it is counted. */
+function showIndex(name: string, c: Context): Part[] {
+  const t = home(c, name), needed = (cols: string[]) => cols.every((x) => t.cols.find((k) => k.name === x)?.required)
+  const all = [...t.keys.map((k) => ({ ...k, down: k.cols.map(() => false), unique: true })), ...(t.indexes ?? []).map((k) => ({ ...k, primary: false, unique: false }))].map((k, i) => ({ k, rank: k.primary ? 0 : k.unique ? (needed(k.cols) ? 1 : 2) : 3, i })).sort((a, b) => a.rank - b.rank || a.i - b.i)
+  const rows = all.flatMap(({ k }, i) => k.cols.map((x, n) => `(${i}, '${name}', ${k.unique ? 0 : 1}, '${plainName(k)}', ${n + 1}, '${x}', '${k.down[n] ? 'D' : 'A'}', (SELECT count(*) FROM (SELECT DISTINCT ${k.cols.slice(0, n + 1).map((y) => `"${y}"`).join(', ')} FROM "${name}") d), NULL::int, NULL::text, '${t.cols.find((y) => y.name === x)?.required ? '' : 'YES'}', 'BTREE', '', '', 'YES', NULL::text)`))
+  const heads = ['Table', 'Non_unique', 'Key_name', 'Seq_in_index', 'Column_name', 'Collation', 'Cardinality', 'Sub_part', 'Packed', 'Null', 'Index_type', 'Comment', 'Index_comment', 'Visible', 'Expression'].map((x) => `"${x}"`).join(', ')
+  return [rows.length ? `SELECT ${heads} FROM (VALUES ${rows.join(', ')}) v(place, ${heads}) ORDER BY place, "Seq_in_index"` : `SELECT ${heads.split(', ').map((x) => `NULL::text AS ${x}`).join(', ')} WHERE false`]
+}
+/** Calls `see` for every item of ORDER BY and GROUP BY. */
+export function orderless(t: Tok[], see: (item: Tok[]) => void) {
+  for (const w of ['ORDER', 'GROUP']) {
+    const at = find(t, w); if (at < 0) continue
+    const from = t.findIndex((x, i) => i > at && is(x, 'BY')), rest = t.slice(from + 1), end = find(rest, 'HAVING', 'LIMIT', 'FOR', 'ORDER', 'WINDOW', 'ROWS', 'RANGE')
+    split(end < 0 ? rest : rest.slice(0, end), comma).forEach(see)
+  }
 }
 
 function alter(t: Tok[], c: Context): Part[] {
   const s = solid(t), name = bare(s[2]), table = home(c, name), start = t.indexOf(s[2]) + 1, count = counter(table.checks), out: Part[] = []
+  // Columns that this statement adds can be used by an index in the same statement.
+  const have = table.cols.map((k) => k.name)
   const drop = (k: string) => ['my_enum', 'my_range'].map((r) => `ALTER TABLE ${name} DROP CONSTRAINT IF EXISTS "${r}.${k}"`)
   const place = (w: Tok[]) => { const a = w.findIndex((x, i) => i > 1 && (is(x, 'AFTER') || (is(x, 'FIRST') && i === w.length - 1))); return a < 0 ? w : w.slice(0, a) }
   const need = (k: string) => { const f = table.cols.find((x) => x.name === k); if (!f) throw Object.assign(new Error(`column "${k}" of relation "${name}" does not exist`), { code: '42703' }); return f }
@@ -567,7 +650,7 @@ function alter(t: Tok[], c: Context): Part[] {
     if (k.required && !k.preset && !fill && !/GENERATED/.test(k.rest)) out.push(`SELECT mysql.nodate(count(*)) FROM ${name}`)
     out.push(`ALTER TABLE ${name} ADD COLUMN ${k.name} ${k.sql} ${k.rest}${fill ? ` DEFAULT ${k.fallback}` : ''}`)
     if (fill) out.push(`ALTER TABLE ${name} ALTER COLUMN ${k.name} DROP DEFAULT`)
-    out.push(k.note, ...k.rules.map((r) => `ALTER TABLE ${name} ADD ${r}`)); return plain
+    out.push(k.note, ...k.rules.map((r) => `ALTER TABLE ${name} ADD ${r}`)); have.push(plain); return plain
   }
   const change = (old: string, w: Tok[]) => {
     const auto = need(old).auto, k = columnOf(place(w), name, c), key = table.keys.some((x) => x.primary && x.cols.includes(old))
@@ -581,7 +664,10 @@ function alter(t: Tok[], c: Context): Part[] {
     let w = solid(x); const [a, b] = [up(w[0]), up(w[1])], isCol = b === 'COLUMN'
     if (a === 'ADD' && is(w[1], ...RULES)) {
       const r = rule(w.slice(1), name, count, c)
+      const old: Named[] = [...table.keys, ...(table.indexes ?? [])].map((k) => ({ name: plainName(k), cols: k.cols })), first = is(w[1], 'CONSTRAINT') && !is(w[2], 'UNIQUE', 'PRIMARY', 'FOREIGN', 'CHECK') ? 3 : is(w[1], 'CONSTRAINT') ? 2 : 1
+      if (is(w[first], 'UNIQUE', 'KEY', 'INDEX')) out.push(...replaced(table, indexCols(w.slice(w.findIndex((q) => q.t === '(')), name, have).cols))
       if (r) out.push(`ALTER TABLE ${name} ADD ${r}`)
+      out.push(...indexesOf([w.slice(1)], name, have, { taken: old }).flatMap((x) => makeIndex(name, x)))
     } else if (a === 'ADD') {
       w = w.slice(isCol ? 2 : 1)
       if (w[0]?.t === '(') split(w.slice(1, closing(w, 0)), comma).forEach(add); else { if (!w[1]) throw syntax(w[0]); add(w) }
@@ -591,7 +677,8 @@ function alter(t: Tok[], c: Context): Part[] {
     else if (a === 'RENAME') out.push(`ALTER TABLE ${name} RENAME TO ${w.at(-1)!.t}`)
     else if (a === 'DROP' && b === 'PRIMARY') out.push(`ALTER TABLE ${name} DROP CONSTRAINT "${table.keys.find((k) => k.primary)?.name ?? 'PRIMARY'}"`)
     else if (a === 'DROP' && (b === 'FOREIGN' || b === 'CHECK' || b === 'CONSTRAINT' || b === 'INDEX' || b === 'KEY')) {
-      const what = bare(w.at(-1)), full = [what, `${name}.${what}`].find((k) => table.checks.includes(k)); if (!full) throw oops('MY016', what)
+      const what = bare(w.at(-1)); if (b === 'INDEX' || b === 'KEY') { out.push(...dropIndex(name, what, table)); continue }
+      const full = [what, `${name}.${what}`].find((k) => table.checks.includes(k)); if (!full) throw oops('MY016', what)
       out.push(`ALTER TABLE ${name} DROP CONSTRAINT "${full}"`)
     } else if (a === 'DROP') { const k = bare(w.at(-1)); need(k); if (table.keys.some((q) => q.cols.length > 1 && q.cols.includes(k) && q.cols.length > 1 && q.primary)) throw oops('MY017', k); out.push(`ALTER TABLE ${name} DROP COLUMN "${k}"`) }
     else if (a === 'ALTER') out.push(`ALTER TABLE ${name} ${join(put(w.map((y) => [y]), [gap]))}`)
@@ -601,28 +688,52 @@ function alter(t: Tok[], c: Context): Part[] {
 }
 
 const describe = (t: string) => `SELECT a.attname AS "Field", split_part(col_description(c.oid, a.attnum), '|', 1) AS "Type", CASE WHEN a.attnotnull THEN 'NO' ELSE 'YES' END AS "Null",
-  COALESCE((SELECT CASE WHEN k.contype = 'p' THEN 'PRI' WHEN k.contype = 'u' AND cardinality(k.conkey) = 1 THEN 'UNI' ELSE 'MUL' END FROM pg_constraint k WHERE k.conrelid = c.oid AND ((k.contype = 'p' AND a.attnum = ANY (k.conkey)) OR (k.contype IN ('u','f') AND a.attnum = k.conkey[1])) ORDER BY k.contype = 'p' DESC, k.contype = 'u' AND cardinality(k.conkey) = 1 DESC LIMIT 1), '') AS "Key",
-  (SELECT regexp_replace(regexp_replace(pg_get_expr(d.adbin, d.adrelid), '::.*', ''), '^''(.*)''$', '\\1') FROM pg_attrdef d WHERE d.adrelid = c.oid AND d.adnum = a.attnum AND a.attgenerated = '') AS "Default", split_part(col_description(c.oid, a.attnum), '|', 2) AS "Extra"
-  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.oid = 'public.${t}'::regclass AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum`
+  COALESCE((SELECT CASE WHEN k.contype = 'p' THEN 'PRI' WHEN k.contype = 'u' AND cardinality(k.conkey) = 1 THEN 'UNI' ELSE 'MUL' END FROM pg_constraint k WHERE k.conrelid = c.oid AND ((k.contype = 'p' AND a.attnum = ANY (k.conkey)) OR (k.contype IN ('u','f') AND a.attnum = k.conkey[1])) ORDER BY k.contype = 'p' DESC, k.contype = 'u' AND cardinality(k.conkey) = 1 DESC LIMIT 1), CASE WHEN EXISTS (SELECT 1 FROM pg_index x WHERE x.indrelid = c.oid AND x.indkey[0] = a.attnum) THEN 'MUL' ELSE '' END) AS "Key",
+  CASE WHEN m.made LIKE 'LOCALTIMESTAMP%' THEN replace(replace(m.made, 'LOCALTIMESTAMP', 'CURRENT_TIMESTAMP'), '(0)', '') WHEN m.made LIKE '%gen_random_uuid()%' THEN 'uuid()' WHEN m.made = 'CURRENT_DATE' THEN 'curdate()' ELSE regexp_replace(regexp_replace(m.made, '::.*', ''), '^''(.*)''$', '\\1') END AS "Default",
+  trim(CASE WHEN m.made ~ 'LOCALTIMESTAMP|gen_random_uuid|^CURRENT_DATE' THEN 'DEFAULT_GENERATED ' ELSE '' END || coalesce(split_part(col_description(c.oid, a.attnum), '|', 2), '')) AS "Extra"
+  FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid LEFT JOIN LATERAL (SELECT pg_get_expr(d.adbin, d.adrelid) made FROM pg_attrdef d WHERE d.adrelid = c.oid AND d.adnum = a.attnum AND a.attgenerated = '') m ON true WHERE c.oid = 'public.${t}'::regclass AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum`
 
 /* --------------------------------------------------------------- statements */
 
 const FOREIGN = ['STRING_AGG', 'ARRAY_AGG', 'TO_CHAR', 'TO_DATE', 'TO_NUMBER', 'DATE_TRUNC', 'DATE_PART', 'AGE', 'SPLIT_PART', 'GENERATE_SERIES', 'INITCAP', 'UNNEST', 'BTRIM', 'NVL', 'STRPOS']
-/** Splits a script into statements, and refuses words that only other databases know. */
-export function statements(text: string): Tok[][] {
-  const all = lex(text), s = solid(all)
-  s.forEach((x, i) => {
-    const n = s[i + 1]
-    if (x.t === '|' && n?.t === '|') throw oops('MY003', 'Use CONCAT')
-    if ((x.t === ':' && n?.t === ':') || is(x, 'ILIKE', 'RETURNING', 'IDENTITY', 'CONFLICT') || (is(x, 'NULLS') && is(n, 'FIRST', 'LAST')) || (is(x, ...FOREIGN) && n?.t === '(') || (is(x, 'FILTER') && n?.t === '(' && is(s[i + 2], 'WHERE')) || (is(x, 'DISTINCT') && is(n, 'ON') && s[i + 2]?.t === '(')) throw oops('MY004', x.t === ':' ? '::' : x.t.toUpperCase())
-  })
-  return split(all, (x) => x.t === ';').filter((x) => solid(x).length).map(trim)
+/** Cuts a script the way the mysql program does. `DELIMITER` is a word for that program, and the server never sees it. */
+export function cut(text: string): { text: string; by: string }[] {
+  const out: { text: string; by: string }[] = []; let by = ';', from = 0, empty = true
+  for (let i = 0; i < text.length;) {
+    const rest = text.slice(i), skip = /^(?:--(?=\s|$)[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|\s+)/.exec(rest)?.[0]
+    if (rest.startsWith(by)) { out.push({ text: text.slice(from, i), by }); i += by.length; from = i; empty = true; continue }
+    if (skip) { i += skip.length; continue }
+    if (empty && /^delimiter(?![\w$])/i.test(rest)) {
+      const line = /^delimiter[ \t]*([^\s]*)([^\n]*)/i.exec(rest)!
+      if (!line[1] || !/^delimiter\s/i.test(rest) || (line[2].trim() && !/^\s*(--|#)/.test(line[2]))) throw oops('MY046', 'DELIMITER')
+      by = line[1]; i += line[0].length; from = i; continue
+    }
+    empty = false
+    i += /^(?:'(?:[^'\\]|''|\\[\s\S])*'|"(?:[^"\\]|""|\\[\s\S])*"|`[^`]*`)/.exec(rest)?.[0].length ?? 1
+  }
+  const last = trim(lex(text.slice(from)))
+  if (by !== ';') throw last.length && solid(last).some((x) => is(x, 'DELIMITER')) ? oops('MY060', by) : oops('MY041', by)
+  out.push({ text: text.slice(from), by }); return out
 }
+/** The statements of a script, without words that only other databases know. */
+export function statements(text: string): { t: Tok[]; by: string }[] {
+  return cut(text).flatMap(({ text, by }) => {
+    const t = trim(lex(text)), s = solid(t); if (!s.length) return []
+    s.forEach((x, i) => {
+      const n = s[i + 1]
+      if (x.t === '|' && n?.t === '|') throw oops('MY003', 'Use CONCAT')
+      if ((x.t === ':' && n?.t === ':') || is(x, 'ILIKE', 'RETURNING', 'IDENTITY', 'CONFLICT') || (is(x, 'NULLS') && is(n, 'FIRST', 'LAST')) || (is(x, ...FOREIGN) && n?.t === '(') || (is(x, 'FILTER') && n?.t === '(' && is(s[i + 2], 'WHERE')) || (is(x, 'DISTINCT') && is(n, 'ON') && s[i + 2]?.t === '(')) throw oops('MY004', x.t === ':' ? '::' : x.t.toUpperCase())
+    })
+    return [{ t, by }]
+  })
+}
+const SETTINGS: Record<string, Tok> = { transaction_isolation: { k: 'str', t: "'REPEATABLE-READ'" }, innodb_lock_wait_timeout: { k: 'num', t: '50' } }
 /** Puts the value in place of `@name`. A name that was never set is NULL, as in MySQL. */
 export function recall(t: Tok[], kept: Record<string, Tok>): Tok[] {
   const out: Tok[] = []
   for (let i = 0; i < t.length; i++) {
     if (t[i].t !== '@') { out.push(t[i]); continue }
+    if (t[i + 1]?.t === '@') { let n = i + 2; if (is(t[n], 'SESSION', 'GLOBAL') && t[n + 1]?.t === '.') n += 2; const v = kept[`@@${bare(t[n])}`] ?? SETTINGS[bare(t[n])]; if (!v) throw oops('MY011', `@@${t[n]?.t ?? ''}`); out.push(v); i = n; continue }
     if (t[i + 1]?.k !== 'word') throw oops('MY011', '@')
     out.push(kept[bare(t[++i])] ?? word('NULL'))
   }
@@ -637,7 +748,7 @@ export function keeps(t: Tok[]): { name: string; value: Tok[] } | undefined {
   if (split(t, comma).length > 1) throw oops('MY011', 'SET with several names')
   return { name: bare(s[2]), value: [word('SELECT'), gap, ...t.slice(at + 1)] }
 }
-export const isDdl = (t: Tok[]) => is(t[0], 'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME')
+export const isDdl = (t: Tok[]) => is(t[0], 'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME', 'GRANT', 'REVOKE') && !is(solid(t)[1], 'TEMPORARY')
 /** MySQL shows the text of a calculation above its column. Undefined where a name was given. */
 export function headers(t: Tok[]): (string | undefined)[] | undefined {
   if (!is(solid(t)[0], 'SELECT', 'WITH')) return
@@ -658,11 +769,13 @@ export function translate(t: Tok[], c: Context): Part[] {
   const w = solid(t), a = up(w[0]), b = up(w[1])
   if (a === 'SHOW' && b === 'TABLES') return [`SELECT relname AS "Tables" FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r','v') ORDER BY 1`]
   if (a === 'SHOW' && (b === 'COLUMNS' || b === 'FIELDS') && w[3]) return [describe(bare(w[3]))]
-  if (a === 'SHOW' || a === 'SET' || a === 'REPLACE' || a === 'DELIMITER' || a === 'LOAD') throw oops(a === 'REPLACE' ? 'MY018' : 'MY011', `${a}${a === 'SHOW' ? ` ${b}` : ''}`)
+  if (a === 'SHOW' && ['INDEX', 'INDEXES', 'KEYS'].includes(b) && is(w[2], 'FROM', 'IN')) { if (w[4]) throw oops('MY011', `SHOW INDEX with ${up(w[4])}`); return showIndex(bare(w[3]), c) }
+  if (a === 'EXPLAIN' || a === 'ANALYZE' || ((a === 'DESCRIBE' || a === 'DESC') && is(w[1], 'SELECT', 'WITH', 'UPDATE', 'DELETE', 'INSERT', 'ANALYZE', 'FORMAT'))) throw oops('MY021', a)
+  if (a === 'SHOW' || a === 'SET' || a === 'REPLACE' || a === 'LOAD' || a === 'LOCK' || a === 'UNLOCK' || a === 'FLUSH' || a === 'OPTIMIZE' || a === 'CHECK' || a === 'KILL') throw oops(a === 'REPLACE' ? 'MY018' : 'MY011', `${a}${a === 'SHOW' ? ` ${b}` : ''}`)
   if ((a === 'DESCRIBE' || a === 'DESC') && w[1]) return [describe(bare(w[1]))]
   if (a === 'USE' || ((a === 'CREATE' || a === 'DROP') && (b === 'DATABASE' || b === 'SCHEMA'))) return []
   if (a === 'CREATE' && (b === 'TABLE' || b === 'TEMPORARY')) return createTable(t, c)
-  if (a === 'CREATE' && ['TRIGGER', 'PROCEDURE', 'FUNCTION', 'EVENT', 'USER'].includes(b)) throw oops('MY011', `CREATE ${b}`)
+  if (a === 'CREATE' && ['EVENT', 'ROLE', 'SERVER', 'TABLESPACE'].includes(b)) throw oops('MY011', `CREATE ${b}`)
   if (a === 'CREATE' && w.some((x, i) => is(x, 'VIEW') && i < 8)) {
     const v = t.findIndex((x) => is(x, 'VIEW')), as = t.findIndex((x, i) => i > v && is(x, 'AS')), name = solid(t.slice(v + 1))[0]
     if (as < 0) throw syntax(w.at(-1))
@@ -676,9 +789,15 @@ export function translate(t: Tok[], c: Context): Part[] {
   }
   if (a === 'CREATE' && w.some((x, i) => is(x, 'INDEX') && i < 3)) {
     const on = w.findIndex((x) => is(x, 'ON')), i = w.findIndex((x) => is(x, 'INDEX')), table = bare(w[on + 1])
-    return [b === 'UNIQUE' ? `ALTER TABLE ${table} ADD CONSTRAINT "${table}.${bare(w[i + 1])}" UNIQUE ${join(w.slice(on + 2))}` : `CREATE INDEX "${table}.${bare(w[i + 1])}" ON ${table} ${join(w.slice(on + 2))}`]
+    if (on < 0 || !w[on + 2]) throw syntax(w.at(-1))
+    if (is(w[1], 'FULLTEXT', 'SPATIAL')) throw oops('MY011', `A ${up(w[1])} index`)
+    const have = home(c, table), { cols, down } = indexCols(w.slice(on + 2), table, have.cols.map((x) => x.name)), name = bare(w[i + 1]), more = replaced(have, cols)
+    if (w[on + 2 + closing(w.slice(on + 2), 0) + 1]) throw syntax(w[on + 2 + closing(w.slice(on + 2), 0) + 1])
+    if ([...have.keys, ...(have.indexes ?? [])].some((k) => plainName(k).toLowerCase() === name && !more.includes(`DROP INDEX "${k.name}"`))) throw oops('MY040', name)
+    if (b !== 'UNIQUE') return [...more, ...makeIndex(table, { name, cols, down, link: false })]
+    return [...more, `ALTER TABLE ${table} ADD CONSTRAINT "${table}.${name}" UNIQUE (${cols.map((x) => `"${x}"`).join(', ')})`]
   }
-  if (a === 'DROP' && b === 'INDEX') return [`DROP INDEX "${bare(w[4])}.${bare(w[2])}"`]
+  if (a === 'DROP' && b === 'INDEX') { if (!is(w[3], 'ON') || !w[4]) throw syntax(w[3]); return dropIndex(bare(w[4]), bare(w[2]), home(c, bare(w[4]))) }
   if (a === 'RENAME' && b === 'TABLE') return [`ALTER TABLE ${w[2]?.t} RENAME TO ${w[4]?.t}`]
   if (a === 'TRUNCATE') return [`TRUNCATE ${w.at(-1)!.t} RESTART IDENTITY`]
   if (a === 'ALTER' && b === 'TABLE') return alter(t, c)
