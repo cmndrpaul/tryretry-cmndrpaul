@@ -1,5 +1,5 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=lock, loading, icons, motion, header, burger, empty, play, pages, stuck, flow, pick, cert, google or account runs one part.
+// ONLY=lock, loading, icons, motion, header, burger, boxes, empty, play, pages, stuck, flow, pick, cert, google or account runs one part.
 // The sample courses need their own build: npx vite build -c test/samples/vite.config.ts --outDir dist-samples && npx vite preview -c test/samples/vite.config.ts --outDir dist-samples --port 4185
 // Then COURSE=sample-charts or COURSE=web-sample with ONLY=play, or ONLY=loading for the progress line, a broken connection and an endless loop (add WIDTH=375 for the phone). DARK=1 plays everything in dark mode.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
@@ -328,6 +328,16 @@ async function header() {
   }
 }
 
+/** The level boxes on the home page that stand side by side are equally tall, and on phones their titles line up. */
+async function boxes() {
+  for (const w of [320, 375, 430, 600, 768, 860, 1280]) {
+    const { page, shot, wide } = await open([w, 800], done(6)); await page.goto(url); await page.waitForSelector('.langs li'); await page.locator('.langs').scrollIntoViewIfNeeded(); await rest(page, `boxes ${w}`); await wide(`boxes ${w}`)
+    const rows = await page.evaluate(() => { const rows = {}; for (const e of document.querySelectorAll('.langs li > *')) { const b = e.getBoundingClientRect(), t = e.querySelector('b').getBoundingClientRect(); (rows[Math.round(b.top)] ??= []).push([b.height, innerWidth > 560 ? 0 : t.top]) } return Object.values(rows) })
+    const bad = rows.filter((r) => r.length < 2 || r.some((x) => Math.abs(x[0] - r[0][0]) > .6 || Math.abs(x[1] - r[0][1]) > .6)); if (bad.length || !rows.length) errors.push(`boxes at ${w}: ${JSON.stringify(bad)}`); checked += rows.length
+    if (w < 800) await page.locator('.langs').evaluate((e) => scrollTo(0, e.offsetTop - 60)).then(() => page.waitForTimeout(400)).then(() => shot(`boxes-${w}`))
+  }
+}
+
 /** Phones and tablets: only the logo, the name, light or dark and the burger. The rest is in the menu. */
 async function burger() {
   for (const size of [[320, 568], [375, 760], [375, 760, 'dark'], [768, 1024], [740, 360]]) {
@@ -440,7 +450,7 @@ async function loading() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { lock, loading, icons, motion, header, empty, burger, stuck, flow, pick, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { lock, loading, icons, motion, header, empty, burger, boxes, stuck, flow, pick, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account' && (name !== 'loading' || course.packages)) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
