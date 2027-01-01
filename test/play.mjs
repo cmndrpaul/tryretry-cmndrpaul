@@ -1,12 +1,12 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=lock, loading, icons, motion, header, burger, empty, play, pages, stuck, flow, cert, google or account runs one part.
+// ONLY=lock, loading, icons, motion, header, burger, empty, play, pages, stuck, flow, pick, cert, google or account runs one part.
 // The sample courses need their own build: npx vite build -c test/samples/vite.config.ts --outDir dist-samples && npx vite preview -c test/samples/vite.config.ts --outDir dist-samples --port 4185
 // Then COURSE=sample-charts or COURSE=web-sample with ONLY=play, or ONLY=loading for the progress line, a broken connection and an endless loop (add WIDTH=375 for the phone). DARK=1 plays everything in dark mode.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { readCourse } from '../src/content/all.ts'
-import { courses, languages, lessonsOf, needs } from '../src/content/catalog.ts'
+import { careers, courses, languages, lessonsOf, needs } from '../src/content/catalog.ts'
 import { hasFiles, mainFile, readFiles } from '../src/content/files.ts'
 import { isPage, isWeb, langOf, langs } from '../src/content/langs.ts'
 import { readSample, samples } from './samples/samples.ts'
@@ -221,15 +221,15 @@ async function lock() {
 /** Pick any course or path, find it in My courses, open it, take it off again. */
 async function flow() {
   const { page, shot } = await open([1366, 800]), link = (name) => page.getByRole('link', { name, exact: true }), must = async (what, n = 1) => { if (await what.count() < n) errors.push(`flow: missing ${what}`) }
-  const pct = (t) => page.locator('.row', { hasText: t })
+  const pct = (t) => page.locator('.row', { hasText: t }), choose = async (name) => { await page.locator('.pick > button').click(); await page.getByRole('option', { name: new RegExp(`^${name} ?\\d`) }).click() }
   await page.goto(`${url}#my-courses`); await must(page.getByText('Nothing started yet')); await shot('flow-empty')
   for (const [tab, title] of [['PostgreSQL', 'Introduction to PostgreSQL'], ['MySQL', 'Introduction to MySQL'], ['Python', 'Introduction to Python'], ['SQL', 'Introduction to SQL']]) {
-    await page.goto(`${url}#courses`); await page.getByRole('tab', { name: tab, exact: true }).click()
+    await page.goto(`${url}#courses`); await choose(tab)
     if (await page.locator('.card .btn, .card a.soon').count() !== languages.find((l) => l.name === tab).titles.filter((_, i) => courses[`${languages.find((l) => l.name === tab).id}-${i + 1}`]).length) errors.push(`${tab}: wrong number of open courses`)
     await page.locator('.card .btn').first().click(); await page.getByRole('heading', { level: 1, name: title }).waitFor()
     if (tab === 'MySQL') { await link('Start lesson 1').click(); await page.getByRole('button', { name: 'Continue' }).click(); await page.locator('.quit').click(); await page.getByRole('heading', { level: 1, name: title }).waitFor() }
   }
-  await page.goto(`${url}#jobs`); await page.getByRole('tab', { name: 'Data Scientist' }).click(); await shot('flow-job'); await link('Start this path').click()
+  await page.goto(`${url}#jobs`); await choose('Data Scientist'); await shot('flow-job'); await link('Start this path').click()
   await page.getByRole('heading', { level: 1, name: 'Introduction to Python' }).waitFor()
   await link('My courses').click(); await page.locator('.row').nth(4).waitFor({ timeout: 5000 }).catch(() => {}); await shot('flow-mine', { fullPage: true }); if (await page.locator('.row').count() !== 5) errors.push(`flow: ${await page.locator('.row').count()} rows, not 5`)
   await pct('Introduction to MySQL').getByRole('link').click(); await link('Start lesson 1').click()
@@ -237,13 +237,48 @@ async function flow() {
   await page.goto(`${url}#my-courses`); await pct('Introduction to SQL').getByRole('button').click(); await shot('flow-menu'); await page.getByRole('button', { name: 'Start over' }).click(); await must(page.getByRole('button', { name: 'Yes, clear my progress' }))
   await page.getByRole('button', { name: 'Remove from my courses' }).click(); if (await page.locator('.row').count() !== 4) errors.push('flow: remove did not work')
   await page.goto(`${url}#courses`); await page.getByRole('searchbox').fill('logic'); await must(page.getByText('Advanced Python')); await page.getByRole('searchbox').fill('zzz'); await must(page.getByText('Nothing matches')); await page.getByRole('button', { name: 'Show everything' }).click(); await must(page.locator('.card'), 4)
-  for (const [w, one] of [[1366, true], [1024, true], [768, true], [375, false]]) for (const r of ['courses', 'jobs', 'home']) {
+  for (const w of [1366, 1024, 768, 375, 320]) for (const r of ['courses', 'jobs', 'home']) {
     await page.setViewportSize({ width: w, height: 800 }); await page.goto(`${url}#${r}`); await page.waitForTimeout(900)
-    const [t, f] = [await page.locator('.finder [role=tab]').last().boundingBox(), await page.locator('.finder label').boundingBox()]
-    if ((Math.abs(t.y + t.height / 2 - f.y - f.height / 2) < 2) !== one) errors.push(`flow: search and tabs at ${w} on ${r}: ${t.y}, ${f.y}`); if (r === 'jobs') { await page.waitForTimeout(700); await shot(`finder-${w}`) }
+    const [t, f] = [await page.locator('.pick > button').boundingBox(), await page.locator('.finder label').boundingBox()]
+    if (Math.abs(t.y + t.height / 2 - f.y - f.height / 2) >= 2 || t.x < f.x + f.width) errors.push(`flow: search and dropdown at ${w} on ${r}: ${t.x},${t.y}, ${f.x},${f.y}`); if (r === 'jobs') { await page.waitForTimeout(700); await shot(`finder-${w}`) }
   }
   await page.setViewportSize({ width: 1366, height: 800 })
   await page.getByRole('button', { name: 'Switch to' }).click()
+}
+
+/** The dropdown beside the search: mouse, touch, keys, and every width. */
+async function pick() {
+  for (const size of [[1280, 800], [768, 900], [375, 760], [375, 760, 'dark'], [320, 640], [320, 640, 'dark'], [700, 300]]) {
+    const { page, shot, wide } = await open(size), btn = page.locator('.pick > button'), list = page.getByRole('listbox'), search = page.getByRole('searchbox'), tag = `${size[0]}x${size[1]}${size[2] ?? ''}`
+    const say = (ok, what) => { if (!ok) errors.push(`pick ${tag}: ${what}`) }, shut = async (why) => say(await list.isHidden() && await btn.getAttribute('aria-expanded') === 'false', `open after ${why}`)
+    const held = () => btn.evaluate((e) => e === document.activeElement), on = () => page.evaluate(() => document.activeElement.querySelector('span')?.textContent)
+    for (const [r, label, names] of [['courses', 'Course language', languages.map((l) => l.name)], ['jobs', 'Job path', careers.map((k) => k.name)]]) {
+      const named = (v) => page.getByRole('button', { name: `${label}: ${v}`, exact: true }), n = `${r}-${tag}`
+      await page.goto(`${url}#${r}`); await page.waitForTimeout(1200); await shot(`${n}-closed`); await wide(n); await shut('loading')
+      say(await named(names[0]).count() === 1, 'name of the button')
+      const [b1, f] = [await btn.boundingBox(), await page.locator('.finder label').boundingBox()]
+      say(Math.abs(b1.y - f.y) < 2 && b1.x >= f.x + f.width && f.width >= 118 && b1.height >= 44, `one row: ${JSON.stringify([b1, f])}`)
+      for (const name of names) { await page.evaluate((t) => { document.querySelector('.pick > button span').textContent = t }, name); say(await btn.locator('span').evaluate((e) => e.scrollWidth <= e.clientWidth), `${name} is cut on the button`) }
+      await page.reload(); await page.waitForTimeout(1200)
+      await btn.click(); await page.waitForTimeout(350); await shot(`${n}-open`); await wide(`${n} open`)
+      const rows = await page.getByRole('option').evaluateAll((l) => l.map((e) => [e.querySelector('span').textContent, e.getBoundingClientRect().height, e.getAttribute('aria-selected')]))
+      say(rows.map((x) => x[0]).join() === names.join() && rows.every((x) => x[1] >= 43.5) && rows.map((x) => x[2]).join() === names.map((_, i) => i === 0).join(), `options: ${rows}`)
+      const box = await list.boundingBox(); say(box.x >= 0 && box.x + box.width <= size[0] && box.y >= 0 && box.y + box.height <= size[1] + 1, `list outside the screen: ${JSON.stringify(box)}`)
+      say(await page.evaluate(() => { const l = document.querySelector('[role=listbox]').getBoundingClientRect(), y = Math.min(l.bottom, innerHeight) - 12; return !!document.elementFromPoint(l.left + l.width / 2, y).closest('[role=listbox]') }), 'list is under the cards')
+      await page.getByRole('option').nth(1).click(); await shut('a pick'); say(await named(names[1]).count() === 1 && await held() && await page.locator('.explore section').getAttribute('aria-label') === names[1], 'pick by click')
+      await btn.click(); await page.mouse.click(3, size[1] - 3); await shut('a click outside')
+      await btn.focus()
+      for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp']) { await page.keyboard.press(key); say(await list.isVisible() && await on() === names[1], `${key} does not open`); await page.keyboard.press('Escape'); await shut('Escape'); say(await held(), 'focus lost after Escape') }
+      await page.keyboard.press('Enter'); await page.keyboard.press('End'); say(await on() === names.at(-1), 'End'); await page.keyboard.press('ArrowDown'); say(await on() === names[0], 'ArrowDown'); await page.keyboard.press('ArrowUp'); say(await on() === names.at(-1), 'ArrowUp'); await page.keyboard.press('Home'); say(await on() === names[0], 'Home')
+      await page.keyboard.press(names.at(-1)[0]); say((await on())[0] === names.at(-1)[0], 'letter'); await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(250); await shot(`${n}-keys`)
+      await page.keyboard.press('Enter'); await shut('Enter'); say(await named(names[2]).count() === 1 && await held(), 'Enter does not pick')
+      await page.keyboard.press(' '); await page.keyboard.press('Home'); await page.keyboard.press(' '); await shut('Space'); say(await named(names[0]).count() === 1, 'Space does not pick')
+      await page.keyboard.press('Enter'); await page.keyboard.press('Tab'); await shut('Tab'); say(!await held(), 'Tab stays on the button')
+      await search.fill('a'); say(await named('All results').count() === 1, 'search does not show All results'); await btn.click(); say(await page.locator('[aria-selected=true][role=option]').count() === 0, 'a row is chosen while searching')
+      await page.getByRole('option').first().click(); say(await search.inputValue() === '' && await named(names[0]).count() === 1, 'pick does not clear the search')
+    }
+    await page.context().close()
+  }
 }
 
 /** A stand-in for Supabase, so tests never create accounts or send email. The real rules are tested in account.test.ts. */
@@ -405,7 +440,7 @@ async function loading() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { lock, loading, icons, motion, header, empty, burger, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { lock, loading, icons, motion, header, empty, burger, stuck, flow, pick, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account' && (name !== 'loading' || course.packages)) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)

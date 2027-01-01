@@ -72,8 +72,12 @@
   .band { background: var(--bg); } .band .explore { box-shadow: none; } .band .explore h1 { font-size: clamp(26px, 3.2vw, 36px); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; } .head > span:not(.arrows) { color: var(--dim); font-size: 15px; white-space: nowrap; }
   .explore { padding-block: 14px 36px; } .explore h1, .mine h1 { font-size: 34px; } .explore h2, .suggest h2 { font-size: 24px; } .explore h2 i { font: 600 16px var(--sans); color: var(--dim); margin-left: 4px; } .explore .head p { font-size: 15px; margin-top: 3px; } .explore .head .btn { flex: none; }
-  .finder { display: flex; align-items: center; gap: 6px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin: 12px 0 20px; } .finder [role=tablist] { display: flex; flex: 1; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; } .finder [role=tab] { flex: none; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 700 16px var(--head); color: var(--dim); } .finder [role=tab]:hover { color: var(--ink); } .finder [aria-selected=true] { background: var(--navy); color: var(--gold) !important; }
-  .finder label { position: relative; flex: 0 1 300px; min-width: 190px; } .finder label svg { position: absolute; left: 13px; top: 13px; color: var(--dim); } .finder input { width: 100%; min-height: 44px; padding-left: 40px; }
+  .finder { position: relative; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin: 12px 0 20px; }
+  .finder label { position: relative; flex: 1 1 0; min-width: 120px; } .finder label svg { position: absolute; left: 13px; top: 13px; color: var(--dim); } .finder input { width: 100%; min-height: 44px; padding-left: 40px; }
+  .pick { position: relative; min-width: 0; } .pick > button { width: 100%; min-width: 220px; min-height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 10px; font: 700 16px var(--head); background: var(--navy); color: var(--gold); } .pick span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pick svg { flex: none; } .pick > [aria-expanded=true] svg { transform: rotate(180deg); }
+  .pick [role=listbox] { position: absolute; right: 0; top: calc(100% + 8px); width: max-content; min-width: 100%; max-width: calc(100vw - 32px); max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; scroll-margin: 74px 0 32px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 5px; box-shadow: 0 14px 30px -14px #04070f90; transform-origin: top right; animation: unfold .2s var(--ease); }
+  .pick [role=option] { width: 100%; min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 10px; border-radius: 8px; text-align: left; font-size: 15px; font-weight: 600; } .pick [role=option] svg { visibility: hidden; } .pick [role=option] i { margin-left: auto; padding-left: 12px; font-style: normal; color: var(--dim); } .pick [role=option]:focus-visible { background: var(--tray); outline-offset: -2px; } .pick [aria-selected=true] { color: var(--accent); } .pick [aria-selected=true] svg { visibility: visible; }
+  @media (hover: hover) { .pick [role=option]:hover { background: var(--tray); } }
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; } .card header { display: flex; align-items: center; gap: 12px; } .card h3 { flex: 1; font-size: 19px; } .card p { font-size: 15px; line-height: 1.42; flex: 1; } .card small b { color: var(--ink); } .nth { align-self: start; font-size: 13px; font-weight: 600; color: var(--dim); white-space: nowrap; }
   .btn.quiet { background: none; color: var(--ink); border: 2px solid var(--line); box-shadow: none; } .btn.quiet:hover { border-color: var(--accent); background: var(--mark); }
@@ -196,7 +200,7 @@
 .cards:not(.slide) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
-    .finder { flex-wrap: wrap; } .finder :is([role=tablist], label) { flex: 1 0 100%; }
+    .finder { gap: 4px; padding: 4px; } .finder label { min-width: 118px; } .finder label svg { left: 10px; } .finder input { padding-left: 34px; padding-right: 6px; } .pick > button { min-width: 0; padding: 0 9px; gap: 5px; font-size: 15px; }
     .cards:not(.slide) { grid-template-columns: minmax(0, 1fr); gap: 12px; } .explore .head { flex-wrap: wrap; } .explore h1, .mine h1 { font-size: 29px; }  .row { padding: 14px; } .row > div:first-child { flex-wrap: wrap; gap: 10px; } .row .btn { order: 9; flex: 1 0 100%; } .row > p span { margin-left: 0; flex: 1 0 100%; }
     .shelf ol { grid-template-columns: repeat(4, minmax(0, 1fr)); } .shelf { padding: 12px; border-radius: 16px; } .langs > div { grid-template-columns: minmax(0, 1fr); } .langs ol { grid-template-columns: 1fr 1fr; }
     .player > header { grid-template-columns: minmax(0, 1fr) auto; } .xp { display: none; } .linked { gap: 14px; flex-direction: column; } .stage { padding-top: 6px; } .stage:has(.prose) h1 { font-size: 24px; } .prose { font-size: 17px; }
@@ -204,12 +208,13 @@
     .checks { grid-template-columns: minmax(0, 1fr); } .takehome { flex-wrap: wrap; }
     .tray > div { padding: 12px 16px; gap: 10px; } .tray .btn { width: 100%; }
   }
+  @media (max-width: 340px) { .pick > button { padding: 0 6px; gap: 3px; } }
   /* Motion. Content that fades up is handled in ui/motion.ts. */
   [data-rise=wait] { opacity: 0; } [data-rise=wait] :is(.bar i, .swap, .bump) { animation: none; }
   @media print { [data-rise=wait] { opacity: 1; } }
   :is(a, button, input, summary), :is(.card, .row, .option, .slot, .node, .mark, .paper, .shelf img, .dot, .checks li, .tray) { transition: color .22s, background-color .22s, border-color .22s, box-shadow .22s, opacity .22s, transform .22s var(--ease), rotate .4s var(--ease); }
   :is(a, button, .card, summary) svg, .mark i { transition: transform .3s var(--ease); }
-  button:active:not(:disabled) { transform: scale(.95); } :is(.option, .mistake, .build, .menu > div) button:active:not(:disabled) { transform: scale(.99); }
+  button:active:not(:disabled) { transform: scale(.95); } :is(.option, .mistake, .build, .menu > div, [role=listbox]) button:active:not(:disabled) { transform: scale(.99); }
 
   /* The line grows from the left, and leaves to the right. */
   .links a { position: relative; } .links a::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px; background: var(--accent); transform: scaleX(0); transform-origin: right; transition: transform .4s cubic-bezier(.65,0,.35,1); }
