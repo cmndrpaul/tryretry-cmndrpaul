@@ -414,6 +414,33 @@
       "steps": "read match build build output build build build order"
      }
     ]
+   },
+   {
+    "title": "The database",
+    "lessons": [
+     {
+      "id": "de-project-5",
+      "title": "Design the database",
+      "summary": "Grain, keys and history",
+      "steps": "read choice write write read write read write"
+     },
+     {
+      "id": "de-project-6",
+      "title": "Load the sales",
+      "summary": "Whole days, safe to repeat",
+      "file": "daily_sales_part3.py",
+      "built": "sales database loader",
+      "steps": "read build build build build build choice fix"
+     },
+     {
+      "id": "de-project-7",
+      "title": "Products with history",
+      "summary": "The price of that day",
+      "file": "daily_sales_part4.py",
+      "built": "sales database with products",
+      "steps": "read choice build build build build build"
+     }
+    ]
    }
   ]
  },
