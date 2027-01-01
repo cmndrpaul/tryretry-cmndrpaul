@@ -388,6 +388,252 @@
   ]
  },
  {
+  "id": "javascript",
+  "title": "JavaScript",
+  "blurb": "Learn the language of the web from the first line, then make real pages react to people. A little HTML and CSS helps. In the end you build a to-do app that you can use every day, and it is yours to keep.",
+  "outcomes": [
+   "Write clear, modern JavaScript",
+   "Work with lists and objects without surprises",
+   "Load data from a server and deal with errors",
+   "Make pages react to clicks, typing and forms",
+   "Save data in the browser and load it safely",
+   "Build a to-do app that works for everybody"
+  ],
+  "lang": "js",
+  "units": [
+   {
+    "title": "Values and decisions",
+    "lessons": [
+     {
+      "id": "javascript-1",
+      "title": "Values and names",
+      "summary": "Show something, and give it a name",
+      "steps": "read choice read write read output read fix"
+     },
+     {
+      "id": "javascript-2",
+      "title": "Working with text",
+      "summary": "Join, change and search text",
+      "steps": "read output write read output read blank write"
+     },
+     {
+      "id": "javascript-3",
+      "title": "Numbers and their traps",
+      "summary": "Calculate, round, and turn text into numbers",
+      "steps": "read write read choice read output fix write"
+     },
+     {
+      "id": "javascript-4",
+      "title": "Making decisions",
+      "summary": "if, else, and questions with true or false",
+      "steps": "read output read read blank write fix read write"
+     },
+     {
+      "id": "javascript-5",
+      "title": "Nothing there",
+      "summary": "undefined, null, truthy and falsy",
+      "steps": "read read output read blank choice write fix order"
+     }
+    ]
+   },
+   {
+    "title": "Functions and lists",
+    "lessons": [
+     {
+      "id": "javascript-6",
+      "title": "Functions",
+      "summary": "Give a piece of work a name",
+      "steps": "read output read fix write read write"
+     },
+     {
+      "id": "javascript-7",
+      "title": "Lists",
+      "summary": "Keep many values in one place",
+      "steps": "read output read blank read choice write write"
+     },
+     {
+      "id": "javascript-8",
+      "title": "Loops",
+      "summary": "Do something for every value",
+      "steps": "read read output order read output fix write"
+     },
+     {
+      "id": "javascript-9",
+      "title": "Arrow functions",
+      "summary": "Short functions that travel",
+      "steps": "read write output read choice read blank write"
+     },
+     {
+      "id": "javascript-10",
+      "title": "map and filter",
+      "summary": "A new list from an old one",
+      "steps": "read read choice output write write fix"
+     },
+     {
+      "id": "javascript-11",
+      "title": "Find, check, add up, sort",
+      "summary": "Questions to a whole list",
+      "steps": "read blank read write read output fix write"
+     }
+    ]
+   },
+   {
+    "title": "Objects and copies",
+    "lessons": [
+     {
+      "id": "javascript-12",
+      "title": "Objects",
+      "summary": "Facts that belong together",
+      "steps": "read output read write read write read write"
+     },
+     {
+      "id": "javascript-13",
+      "title": "Take apart, put together",
+      "summary": "Destructuring and spread",
+      "steps": "read read output write read blank write write"
+     },
+     {
+      "id": "javascript-14",
+      "title": "Two names, one object",
+      "summary": "References, copies, and safe changes",
+      "steps": "read output fix read read order write write"
+     },
+     {
+      "id": "javascript-15",
+      "title": "Where names live",
+      "summary": "Scope, and functions that remember",
+      "steps": "read output fix read output write write"
+     },
+     {
+      "id": "javascript-16",
+      "title": "Set, Map and dates",
+      "summary": "Special boxes, and the calendar",
+      "steps": "read read write read read output write fix"
+     }
+    ]
+   },
+   {
+    "title": "When things take time or go wrong",
+    "lessons": [
+     {
+      "id": "javascript-17",
+      "title": "Errors",
+      "summary": "try, catch, and errors of your own",
+      "steps": "read output read write choice read fix"
+     },
+     {
+      "id": "javascript-18",
+      "title": "Files and JSON",
+      "summary": "Share code, and save data as text",
+      "steps": "read write read read output read write fix"
+     },
+     {
+      "id": "javascript-19",
+      "title": "Waiting for things",
+      "summary": "Promises, async and await",
+      "steps": "read output read read fix write read write"
+     },
+     {
+      "id": "javascript-20",
+      "title": "Data from a server",
+      "summary": "fetch, status codes, and lost connections",
+      "steps": "read write read choice write read blank write"
+     }
+    ]
+   },
+   {
+    "title": "Pages that react",
+    "lessons": [
+     {
+      "id": "javascript-21",
+      "title": "Find and change",
+      "summary": "Reach any element of a page",
+      "lang": "web",
+      "steps": "read read choice write fix read output write"
+     },
+     {
+      "id": "javascript-22",
+      "title": "New elements",
+      "summary": "Build a page from data, safely",
+      "lang": "web",
+      "steps": "read write read choice fix read order write"
+     },
+     {
+      "id": "javascript-23",
+      "title": "Events",
+      "summary": "Clicks, typing, and one listener for all",
+      "lang": "web",
+      "steps": "read output fix write read read choice write"
+     },
+     {
+      "id": "javascript-24",
+      "title": "Forms",
+      "summary": "Read, check and answer",
+      "lang": "web",
+      "steps": "read choice read blank write read write"
+     },
+     {
+      "id": "javascript-25",
+      "title": "State first, then draw",
+      "summary": "One truth, one function that shows it",
+      "lang": "web",
+      "steps": "read choice write write read write output"
+     }
+    ]
+   },
+   {
+    "title": "Apps people can rely on",
+    "lessons": [
+     {
+      "id": "javascript-26",
+      "title": "Remember things",
+      "summary": "Save in the browser, and load safely",
+      "lang": "web",
+      "steps": "read write output read choice write read"
+     },
+     {
+      "id": "javascript-27",
+      "title": "Timers and loading",
+      "summary": "Things that take time, on a page",
+      "lang": "web",
+      "steps": "read write write read choice write"
+     },
+     {
+      "id": "javascript-28",
+      "title": "For every person",
+      "summary": "Keyboard, focus and screen readers",
+      "lang": "web",
+      "steps": "read choice read write read write read write"
+     },
+     {
+      "id": "javascript-29",
+      "title": "Finding mistakes",
+      "summary": "The console, and a calm way to search",
+      "lang": "web",
+      "steps": "read read choice fix read output fix order"
+     },
+     {
+      "id": "javascript-project",
+      "title": "Practice: the adoption day",
+      "summary": "Seven tasks from real work, with little help",
+      "project": true,
+      "steps": "read write write write write write write fix"
+     },
+     {
+      "id": "javascript-build",
+      "title": "Build a to-do app",
+      "summary": "Eleven steps to an app for every day",
+      "project": true,
+      "lang": "web",
+      "file": "daylist.html",
+      "built": "to-do app",
+      "steps": "read read build build build build build build build read build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "mysql-1",
   "title": "Introduction to MySQL",
   "blurb": "Learn the database behind many websites. You question the data of a small cinema, then build the complete database of an online shop.",
