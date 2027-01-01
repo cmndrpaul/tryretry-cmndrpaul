@@ -55,10 +55,9 @@ function ModeButton() {
 }
 
 /** Tells the header whether the page has moved, and how far through it the reader is. */
-function useScrolled(on: boolean) {
+function useScrolled() {
   const bar = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (!on) return
     let frame = 0
     const look = () => {
       frame = 0
@@ -69,7 +68,7 @@ function useScrolled(on: boolean) {
     const ask = () => { frame ||= requestAnimationFrame(look) }, size = new ResizeObserver(ask)
     look(); size.observe(app); addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask)
     return () => { cancelAnimationFrame(frame); size.disconnect(); removeEventListener('scroll', ask); removeEventListener('resize', ask) }
-  }, [on])
+  }, [])
   return bar
 }
 
@@ -90,17 +89,17 @@ function useMenu(route: string, bar: React.RefObject<HTMLElement | null>) {
 }
 
 function App() {
-  const route = useRoute(), p = useProgress(), me = useAccount(), bar = useScrolled(!findLesson(route)), [open, setOpen] = useMenu(route, bar)
-  useEffect(() => { if (!findLesson(route)) scrollTo(0, 0) }, [route])
+  const route = useRoute(), p = useProgress(), me = useAccount(), bar = useScrolled(), [open, setOpen] = useMenu(route, bar)
+  useEffect(() => { scrollTo(0, 0) }, [route])
   // Whoever looks at a course will probably open a lesson next.
   useEffect(() => { if (route.startsWith('course-')) later.lesson().catch(() => {}) }, [route])
   const due = reviewIds(p).length, days = streak(p.days), letter = (p.name || me.name || me.email)[0]?.toUpperCase()
-  if (findLesson(route)) return <Page route={route} />
+  // While a lesson is open, the style sheet hides the header and the footer. A locked lesson keeps them.
   return <><Field />
     <nav className="top" ref={bar} data-open={open || undefined} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}><div className="wrap">
       <a className="logo" href="#home" aria-label={`${brand.name} home`} onClick={() => setOpen(false)}><Logo /><span>{brand.name}</span></a>
       <div className="nav" id="menu" onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false) }}>
-        <div className="links">{places.map(([to, name], i) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}><i aria-hidden="true">0{i + 1}</i>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
+        <div className="links">{places.map(([to, name], i) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && (route.startsWith('course-') || findLesson(route))) ? 'page' : undefined}><i aria-hidden="true">0{i + 1}</i>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
         <a className="btn big" href="#account">{me.status === 'in' ? <><span className="avatar" aria-hidden="true">{letter}</span>Profile</> : 'Log in'}</a>
       </div>
       <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span>
