@@ -60,6 +60,10 @@ const OURS: Record<string, [string, string]> = {
   MY057: ['That right does not fit', '`NAME` does not belong to this kind of object. Tables have SELECT, INSERT, UPDATE and DELETE. Procedures have EXECUTE.'],
   MY059: ['Text where a number belongs', '`NAME` was declared as a number, and `PART3` is not one. MySQL refuses it.'],
   MY060: ['The program has no end sign', 'After the last END, write the sign that you chose with DELIMITER, such as `END //`. Without it, the mysql program keeps waiting for more.'],
+  MY061: ['INSTANT takes no LOCK clause', 'An instant change only writes a note in the data dictionary, so there is nothing to choose about locks. Leave `LOCK` out when you write `ALGORITHM=INSTANT`.'],
+  MY062: ['MySQL cannot do it that way', 'This change cannot be made with `ALGORITHM=NAME`. That is good news: MySQL told you before it started, and not in the middle of a busy day.'],
+  MY063: ['This change has to block writes', 'MySQL has to copy the whole table for this change, and writes must wait while it copies. So it refuses `LOCK=NONE`.'],
+  MY064: ['Use ->> there', 'A single arrow gives a JSON value. The practice database can only show it in the SELECT list. To compare, sort or calculate, take the text with `->>`.'],
   MY058: ['There is no such user', 'GRANT gives rights only to a user that exists. Create NAME first with CREATE USER.'],
 }
 
@@ -92,6 +96,7 @@ export function explainMysql(e: RunError): Verdict | undefined {
   if (e.code === '42P10' && /DISTINCT/.test(e.message)) return v('DISTINCT and ORDER BY do not fit', 'With DISTINCT, you can only sort by columns that you also show.')
   if (e.code === '42701' && /relation/.test(e.message)) return v(`${name} is there already`, `The table already has a column called \`${name}\`.`)
   if (e.code === '42710') return v(`${name} is there already`, 'Each rule needs its own name.')
+  if (number === '3140') return v('That is not valid JSON', 'A JSON column only takes text that is written as JSON: double quotes round keys and texts, commas between them, and matching brackets.')
   if (e.code === '22P02' || e.code === '42846') return v('Text where a number belongs', `\`${name}\` is not a number. With an INSERT or UPDATE, MySQL refuses it in strict mode. In a comparison, it would quietly read it as 0, which is worse.`)
   if (e.code === '42803' && !/not allowed in/.test(e.message)) return v('Which value should it show?', `Each group has many rows, but \`${name}\` can be different in each of them, so MySQL refuses to pick one. Add it to GROUP BY, or use a total such as MAX.\n\nMySQL calls this error 1055. It belongs to the setting ONLY_FULL_GROUP_BY.`)
   return undefined

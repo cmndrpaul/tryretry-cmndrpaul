@@ -62,7 +62,7 @@ const sorted = (rows?: (string | null)[][]) => rows && [...rows].sort((a, b) => 
 export async function agrees(from: string, sql: string) {
   if (/^\s*(SHOW|DESCRIBE)|DESCRIBE/i.test(sql)) return
   // MariaDB goes its own way with these. test/real-mysql.mjs compares them with MySQL itself.
-  if (/DELIMITER|SHOW |CREATE (TRIGGER|PROCEDURE|FUNCTION|USER)|@@|FOR SHARE|DROP INDEX|ROW_COUNT/i.test(`${from} ${sql}`)) return
+  if (/DELIMITER|SHOW |CREATE (TRIGGER|PROCEDURE|FUNCTION|USER)|@@|FOR SHARE|DROP INDEX|ROW_COUNT|->|ALGORITHM|LOCK=/i.test(`${from} ${sql}`)) return
   const [a, b] = [await runMysql(await my(), from, sql), await real(from, sql)]
   if ('error' in b) expect(a.ok, `MariaDB refuses: ${sql}\n${b.error}`).toBe(false)
   else { expect(a.ok, `MariaDB accepts: ${sql}\n${JSON.stringify(a)}`).toBe(true); if (a.ok && a.table) { const f = /order by/i.test(sql) ? (x?: (string | null)[][]) => x : sorted; expect(f(loose(a.table.rows)), sql).toEqual(f(loose(b.rows))) } }

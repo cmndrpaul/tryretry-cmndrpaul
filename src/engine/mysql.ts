@@ -73,11 +73,14 @@ CREATE OPERATOR mysql.+ (LEFTARG = boolean, RIGHTARG = boolean, FUNCTION = mysql
 CREATE OPERATOR mysql.+ (LEFTARG = int, RIGHTARG = boolean, FUNCTION = mysql.add);
 UPDATE pg_cast SET castcontext = 'a' WHERE castsource = 'boolean'::regtype AND casttarget = 'int'::regtype;
 ${['smallint', 'bigint', 'numeric'].map((t) => `CREATE FUNCTION mysql.to_${t}(b boolean) RETURNS ${t} LANGUAGE sql IMMUTABLE STRICT AS 'SELECT b::int::${t}'; CREATE CAST (boolean AS ${t}) WITH FUNCTION mysql.to_${t}(boolean) AS ASSIGNMENT;`).join(' ')}
+CREATE CAST (text AS jsonb) WITH INOUT AS ASSIGNMENT;
+CREATE CAST (character varying AS jsonb) WITH INOUT AS ASSIGNMENT;
 CREATE TYPE mysql.hours AS (i interval);
 CREATE FUNCTION mysql.iv(n numeric, u text) RETURNS interval LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$ SELECT round(n)::int * CASE u WHEN 'DAY' THEN interval '1 day' WHEN 'WEEK' THEN interval '7 days' WHEN 'MONTH' THEN interval '1 month' WHEN 'QUARTER' THEN interval '3 months' ELSE interval '1 year' END $$;
 CREATE FUNCTION mysql.clock(n numeric, u text) RETURNS mysql.hours LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$ SELECT ROW(round(n)::int * CASE u WHEN 'HOUR' THEN interval '1 hour' WHEN 'MINUTE' THEN interval '1 minute' ELSE interval '1 second' END)::mysql.hours $$;
 ${dates}
 ${moves}
+CREATE FUNCTION mysql.jtext(j jsonb, p text[]) RETURNS text LANGUAGE sql IMMUTABLE AS $$ SELECT CASE WHEN pg_catalog.jsonb_typeof(j OPERATOR(pg_catalog.#>) p) OPERATOR(pg_catalog.=) 'null' THEN 'null' ELSE j OPERATOR(pg_catalog.#>>) p END $$;
 CREATE FUNCTION mysql.nodate(n bigint) RETURNS int LANGUAGE plpgsql AS $$ BEGIN IF n OPERATOR(pg_catalog.>) 0 THEN RAISE EXCEPTION 'Incorrect date value: ''0000-00-00''' USING ERRCODE = '22007'; END IF; RETURN 0; END $$;
 ${part('year', 'extract(year FROM d)::int')} ${part('month', 'extract(month FROM d)::int')} ${part('day', 'extract(day FROM d)::int')} ${part('dayofmonth', 'extract(day FROM d)::int')} ${part('quarter', 'extract(quarter FROM d)::int')} ${part('dayofyear', 'extract(doy FROM d)::int')}
 ${part('hour', 'extract(hour FROM d)::int')} ${part('minute', 'extract(minute FROM d)::int')} ${part('second', 'extract(second FROM d)::int')} ${part('dayofweek', 'extract(dow FROM d)::int + 1')} ${part('weekday', 'extract(isodow FROM d)::int - 1')}
@@ -368,7 +371,8 @@ const REAL: Record<string, (a: string, b: string, c: string) => string> = {
   MY043: (a) => `1072: Key column '${a}' doesn't exist in table`, MY044: (a) => `1060: Duplicate column name '${a}'`, MY045: (a) => `1553: Cannot drop index '${a}': needed in a foreign key constraint`,
   MY048: (a) => `1442: Can't update table '${a}' in stored function/trigger because it is already used by statement which invoked this stored function/trigger.`, MY049: () => '1645: RESIGNAL when handler not active', MY050: (a) => `1305: ${a} does not exist`,
   MY051: (a, b) => `1414: OUT or INOUT argument ${a} for routine ${b} is not a variable or NEW pseudo-variable in BEFORE trigger`, MY052: () => '1172: Result consisted of more than one row', MY053: (a) => (/^TRIGGER/.test(a) ? '1359: Trigger already exists' : `1304: ${a} already exists`), MY054: () => '1360: Trigger does not exist',
-  MY047: (a) => `3823: Column '${a}' cannot be used in a check constraint: needed in a foreign key constraint referential action.`, MY059: (a, b, c) => (b === '1265' ? `1265: Data truncated for column '${a}' at row 1` : `1366: Incorrect value: '${c}' for column '${a}' at row 1`), MY060: () => SYNTAX,
+  MY047: (a) => `3823: Column '${a}' cannot be used in a check constraint: needed in a foreign key constraint referential action.`, MY061: () => '1221: Incorrect usage of ALGORITHM=INSTANT and LOCK=NONE/SHARED/EXCLUSIVE', MY062: (a) => `1846: ALGORITHM=${a} is not supported for this change. Try ALGORITHM=COPY.`, MY063: () => '1846: LOCK=NONE is not supported. Reason: COPY algorithm requires a lock. Try LOCK=SHARED.',
+  MY059: (a, b, c) => (b === '1265' ? `1265: Data truncated for column '${a}' at row 1` : `1366: Incorrect value: '${c}' for column '${a}' at row 1`), MY060: () => SYNTAX,
   MY055: (a, b) => `${b ? 1147 : 1141}: There is no such grant defined for user ${a.replace('@', ' on host ')}${b ? ` on table '${b}'` : ''}`, MY056: (a, b) => `1396: Operation ${a} failed for ${b}`, MY057: () => '1144: Illegal GRANT/REVOKE command; please consult the manual to see which privileges can be used', MY058: () => '1410: You are not allowed to create a user with GRANT',
 }
 /** The ones that happen while a program runs, so a handler can catch them. */
@@ -379,7 +383,7 @@ function native(e: Raw, t: Tok[], shape: Shape): RunError {
   const values = e.detail?.match(/\)=\((.*)\) (?:already|is dup)/)?.[1].split(', ').join('-'), written = solid(t).some((x) => x.k !== 'str' && x.t.replace(/"/g, '').toLowerCase() === name)
   const more = message.split('|')
   const hint = REAL[code] ? REAL[code](more[0], more[1], more[2]) : code === 'P0003' ? '1172: Result consisted of more than one row' : code === '42883' && /^function/.test(message) ? `1305: FUNCTION ${message.match(/function ([\w.]+)/)?.[1]} does not exist` : code === '45000' ? `1644: ${message}` : code === '3B001' ? `1305: SAVEPOINT ${name} does not exist` : code === '2F005' ? `1321: FUNCTION ${message.match(/function "?([\w.]+)/)?.[1] ?? ''} ended without RETURN` : code === '25006' ? '1792: Cannot execute statement in a READ ONLY transaction.'
-    : code === '23505' ? `1062: Duplicate entry '${values ?? ''}' for key '${/_pkey$/.test(rule) ? `${e.table}.PRIMARY` : rule}'`
+    : code === '22P02' && /type json/.test(message) ? '3140: Invalid JSON text' : code === '23505' ? `1062: Duplicate entry '${values ?? ''}' for key '${/_pkey$/.test(rule) ? `${e.table}.PRIMARY` : rule}'`
     : code === '23503' || code === '23001' ? /still referenced|violates RESTRICT/.test(message) || /still referenced/.test(e.detail ?? '') ? '1451: Cannot delete or update a parent row: a foreign key constraint fails' : '1452: Cannot add or update a child row: a foreign key constraint fails'
     : code === '23502' ? (up(t[0]) === 'ALTER' ? '1138: Invalid use of NULL value' : written || !solid(t).some((x) => x.t === '(') ? `1048: Column '${name}' cannot be null` : `1364: Field '${name}' doesn't have a default value`)
     : code === '23514' ? (kind === 'enum' ? `1265: Data truncated for column '${col}' at row 1` : kind === 'range' ? `1264: Out of range value for column '${col}' at row 1` : `3819: Check constraint '${rule}' is violated`)

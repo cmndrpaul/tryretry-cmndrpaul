@@ -14,7 +14,7 @@ export type Shape = Record<string, { cols: Col[]; keys: Key[]; checks: string[];
 export type Part = string | { any: string[] }
 export type Context = { shape: Shape; /** Typed by the learner, not by us. */ mine: boolean; /** What LAST_INSERT_ID() gives. */ last: string; /** What ROW_COUNT() gives, when it is known. */ rows?: number; /** Procedures and functions by name. */ routines?: Record<string, Program> }
 
-const RE = /(--(?=\s|$)[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|\s+)|('(?:[^'\\]|''|\\.)*'|"(?:[^"\\]|""|\\.)*")|(`[^`]*`)|(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_][\w$]*)|(<=>|<>|!=|<=|>=|&&|[\s\S])/g
+const RE = /(--(?=\s|$)[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|\s+)|('(?:[^'\\]|''|\\.)*'|"(?:[^"\\]|""|\\.)*")|(`[^`]*`)|(\d+(?:\.\d+)?|\.\d+)|([A-Za-z_][\w$]*)|(->>|->|<=>|<>|!=|<=|>=|&&|[\s\S])/g
 export function lex(sql: string): Tok[] {
   return [...sql.matchAll(RE)].map((m): Tok => {
     if (m[1]) return { k: 'gap', t: /^\s/.test(m[1]) ? m[1] : ' ' }
@@ -592,6 +592,7 @@ function createTable(t: Tok[], c: Context): Part[] {
   if (is(s[s.indexOf(name) + 1], 'LIKE')) { const from = bare(s[s.indexOf(name) + 2]), old = home(c, from), me = bare(name)
     return [`CREATE TABLE "${me}" (LIKE "${from}" INCLUDING ALL EXCLUDING INDEXES)`, ...old.keys.map((k) => `ALTER TABLE "${me}" ADD ${k.primary ? '' : `CONSTRAINT "${me}.${plainName(k)}" `}${k.primary ? 'PRIMARY KEY' : 'UNIQUE'} (${k.cols.map((x) => `"${x}"`).join(', ')})`), ...(old.indexes ?? []).flatMap((x) => makeIndex(me, { ...x, name: plainName(x), link: false }))] }
   if (open < 0 || end < 0) throw syntax()
+  if (t.slice(end + 1).some((x) => is(x, 'PARTITION'))) throw oops('MY011', 'PARTITION BY')
   const table = bare(name), n = counter(), notes: string[] = [], late: string[] = [], items = split(t.slice(open + 1, end), comma).map((x) => solid(x))
   if (items.some((x) => !x.length)) throw syntax(items.at(-1)!.length ? raw(',') : raw(')'))
   const keyed = (col: string) => items.some((w) => is(w[0], 'PRIMARY', 'UNIQUE', 'KEY', 'INDEX', 'CONSTRAINT') && !w.some((x) => is(x, 'FOREIGN', 'CHECK')) && w.some((x) => bare(x) === col))
@@ -749,8 +750,14 @@ export function keeps(t: Tok[]): { name: string; value: Tok[] } | undefined {
   return { name: bare(s[2]), value: [word('SELECT'), gap, ...t.slice(at + 1)] }
 }
 export const isDdl = (t: Tok[]) => is(t[0], 'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME', 'GRANT', 'REVOKE') && !is(solid(t)[1], 'TEMPORARY')
+/** `SELECT STRAIGHT_JOIN` only says which table MySQL reads first. The rows are the same without it. */
+function unforced(t: Tok[]): Tok[] {
+  let before: Tok | undefined
+  return t.filter((x) => { const skip = is(x, 'STRAIGHT_JOIN') && is(before, 'SELECT', 'DISTINCT'); if (x.k !== 'gap' && !skip) before = x; return !skip })
+}
 /** MySQL shows the text of a calculation above its column. Undefined where a name was given. */
-export function headers(t: Tok[]): (string | undefined)[] | undefined {
+export function headers(typed: Tok[]): (string | undefined)[] | undefined {
+  const t = unforced(typed)
   if (!is(solid(t)[0], 'SELECT', 'WITH')) return
   const main = t.slice(find(t, 'SELECT') + 1), ends: number[] = []
   outer(main, (x, i) => { if (is(x, 'FROM', 'WHERE', 'ORDER', 'LIMIT', 'GROUP', 'HAVING', ...OPS)) ends.push(i) })
@@ -765,7 +772,96 @@ export function headers(t: Tok[]): (string | undefined)[] | undefined {
   })
 }
 
-export function translate(t: Tok[], c: Context): Part[] {
+/** `$.fiber` or `$.size.mm`: the only paths that the practice database reads. */
+function pathOf(t?: Tok) {
+  const keys = t?.k === 'str' ? /^'\$((?:\.[A-Za-z_]\w*)+)'$/.exec(t.t)?.[1].slice(1).split('.') : undefined
+  if (!keys) throw oops('MY011', `The JSON path ${t?.t ?? ''}`)
+  return `ARRAY[${keys.map(quote).join(', ')}]`
+}
+/** `col->>'$.a'` is the value as text, compared exactly as in MySQL. `col->'$.a'` is still JSON, so it may only be shown. */
+function json(t: Tok[]): Tok[] {
+  if (!t.some((x) => x.t === '->' || x.t === '->>' || (x.k === 'word' && /^JSON_/i.test(x.t)))) return t
+  const out: Tok[] = []
+  for (let i = 0; i < t.length; i++) {
+    const x = t[i]
+    if (x.k === 'word' && /^JSON_/i.test(x.t) && solid(t.slice(i + 1, i + 3))[0]?.t === '(') {
+      const open = t.indexOf(solid(t.slice(i + 1, i + 3))[0], i), end = closing(t, open), inner = solid(t.slice(open + 1, end))
+      const whole = up(x) === 'JSON_UNQUOTE' && is(inner[0], 'JSON_EXTRACT') && inner[1]?.t === '(' && closing(inner, 1) === inner.length - 1
+      const args = split(whole ? inner.slice(2, -1) : inner, comma)
+      if (!(whole || up(x) === 'JSON_EXTRACT') || args.length !== 2 || args[1].length !== 1) throw oops('MY011', up(x))
+      out.push(...args[0], { k: 'op', t: whole ? '->>' : '->' }, args[1][0]); i = end; continue
+    }
+    out.push(x)
+  }
+  const done: Tok[] = []
+  for (let i = 0; i < out.length; i++) {
+    const x = out[i]
+    if (x.t !== '->' && x.t !== '->>') { done.push(x); continue }
+    while (done.at(-1)?.k === 'gap') done.pop()
+    const col: Tok[] = [done.pop()!]
+    if (done.at(-1)?.t === '.') col.unshift(done.splice(-2, 1)[0], done.pop()!)
+    let n = i + 1; while (out[n]?.k === 'gap') n++
+    const path = pathOf(out[n]), name = join([...col])
+    if (!col.every((y) => named(y) || y.t === '.')) throw syntax(x)
+    if (x.t === '->') {
+      const before = solid(done).at(-1), after = solid(out.slice(n + 1))[0]
+      let depth = 0, clause = ''; for (const y of done) { if (y.t === '(') depth++; if (y.t === ')') depth--; if (!depth && is(y, ...CLAUSES)) clause = up(y) }
+      if (depth || clause !== 'SELECT' || !(is(before, 'SELECT', 'DISTINCT') || before?.t === ',') || (after && !(after.t === ',' || after.t === ';' || named(after)))) throw oops('MY064', '->')
+    }
+    // The value keeps the text that was written as its column title.
+    done.push(raw(x.t === '->>' ? `(mysql.jtext(${name}, ${path}) COLLATE mysql.bin)` : `((${name} #> ${path})::text COLLATE mysql.bin)`)); i = n
+  }
+  return done
+}
+/** ALGORITHM and LOCK say how MySQL may change a table. Only the refusals can be seen here, and they are the real ones. */
+function online(t: Tok[], c: Context): Tok[] {
+  const w = solid(t)
+  if (!w.some((x) => is(x, 'ALGORITHM', 'LOCK'))) return t
+  let algorithm = '', lock = ''
+  const rest: Tok[] = []
+  for (let i = 0; i < t.length; i++) {
+    const x = t[i]
+    if (!is(x, 'ALGORITHM', 'LOCK') || solid(rest).length < 3) { rest.push(x); continue }
+    let n = i + 1; while (t[n]?.k === 'gap' || t[n]?.t === '=') n++
+    const value = up(t[n])
+    if (is(x, 'ALGORITHM')) { if (!['DEFAULT', 'INSTANT', 'INPLACE', 'COPY'].includes(value)) throw syntax(t[n]); algorithm = value === 'DEFAULT' ? '' : value } else { if (!['DEFAULT', 'NONE', 'SHARED', 'EXCLUSIVE'].includes(value)) throw syntax(t[n]); lock = value === 'DEFAULT' ? '' : value }
+    while (rest.at(-1)?.k === 'gap') rest.pop()
+    if (rest.at(-1)?.t === ',') rest.pop()
+    i = n
+  }
+  const s = solid(rest), alter = up(s[0]) === 'ALTER'
+  const kinds = !alter ? [up(s[0]) === 'CREATE' || up(s[0]) === 'DROP' ? 'INPLACE' : ''] : split(rest.slice(rest.indexOf(s[2]) + 1), comma).map((item) => {
+    const q = solid(item), a = up(q[0])
+    if (a === 'ADD' && is(q[1], 'INDEX', 'KEY', 'UNIQUE')) return 'INPLACE'
+    if (a === 'DROP' && is(q[1], 'INDEX', 'KEY')) return 'INPLACE'
+    if (a === 'ADD' && !is(q[1], 'PRIMARY', 'FOREIGN', 'CHECK', 'CONSTRAINT', 'FULLTEXT', 'SPATIAL')) return q.some((y) => is(y, 'STORED')) ? 'COPY' : 'INSTANT'
+    if ((a === 'DROP' && !is(q[1], 'PRIMARY', 'FOREIGN', 'CHECK', 'CONSTRAINT')) || (a === 'RENAME' && is(q[1], 'COLUMN'))) return 'INSTANT'
+    if (a === 'MODIFY') {
+      const at = is(q[1], 'COLUMN') ? 2 : 1, old = home(c, bare(s[2])).cols.find((k) => k.name === bare(q[at]))
+      const now = columnOf(q.slice(at), bare(s[2]), c).note.match(/IS '([^|]*)\|/)?.[1]
+      if (old && old.type === now) return 'INPLACE'
+      const size = (x?: string) => +(/^varchar\((\d+)\)/.exec(x ?? '')?.[1] ?? 0), from = size(old?.type), to = size(now)
+      return from && to >= from && (to <= 63 || from > 63) ? 'INPLACE' : 'COPY'
+    }
+    return ''
+  })
+  if (kinds.includes('')) throw oops('MY011', 'ALGORITHM or LOCK with this kind of change')
+  const needs = kinds.includes('COPY') ? 'COPY' : kinds.includes('INPLACE') ? 'INPLACE' : 'INSTANT'
+  if (algorithm === 'INSTANT' && lock) throw oops('MY061', 'LOCK')
+  if (algorithm === 'INSTANT' && needs !== 'INSTANT') throw oops('MY062', 'INSTANT')
+  if (algorithm === 'INPLACE' && needs === 'COPY') throw oops('MY062', 'INPLACE')
+  if (lock === 'NONE' && (algorithm === 'COPY' || needs === 'COPY')) throw oops('MY063', 'NONE')
+  return rest
+}
+
+export function translate(typed: Tok[], c: Context): Part[] {
+  let t = typed
+  const head = solid(t), first = up(head[0])
+  if ((first === 'ALTER' && is(head[1], 'TABLE')) || ((first === 'CREATE' || first === 'DROP') && head.slice(1, 3).some((x) => is(x, 'INDEX')))) {
+    if (first === 'ALTER' && head.some((x) => is(x, 'PARTITION', 'PARTITIONING'))) throw oops('MY011', 'Partitions')
+    t = online(t, c)
+  }
+  t = unforced(json(t))
   const w = solid(t), a = up(w[0]), b = up(w[1])
   if (a === 'SHOW' && b === 'TABLES') return [`SELECT relname AS "Tables" FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r','v') ORDER BY 1`]
   if (a === 'SHOW' && (b === 'COLUMNS' || b === 'FIELDS') && w[3]) return [describe(bare(w[3]))]

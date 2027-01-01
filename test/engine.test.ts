@@ -175,3 +175,25 @@ describe('MySQL programs, transactions, indexes and rights', () => {
     if (!r.ok) expect(r.error.code, `${r.error.message} ${sql}`).toMatch(/^MY0/)
   }))
 })
+
+describe('MySQL JSON paths and the words of an online change', () => {
+  const seed = `CREATE TABLE t (id INT PRIMARY KEY, name VARCHAR(20) NOT NULL, info JSON);
+INSERT INTO t VALUES (1, 'a', '{"color":"red","n":2}'), (2, 'b', NULL);`
+  const go = async (sql: string) => runMysql(await my(), seed, sql)
+  const rows = async (sql: string) => tableOf(await go(sql), sql).rows
+  it('reads a key, and compares its text exactly', async () => {
+    expect(await rows("SELECT info->'$.color', info->>'$.color', JSON_UNQUOTE(JSON_EXTRACT(info, '$.n')) FROM t ORDER BY id")).toEqual([['"red"', 'red', '2'], [null, null, null]])
+    expect(await rows("SELECT id FROM t WHERE info->>'$.color' = 'Red'")).toEqual([])
+    expect(await rows("ALTER TABLE t ADD COLUMN color VARCHAR(20) AS (info->>'$.color') STORED; SELECT id FROM t WHERE color = 'Red'")).toEqual([['1']])
+  })
+  it('takes ALGORITHM and LOCK, and refuses what MySQL refuses', async () => {
+    expect((await go('ALTER TABLE t ADD COLUMN x INT, ALGORITHM=INSTANT')).ok).toBe(true)
+    expect((await go('CREATE INDEX i ON t (name) ALGORITHM=INPLACE LOCK=NONE')).ok).toBe(true)
+    for (const [sql, number] of [['ALTER TABLE t ADD INDEX i (name), ALGORITHM=INSTANT', '1846'], ['ALTER TABLE t ADD COLUMN x INT, ALGORITHM=INSTANT, LOCK=NONE', '1221'], ['ALTER TABLE t MODIFY name VARCHAR(100) NOT NULL, LOCK=NONE', '1846']]) {
+      const r = await go(sql); expect(r.ok ? '' : r.error.hint, sql).toMatch(new RegExp(`^${number}`))
+    }
+  })
+  it.each(["SELECT id FROM t WHERE info->'$.n' > 1", "SELECT JSON_OBJECT('a', id) FROM t", "SELECT info->>'$[0]' FROM t", 'CREATE TABLE p (id INT) PARTITION BY HASH (id) PARTITIONS 4'])('says no to %s', async (sql) => {
+    const r = await go(sql); expect(r.ok ? '' : r.error.code).toMatch(/^MY0/)
+  })
+})

@@ -1321,6 +1321,200 @@
   ]
  },
  {
+  "id": "mysql-4",
+  "title": "Expert MySQL",
+  "blurb": "Make a slow yarn shop fast. You find the queries that cost most, read what MySQL really did, rewrite them, keep answers ready, handle many buyers at once, and change and protect a live database. Know indexes, EXPLAIN, transactions and procedures first, as in Advanced MySQL.",
+  "outcomes": [
+   "Find the queries that cost a server the most",
+   "Read EXPLAIN ANALYZE and rewrite slow queries",
+   "Keep totals and search values ready with indexes",
+   "Handle many buyers with locks and a job queue",
+   "Change a live table without stopping the shop",
+   "Explain replication, failover and recovery"
+  ],
+  "lang": "mysql",
+  "units": [
+   {
+    "title": "Find the slow ones",
+    "lessons": [
+     {
+      "id": "mysql-4-1",
+      "title": "The slow query log",
+      "summary": "Let the server write it down",
+      "steps": "read choice blank read write write choice"
+     },
+     {
+      "id": "mysql-4-2",
+      "title": "Which query costs most?",
+      "summary": "Add up every shape of query",
+      "steps": "read write choice read write write choice"
+     },
+     {
+      "id": "mysql-4-3",
+      "title": "Read the tree",
+      "summary": "What EXPLAIN ANALYZE measured",
+      "steps": "read choice choice read output choice order"
+     },
+     {
+      "id": "mysql-4-4",
+      "title": "How MySQL guesses",
+      "summary": "Statistics and histograms",
+      "steps": "read choice read choice write write choice"
+     }
+    ]
+   },
+   {
+    "title": "Ask it better",
+    "lessons": [
+     {
+      "id": "mysql-4-5",
+      "title": "Which table first?",
+      "summary": "Start with the smaller side",
+      "steps": "read choice choice read write choice"
+     },
+     {
+      "id": "mysql-4-6",
+      "title": "Shrink before you join",
+      "summary": "Derived tables and CTEs",
+      "steps": "read write read write choice choice"
+     },
+     {
+      "id": "mysql-4-7",
+      "title": "Once for every row",
+      "summary": "Correlated subqueries, rewritten",
+      "steps": "read write choice read fix write"
+     },
+     {
+      "id": "mysql-4-8",
+      "title": "Pages by key",
+      "summary": "Why OFFSET gets slower",
+      "steps": "read read write choice write choice"
+     },
+     {
+      "id": "mysql-4-9",
+      "title": "Reports in one pass",
+      "summary": "Running totals and top rows",
+      "steps": "read choice output write read write"
+     }
+    ]
+   },
+   {
+    "title": "Keep answers ready",
+    "lessons": [
+     {
+      "id": "mysql-4-10",
+      "title": "Summary tables",
+      "summary": "Add up once, read many times",
+      "steps": "read write read write read choice write"
+     },
+     {
+      "id": "mysql-4-11",
+      "title": "Index a calculation",
+      "summary": "Generated columns",
+      "steps": "read write read choice write choice"
+     },
+     {
+      "id": "mysql-4-12",
+      "title": "JSON and words",
+      "summary": "Search inside a value",
+      "steps": "read write choice read write read choice"
+     },
+     {
+      "id": "mysql-4-project",
+      "title": "The morning after the sale",
+      "summary": "Six questions, little help",
+      "project": true,
+      "steps": "read write write write write write choice"
+     }
+    ]
+   },
+   {
+    "title": "Many buyers at once",
+    "lessons": [
+     {
+      "id": "mysql-4-13",
+      "title": "Locks on the gaps",
+      "summary": "Why a new row has to wait",
+      "steps": "read choice choice write read choice write choice"
+     },
+     {
+      "id": "mysql-4-14",
+      "title": "Do not wait",
+      "summary": "NOWAIT and SKIP LOCKED",
+      "steps": "read choice choice write read choice fix"
+     },
+     {
+      "id": "mysql-4-15",
+      "title": "A queue of jobs",
+      "summary": "Work that happens later",
+      "steps": "read write read order write choice write"
+     }
+    ]
+   },
+   {
+    "title": "Change a live shop",
+    "lessons": [
+     {
+      "id": "mysql-4-16",
+      "title": "Change a table that is in use",
+      "summary": "ALGORITHM and LOCK",
+      "steps": "read write fix choice read choice order"
+     },
+     {
+      "id": "mysql-4-17",
+      "title": "Change in small batches",
+      "summary": "Large deletes without stopping",
+      "steps": "read write choice write write choice"
+     },
+     {
+      "id": "mysql-4-18",
+      "title": "Partitions",
+      "summary": "One table in many parts",
+      "steps": "read choice write read choice choice fix"
+     },
+     {
+      "id": "mysql-4-19",
+      "title": "Memory and connections",
+      "summary": "The buffer pool and the pool",
+      "steps": "read write choice write read choice choice"
+     }
+    ]
+   },
+   {
+    "title": "More than one server",
+    "lessons": [
+     {
+      "id": "mysql-4-20",
+      "title": "The log and the replica",
+      "summary": "A second copy that follows",
+      "steps": "read order read write write choice choice"
+     },
+     {
+      "id": "mysql-4-21",
+      "title": "Lag and failover",
+      "summary": "Behind, and taking over",
+      "steps": "read write choice write read choice order choice"
+     },
+     {
+      "id": "mysql-4-22",
+      "title": "Back to any moment",
+      "summary": "Backups and recovery",
+      "steps": "read write choice write write choice choice"
+     },
+     {
+      "id": "mysql-4-build",
+      "title": "A slow shop made fast",
+      "summary": "Indexes, ready answers, proof",
+      "project": true,
+      "file": "my-fast-shop.sql",
+      "built": "fast yarn shop database",
+      "steps": "read build build build build build build build build build build choice"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "pandas",
   "title": "pandas",
   "blurb": "Work with whole tables in Python: load them, find what is wrong, repair it honestly, and answer real questions. You work for the travel office of a city and turn messy survey answers into a clean dataset. Know lists, dictionaries, functions and simple errors in Python before you start.",
