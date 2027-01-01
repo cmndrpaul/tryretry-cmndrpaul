@@ -7,7 +7,7 @@ function samples(files: Files) {
   const names = Object.keys(files)
   if (!names.length) return []
   const quote = (t: string) => `"""\\\n${t.replace(/\\/g, '\\\\').replace(/"""/g, '\\"\\"\\"').replace(/"$/, '\\"').replace(/\r/g, '\\r')}"""`
-  return [`# Sample data. A file is only written when it is not there yet,\n# so you can put your own ${names.length === 1 ? `${names[0]}` : 'files'} next to this program.\nfrom pathlib import Path as _Path\n\n${names.map((n) => `if not _Path(${JSON.stringify(n)}).exists():\n${n.includes('/') ? `    _Path(${JSON.stringify(n)}).parent.mkdir(parents=True, exist_ok=True)\n` : ''}    _Path(${JSON.stringify(n)}).write_text(${quote(files[n])}, encoding="utf-8")`).join('\n')}`]
+  return [`# Sample data. A file is only written when it is not there yet,\n# so you can put your own ${names.length === 1 ? `${names[0]}` : 'files'} next to this program.\nimport os as _os\nfrom pathlib import Path as _Path\n\nif "__file__" in globals():\n    _os.chdir(_Path(__file__).resolve().parent)\n${names.map((n) => `if not _Path(${JSON.stringify(n)}).exists():\n${n.includes('/') ? `    _Path(${JSON.stringify(n)}).parent.mkdir(parents=True, exist_ok=True)\n` : ''}    _Path(${JSON.stringify(n)}).write_text(${quote(files[n])}, encoding="utf-8")`).join('\n')}`]
 }
 
 /** Course text as comment lines. */
