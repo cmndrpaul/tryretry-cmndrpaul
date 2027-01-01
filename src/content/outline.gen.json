@@ -1,5 +1,187 @@
 [
  {
+  "id": "charts",
+  "title": "Charts",
+  "blurb": "Draw charts that answer a question, tell the truth and are quick to read. You work for a museum about the sea and turn its numbers into a one-page visual report. Know Python functions and lists, and pandas tables with groupby, before you start. You need no statistics.",
+  "outcomes": [
+   "Start from a question and pick the chart that answers it",
+   "Show groups, change, connections and spread with matplotlib",
+   "Write titles, labels and notes that say what a chart means",
+   "See when a chart misleads, and draw the honest one",
+   "Use color so that everybody can read it, on paper too",
+   "Build a one-page visual report and save it as a picture and a PDF"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "A chart answers a question",
+    "lessons": [
+     {
+      "id": "charts-1",
+      "title": "The question comes first",
+      "summary": "One question, one figure, one drawing area",
+      "steps": "read choice read blank read fix write write"
+     },
+     {
+      "id": "charts-2",
+      "title": "Bars compare groups",
+      "summary": "Sorted, lying down, and always from zero",
+      "steps": "read choice write choice read output fix write"
+     },
+     {
+      "id": "charts-3",
+      "title": "Lines show change",
+      "summary": "Order, gaps between points, and the zero",
+      "steps": "read choice write read blank fix read write"
+     },
+     {
+      "id": "charts-4",
+      "title": "Two numbers, one dot",
+      "summary": "Scatter charts, causes, and too many dots",
+      "steps": "read write read choice read build blank write"
+     }
+    ]
+   },
+   {
+    "title": "Spread, parts and many charts",
+    "lessons": [
+     {
+      "id": "charts-5",
+      "title": "How are the values spread?",
+      "summary": "Histograms, bins, and the middle",
+      "steps": "read choice read output write read write choice"
+     },
+     {
+      "id": "charts-6",
+      "title": "Compare whole groups",
+      "summary": "Quarters, box plots, and what they hide",
+      "steps": "read output read blank write choice read write"
+     },
+     {
+      "id": "charts-7",
+      "title": "Parts of a whole",
+      "summary": "Shares, pies, and stacked bars",
+      "steps": "read read choice fix write read blank write"
+     },
+     {
+      "id": "charts-8",
+      "title": "Many small charts",
+      "summary": "One idea for each chart, all on one scale",
+      "steps": "read output read choice fix write write"
+     }
+    ]
+   },
+   {
+    "title": "From a table to clear words",
+    "lessons": [
+     {
+      "id": "charts-9",
+      "title": "Choose, then draw from pandas",
+      "summary": "The right chart, and df.plot",
+      "steps": "read match read write read output fix write"
+     },
+     {
+      "id": "charts-10",
+      "title": "Titles that say something",
+      "summary": "The finding, the units, the source",
+      "steps": "read choice write read write read build choice"
+     },
+     {
+      "id": "charts-11",
+      "title": "Words on the chart",
+      "summary": "Values, names at the lines, arrows, targets",
+      "steps": "read write read write read blank read write"
+     },
+     {
+      "id": "charts-12",
+      "title": "Time on the axis",
+      "summary": "Real dates, whole weeks, and a calm line",
+      "steps": "read build read blank read choice read output write"
+     }
+    ]
+   },
+   {
+    "title": "Color and scale",
+    "lessons": [
+     {
+      "id": "charts-13",
+      "title": "Color with a purpose",
+      "summary": "One strong color, and gray for the rest",
+      "steps": "read choice output write read write fix"
+     },
+     {
+      "id": "charts-14",
+      "title": "Colors for every eye",
+      "summary": "Color blindness, line styles and color maps",
+      "steps": "read choice write read blank write read fix"
+     },
+     {
+      "id": "charts-15",
+      "title": "Scales that help",
+      "summary": "Log scales, and a common start of 100",
+      "steps": "read choice blank write read output write fix"
+     }
+    ]
+   },
+   {
+    "title": "Honest charts",
+    "lessons": [
+     {
+      "id": "charts-16",
+      "title": "How a chart misleads",
+      "summary": "Chosen windows, counts, two axes",
+      "steps": "read choice fix read output write read fix"
+     },
+     {
+      "id": "charts-17",
+      "title": "Read and repair",
+      "summary": "Find what is wrong and fix it",
+      "steps": "read match read fix write choice write fix"
+     },
+     {
+      "id": "charts-18",
+      "title": "Reading seaborn and plotly",
+      "summary": "Two libraries you will meet in other code",
+      "steps": "read choice write match read choice write"
+     }
+    ]
+   },
+   {
+    "title": "The report",
+    "lessons": [
+     {
+      "id": "charts-19",
+      "title": "Save your charts",
+      "summary": "PNG, PDF, sharpness and closing",
+      "steps": "read output write read choice fix write"
+     },
+     {
+      "id": "charts-20",
+      "title": "A report on one page",
+      "summary": "A plan, a grid, a headline",
+      "steps": "read choice read output blank write write order"
+     },
+     {
+      "id": "charts-project",
+      "title": "Practice: the winter meeting",
+      "summary": "Six questions, little help",
+      "project": true,
+      "steps": "write write write write write write"
+     },
+     {
+      "id": "charts-build",
+      "title": "Build: a one-page report",
+      "summary": "Data, four charts, a headline and files",
+      "project": true,
+      "file": "museum_report.py",
+      "built": "one-page visual report about a museum",
+      "steps": "build build build build build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "data-modeling",
   "title": "Data modeling",
   "blurb": "Design tables that stay correct and quick as a company grows. You work for a delivery company, turn sentences into tables, repair a broken spreadsheet, and build a database that refuses mistakes. Know joins, GROUP BY, WITH and CREATE TABLE before you start.",
