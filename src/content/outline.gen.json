@@ -1884,6 +1884,200 @@
   ]
  },
  {
+  "id": "python-4",
+  "title": "Expert Python",
+  "blurb": "Make many things happen at the same time, and stay in control when some of them fail. You work for a small mountain weather service and build the scheduler that runs its jobs at night. Know decorators, generators, Protocol, logging and testing with stand-ins from Advanced Python before you start.",
+  "outcomes": [
+   "Run many async tasks with limits, timeouts and clean cancelling",
+   "Choose between asyncio, threads and processes, and explain the GIL",
+   "Measure slow code, read a profile and pick the right container",
+   "Use design patterns where they help, and leave them out elsewhere",
+   "Repeat failed work safely, stop calmly and log for machines",
+   "Build a tested scheduler with priorities, needs and retries"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "Waiting without standing still",
+    "lessons": [
+     {
+      "id": "python-4-1",
+      "title": "The event loop",
+      "summary": "One waits, the others go on",
+      "steps": "read output fix output read write output choice"
+     },
+     {
+      "id": "python-4-2",
+      "title": "Tasks and groups",
+      "summary": "Start now, collect later, lose nothing",
+      "steps": "read output read write output fix order"
+     },
+     {
+      "id": "python-4-3",
+      "title": "When tasks fail",
+      "summary": "Several errors at the same time",
+      "steps": "read output write read fix output write choice"
+     },
+     {
+      "id": "python-4-4",
+      "title": "Timeouts and cancelling",
+      "summary": "Stop in time, and leave things tidy",
+      "steps": "read write read write output fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Under control",
+    "lessons": [
+     {
+      "id": "python-4-5",
+      "title": "Limits and signals",
+      "summary": "Not too many at once, and not too early",
+      "steps": "read write choice read fix read write"
+     },
+     {
+      "id": "python-4-6",
+      "title": "Queues and workers",
+      "summary": "A few workers, any amount of work",
+      "steps": "read order write fix read choice fix"
+     },
+     {
+      "id": "python-4-7",
+      "title": "async with and async for",
+      "summary": "Open, stream and close with waiting in between",
+      "steps": "read write read output write read fix"
+     },
+     {
+      "id": "python-4-8",
+      "title": "Races between tasks",
+      "summary": "Shared data, and the gap at every await",
+      "steps": "read output read write write fix blank"
+     }
+    ]
+   },
+   {
+    "title": "Cores and speed",
+    "lessons": [
+     {
+      "id": "python-4-9",
+      "title": "Code that blocks",
+      "summary": "Friendly tasks, threads and locks",
+      "steps": "read fix write read choice choice blank choice"
+     },
+     {
+      "id": "python-4-10",
+      "title": "The GIL and processes",
+      "summary": "Why four threads are not four times faster",
+      "steps": "read choice choice fix choice choice fix read match"
+     },
+     {
+      "id": "python-4-11",
+      "title": "Measure before you change",
+      "summary": "timeit, profiles, and clocks that lie",
+      "steps": "read write read choice output fix choice"
+     },
+     {
+      "id": "python-4-12",
+      "title": "How work grows",
+      "summary": "Big O by counting, and the right container",
+      "steps": "read match fix read write write"
+     },
+     {
+      "id": "python-4-13",
+      "title": "Memory and caches",
+      "summary": "__slots__, limits and old answers",
+      "steps": "read output read write fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Patterns that earn their place",
+    "lessons": [
+     {
+      "id": "python-4-14",
+      "title": "Strategies and plugins",
+      "summary": "Change behaviour without changing the code",
+      "steps": "read write read write choice write"
+     },
+     {
+      "id": "python-4-15",
+      "title": "Edges of a program",
+      "summary": "Adapters, stores, and parts from outside",
+      "steps": "read write fix read write choice"
+     },
+     {
+      "id": "python-4-16",
+      "title": "Events and states",
+      "summary": "Tell those who care, allow only good steps",
+      "steps": "read write choice read write output"
+     },
+     {
+      "id": "python-4-17",
+      "title": "Types for real programs",
+      "summary": "Generic classes, decorators, async shapes",
+      "steps": "read write choice fix read blank output"
+     },
+     {
+      "id": "python-4-18",
+      "title": "How frameworks do it",
+      "summary": "Descriptors, and classes that read themselves",
+      "steps": "read write output read write choice"
+     }
+    ]
+   },
+   {
+    "title": "Work that survives the night",
+    "lessons": [
+     {
+      "id": "python-4-19",
+      "title": "Trying again, politely",
+      "summary": "Backoff, jitter and when to give up",
+      "steps": "read write choice write choice output write"
+     },
+     {
+      "id": "python-4-20",
+      "title": "Twice is once",
+      "summary": "Safe repeats and a calm ending",
+      "steps": "read write choice fix read write output"
+     },
+     {
+      "id": "python-4-21",
+      "title": "Logs that machines read",
+      "summary": "JSON lines, and which job said it",
+      "steps": "read write read fix write choice"
+     },
+     {
+      "id": "python-4-22",
+      "title": "Testing async code",
+      "summary": "No waiting, no luck",
+      "steps": "read write choice write fix write"
+     },
+     {
+      "id": "python-4-project",
+      "title": "Project: the storm night",
+      "summary": "Seven real questions with little help",
+      "project": true,
+      "steps": "read write write write fix write write write"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "python-4-build",
+      "title": "Build a job scheduler",
+      "summary": "Priorities, needs, retries, a calm stop, and tests",
+      "project": true,
+      "file": "my_job_scheduler.py",
+      "built": "job scheduler",
+      "steps": "read build read build build choice build build build build build build"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "sql-1",
   "title": "Introduction to SQL",
   "blurb": "Read, filter, total and join real tables. You answer real questions for a small café chain, then design and build your own library database.",

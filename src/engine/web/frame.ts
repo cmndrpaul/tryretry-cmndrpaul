@@ -6,7 +6,7 @@ import { makeTools, type Tools } from './tools.ts'
 
 /** What the app hands to the page inside the sandbox. All code in it is compiled already. */
 export type Setup = { live: boolean; server?: string; inputs: string[]; saved: Record<string, string>; source: Record<string, string>; /** React files. */ modules?: Record<string, string> }
-export type FromFrame = { ready: { height: number; text: string; noApp: boolean } } | { log: string; bad?: boolean } | { error: RunError } | { height: number } | { saved: Record<string, string> } | { left: string } | { value?: string; bad?: string; id: number } | { width: number; id: number } | { gone: true }
+export type FromFrame = { ready: { height: number; text: string; noApp: boolean; /** Addresses of pictures that did not load. */ lost: string[] } } | { log: string; bad?: boolean } | { error: RunError } | { height: number } | { saved: Record<string, string> } | { left: string } | { value?: string; bad?: string; id: number } | { width: number; id: number } | { gone: true }
 export type ToFrame = { probe: string; id: number } | { ok: number }
 
 (() => {
@@ -39,7 +39,7 @@ export type ToFrame = { probe: string; id: number } | { ok: number }
   }
   addEventListener('error', (e: Event) => {
     if (e instanceof ErrorEvent) { e.preventDefault(); fail(e.error, e.message, e.filename, e.lineno); return }
-    const t = e.target as HTMLImageElement; const src = t?.getAttribute?.('src') ?? t?.getAttribute?.('href'); if (src && !src.startsWith('data:')) print(`${t.tagName === 'IMG' ? 'The picture' : 'The file'} ${src.length > 80 ? `${src.slice(0, 80)}...` : src} was not found.`, true)
+    const t = e.target as HTMLImageElement; const src = t?.getAttribute?.('src') ?? t?.getAttribute?.('href'); if (src && !src.startsWith('data:')) print(`${t.tagName === 'IMG' ? 'The picture' : 'The file'} ${src.length > 80 ? `${src.slice(0, 80)}...` : src} did not load. Check the name and your connection.`, true)
   }, true)
   addEventListener('unhandledrejection', (e) => { e.preventDefault(); fail(e.reason) })
 
@@ -160,7 +160,7 @@ export type ToFrame = { probe: string; id: number } | { ok: number }
     if (loaded) return
     loaded = true
     if (setup.live) { for (let i = 0; i < 6; i++) await turn() } else { await idle(); while (clock.step(clock.time + 1)) await idle() }
-    post({ ready: { height: height(), text: clip(document.body?.innerText ?? ''), noApp } })
+    post({ ready: { height: height(), text: clip(document.body?.innerText ?? ''), noApp, lost: [...document.images].filter((i) => i.complete && !i.naturalWidth && /^https?:/.test(i.currentSrc)).map((i) => i.currentSrc) } })
     if (setup.live && document.body) { let was = 0; new ResizeObserver(() => { const h = height(); if (Math.abs(h - was) > 1) { was = h; post({ height: h }) } }).observe(document.body) }
   })
 })()

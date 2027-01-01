@@ -64,20 +64,29 @@ async function model(step: Step & { solution: string }, lang: Lang, tools: Tools
   if (!done.error) all.set(key, done)
   return done
 }
+/** Something outside the learner's code went wrong, such as a picture that the connection lost. Then nothing is judged. */
+class Stopped extends Error {}
+const sure = (d: Done) => { if (d.error?.code === 'ENGINE') throw new Stopped(d.error.message); return d }
 /** Whether one check is met. A probe says so itself with true or false. Any other value, or what it prints, must be the same as for the model answer. */
 async function meets(step: Step & { solution: string }, code: string, lang: Lang, tools: Tools, seed: string, c: Pick<Check, 'probe' | 'reload'>): Promise<boolean> {
-  const mine = await runStep(step, code, lang, tools, seed, c)
+  const mine = sure(await runStep(step, code, lang, tools, seed, c))
   if (mine.error || mine.bad !== undefined) return false
   if (mine.value === 'true' || mine.value === 'false') return mine.value === 'true'
   if (isPage(lang) && mine.value === undefined) throw new Error(`The check gives nothing back: ${c.probe}`)
-  const want = await model(step, lang, tools, seed, c)
+  const want = sure(await model(step, lang, tools, seed, c))
   if (want.error || want.bad !== undefined) return false
   return mine.value === undefined && want.value === undefined ? lines(mine.out) === lines(want.out) : equal(mine.value && JSON.parse(mine.value), want.value && JSON.parse(want.value))
 }
 
 const uncomment = (code: string, lang: Lang) => (lang === 'web' ? code.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '') : lang === 'react' ? code.replace(/\/\*[\s\S]*?\*\//g, '') : bareJs(code))
 /** Marks a write, fix or build step. The app and the tests use the same rules. */
-export async function mark(step: CodeStep | BuildStep, code: string, lang: Lang, tools: Tools, db: Pick<Db, 'seed' | 'tables'>): Promise<Mark> {
+export async function mark(...a: Parameters<typeof judge>): Promise<Mark> {
+  try { return await judge(...a) } catch (e) {
+    if (!(e instanceof Stopped)) throw e
+    return { passed: (a[0].checks ?? []).map(() => false), verdict: { ok: false, title: 'We could not check your answer', why: `${e.message} Look at your connection and try again. Your code stays here.` } }
+  }
+}
+async function judge(step: CodeStep | BuildStep, code: string, lang: Lang, tools: Tools, db: Pick<Db, 'seed' | 'tables'>): Promise<Mark> {
   const checks = step.checks ?? [], none = checks.map(() => false), no = (title: string, why: string): Verdict => ({ ok: false, title, why }), { seed, tables } = db
   const g = gather(step, code, lang)
   if (!g.mine.some((p) => (lang === 'js' || lang === 'api' ? bareJs(p.text) : p.text).trim())) return { passed: none, verdict: no('Nothing to run yet', checks.length ? 'Write your code first. The checklist shows what it needs.' : 'Write your code first, then press Run.') }

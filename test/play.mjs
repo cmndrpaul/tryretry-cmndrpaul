@@ -26,6 +26,8 @@ async function open(size, seed) {
   const cx = await b.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: size[2] ?? (process.env.DARK ? 'dark' : 'light'), isMobile: size[0] < 500, hasTouch: size[0] < 500 })
   if (seed) await cx.addInitScript((s) => { if (self === top && !localStorage.getItem('learn.progress')) localStorage.setItem('learn.progress', s) }, JSON.stringify(seed))
   const page = await cx.newPage()
+  // LOST=2: the connection loses every picture, two times out of three. LOST=99: it never comes.
+  if (process.env.LOST) { const n = {}; await cx.route('**/images/**', (r) => ((n[r.request().url()] = (n[r.request().url()] ?? 0) + 1) % (+process.env.LOST + 1) ? r.fulfill({ status: 403, contentType: 'text/html', body: '' }) : r.continue())) }
   page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => { if (r.status() >= 400) console.log(r.status(), r.url(), r.headers()['x-vercel-mitigated'] ?? '', r.headers().server ?? '') }); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   const shot = (n, o = {}) => shots && page.screenshot({ path: `${shots}/${n}.png`, fullPage: full, ...o })
   const wide = async (n) => { const w = await page.evaluate(() => Math.round(Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('main')].map((e) => e.getBoundingClientRect().right)) - innerWidth)); if (w > 0) errors.push(`${n} is ${w}px too wide`) }

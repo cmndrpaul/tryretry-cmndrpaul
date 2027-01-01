@@ -88,12 +88,17 @@ const wrap = (probe: string, react: boolean) => {
   const code = `(__t) => { const { ${TOOLS.join(', ')} } = __t; return (async () => {${probe}\n})() }`
   return react ? transform(code, { transforms: ['jsx', 'imports'], jsxRuntime: 'automatic', production: true }).code : code
 }
+/** Is the connection to blame for a picture that did not load? A picture that does not exist is the learner's own mistake. */
+const lostOnTheWay = async (src: string) => {
+  try { const r = await fetch(src, { cache: 'reload' }); return r.ok ? /^image\//.test(r.headers.get('content-type') ?? '') : r.status !== 404 } catch { return true }
+}
+const TRIES = 4
 /** Loads a page out of sight, at the size of a computer screen, and looks at it with a probe. */
-export async function runPage(job: PageJob, saved: Record<string, string> = {}): Promise<PageDone> {
+export async function runPage(job: PageJob, saved: Record<string, string> = {}, round = 1): Promise<PageDone> {
   const done: PageDone = { text: '', logs: [] }
   let srcdoc: string, probe = ''
   try { srcdoc = await source(job, false, saved); if (job.probe) probe = wrap(job.probe, job.lang === 'react') } catch (e) { return { ...done, error: e instanceof NotReadable ? e.at : { code: 'ENGINE', message: String((e as Error)?.message ?? e) } } }
-  let kept = saved
+  let kept = saved, again = false
   await new Promise<void>((finish) => {
     const stop = () => { clearTimeout(late); frame.close(); finish() }, late = setTimeout(() => { done.error ??= { code: 'TIMEOUT', message: 'Stopped after 8 seconds.' }; stop() }, LIMIT)
     const frame = openFrame(srcdoc, (m) => {
@@ -101,12 +106,22 @@ export async function runPage(job: PageJob, saved: Record<string, string> = {}):
       else if ('log' in m) done.logs.push(m.log)
       else if ('saved' in m) kept = m.saved
       else if ('error' in m) { done.error ??= m.error; if (m.error.code === 'TIMEOUT') stop() }
-      else if ('ready' in m) { done.text = m.ready.text; done.noApp = m.ready.noApp; if (probe && !done.error) frame.send({ probe, id: 1 }); else stop() }
+      else if ('ready' in m) {
+        done.text = m.ready.text; done.noApp = m.ready.noApp
+        const go = () => { if (probe && !done.error) frame.send({ probe, id: 1 }); else stop() }
+        // Without its pictures, a correct page has the wrong size. So it is not judged, but loaded again.
+        if (probe && !done.error && m.ready.lost.length) Promise.all(m.ready.lost.map(lostOnTheWay)).then((l) => { if (l.includes(true)) { again = true; stop() } else go() }); else go()
+      }
       else if ('width' in m) { frame.el.style.width = `${m.width}px`; frame.send({ ok: m.id }) }
       else if ('id' in m) { done.value = m.value; done.bad = m.bad; setTimeout(stop) }
     }, (el) => { el.className = 'practice-frame'; el.style.cssText = 'position:fixed;left:0;top:0;width:1280px;height:800px;border:0;opacity:0;pointer-events:none;z-index:-1;color-scheme:light'; el.tabIndex = -1; el.setAttribute('aria-hidden', 'true'); document.body.append(el) })
   })
+  if (again) {
+    if (round === TRIES) return { ...done, error: { code: 'ENGINE', message: 'A picture did not load.' } }
+    await new Promise((r) => setTimeout(r, 500 * 2 ** round))
+    return runPage(job, saved, round + 1)
+  }
   if (!job.reload || done.bad || done.error || done.value === 'false') return done
-  const again = await runPage({ ...job, probe: job.reload, reload: undefined }, kept)
-  return { ...again, value: done.value === undefined || done.value === 'true' ? again.value : JSON.stringify([done.value, again.value]) }
+  const second = await runPage({ ...job, probe: job.reload, reload: undefined }, kept)
+  return { ...second, value: done.value === undefined || done.value === 'true' ? second.value : JSON.stringify([done.value, second.value]) }
 }
