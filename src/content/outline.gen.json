@@ -2198,5 +2198,205 @@
     ]
    }
   ]
+ },
+ {
+  "id": "statistics",
+  "title": "Statistics",
+  "blurb": "Find out if a difference is real or only luck. You work for a science museum, and you let the computer repeat an experiment thousands of times, so you see what luck can do. Know lists, dictionaries and functions in Python, and the pandas course, before you start.",
+  "outcomes": [
+   "Choose the right average, and say how far the values spread",
+   "Compare groups fairly, and notice when a total misleads",
+   "Work out chances by simulation and with simple rules",
+   "Say how exact a number from a sample is",
+   "Test if a difference is real, and explain what the p-value says",
+   "Build an honest report about an experiment, from the raw file to the advice"
+  ],
+  "lang": "python",
+  "units": [
+   {
+    "title": "Describe what you have",
+    "lessons": [
+     {
+      "id": "statistics-1",
+      "title": "Which average?",
+      "summary": "Mean, median, and when each one misleads",
+      "steps": "read output read write read choice fix write"
+     },
+     {
+      "id": "statistics-2",
+      "title": "How far apart?",
+      "summary": "Range, quantiles and the middle half",
+      "steps": "read read output write read blank write choice"
+     },
+     {
+      "id": "statistics-3",
+      "title": "The standard deviation",
+      "summary": "The usual distance from the mean",
+      "steps": "read blank read output choice write read output fix"
+     },
+     {
+      "id": "statistics-4",
+      "title": "Shape and strange values",
+      "summary": "Histograms, skew and outliers",
+      "steps": "read write read choice read write fix choice"
+     }
+    ]
+   },
+   {
+    "title": "Compare fairly",
+    "lessons": [
+     {
+      "id": "statistics-5",
+      "title": "Percent, points and rates",
+      "summary": "The same change, told in two ways",
+      "steps": "read output write read write choice output choice"
+     },
+     {
+      "id": "statistics-6",
+      "title": "Two columns together",
+      "summary": "What correlation sees, and what it misses",
+      "steps": "read output blank read write read write choice"
+     },
+     {
+      "id": "statistics-7",
+      "title": "When the total turns around",
+      "summary": "Hidden groups and Simpson's paradox",
+      "steps": "read write choice read write choice read choice"
+     }
+    ]
+   },
+   {
+    "title": "Chance you can count",
+    "lessons": [
+     {
+      "id": "statistics-8",
+      "title": "Chance on the computer",
+      "summary": "Random numbers, seeds and repeats",
+      "steps": "read output read write read write fix choice"
+     },
+     {
+      "id": "statistics-9",
+      "title": "Many tries",
+      "summary": "All of them, at least one, exactly k",
+      "steps": "read output read write read choice read write write choice"
+     },
+     {
+      "id": "statistics-10",
+      "title": "If you already know",
+      "summary": "Rare things and false alarms",
+      "steps": "read output read blank write read write fix choice"
+     },
+     {
+      "id": "statistics-11",
+      "title": "The bell curve",
+      "summary": "Normal distribution and z-scores",
+      "steps": "read read output read write read blank choice fix"
+     }
+    ]
+   },
+   {
+    "title": "From a few to everybody",
+    "lessons": [
+     {
+      "id": "statistics-12",
+      "title": "Whom did you ask?",
+      "summary": "Samples, bias and who is missing",
+      "steps": "read write read write fix read choice choice"
+     },
+     {
+      "id": "statistics-13",
+      "title": "How averages behave",
+      "summary": "The standard error and the bell",
+      "steps": "read blank read read output write fix write"
+     },
+     {
+      "id": "statistics-14",
+      "title": "The bootstrap",
+      "summary": "An interval from one sample",
+      "steps": "read blank read write fix read write choice"
+     },
+     {
+      "id": "statistics-15",
+      "title": "What 95 percent means",
+      "summary": "The formula, and the right sentence",
+      "steps": "read write read write choice read write choice"
+     }
+    ]
+   },
+   {
+    "title": "Is the difference real?",
+    "lessons": [
+     {
+      "id": "statistics-16",
+      "title": "Shuffle and compare",
+      "summary": "Your first test, with permutations",
+      "steps": "read choice order read write read write choice"
+     },
+     {
+      "id": "statistics-17",
+      "title": "What a p-value says",
+      "summary": "And four things that it does not say",
+      "steps": "read choice read write read fix output choice"
+     },
+     {
+      "id": "statistics-18",
+      "title": "The t-test",
+      "summary": "A quick test for two means, and for pairs",
+      "steps": "read write read write choice read fix write choice"
+     },
+     {
+      "id": "statistics-19",
+      "title": "Two shares, and how large",
+      "summary": "Yes or no, and does it matter?",
+      "steps": "read write read write read blank choice choice"
+     },
+     {
+      "id": "statistics-20",
+      "title": "Enough people?",
+      "summary": "False alarms, power and sample size",
+      "steps": "read output read write read write read choice"
+     },
+     {
+      "id": "statistics-21",
+      "title": "If you look too often",
+      "summary": "Many tests, peeking and p-hacking",
+      "steps": "read choice read write read write read fix choice"
+     }
+    ]
+   },
+   {
+    "title": "From question to answer",
+    "lessons": [
+     {
+      "id": "statistics-22",
+      "title": "A line through the points",
+      "summary": "Predict with care",
+      "steps": "read write read write read fix choice output"
+     },
+     {
+      "id": "statistics-23",
+      "title": "From plan to decision",
+      "summary": "A fair experiment, step by step",
+      "steps": "read write choice read write write fix choice"
+     },
+     {
+      "id": "statistics-project",
+      "title": "A week with Ilse",
+      "summary": "Six real questions, little help",
+      "project": true,
+      "steps": "read write write write write fix choice"
+     },
+     {
+      "id": "statistics-build",
+      "title": "Build an experiment report",
+      "summary": "From a raw file to an honest answer",
+      "project": true,
+      "file": "my_experiment_report.py",
+      "built": "experiment report",
+      "steps": "read build build build build build build build build build choice read"
+     }
+    ]
+   }
+  ]
  }
 ]
