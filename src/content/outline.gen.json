@@ -441,6 +441,47 @@
       "steps": "read choice build build build build build"
      }
     ]
+   },
+   {
+    "title": "A bad day",
+    "lessons": [
+     {
+      "id": "de-project-project",
+      "title": "Friday goes wrong",
+      "summary": "Find it, prove it, fix it",
+      "project": true,
+      "steps": "write write write write write write choice"
+     }
+    ]
+   },
+   {
+    "title": "Report and hand over",
+    "lessons": [
+     {
+      "id": "de-project-8",
+      "title": "Check against the truth",
+      "summary": "Missing, different, refused, unknown",
+      "file": "daily_sales_part5.py",
+      "built": "morning checks",
+      "steps": "read build build build output build build fix choice"
+     },
+     {
+      "id": "de-project-9",
+      "title": "The morning report",
+      "summary": "One page and one short text",
+      "file": "daily_sales_part6.py",
+      "built": "morning report",
+      "steps": "read build build build build build build"
+     },
+     {
+      "id": "de-project-10",
+      "title": "One command",
+      "summary": "Run, log, recover and test",
+      "file": "daily_sales_part7.py",
+      "built": "nightly runner",
+      "steps": "read build build build build build read choice"
+     }
+    ]
    }
   ]
  },
