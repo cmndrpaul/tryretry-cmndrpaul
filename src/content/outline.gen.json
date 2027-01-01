@@ -479,7 +479,7 @@
       "summary": "Run, log, recover and test",
       "file": "daily_sales_part7.py",
       "built": "nightly runner",
-      "steps": "read build build build build build read choice"
+      "steps": "read build build build build build build read choice"
      }
     ]
    },

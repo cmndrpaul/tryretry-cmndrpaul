@@ -117,7 +117,7 @@ const textFn = py`def text_report(con, day, closing):
     out = [f"Harvest Lane, {day}", f"Total: {euros(total)}"]
     for name, now, before in rows:
         if now is None:
-            out.append(f"{name}: no file")
+            out.append(f"{name}: no data")
         else:
             out.append(f"{name}: {euros(now)} ({change(now, before)})")
     out.append("Top products:")
@@ -156,7 +156,7 @@ white-space:nowrap;font-variant-numeric:tabular-nums}
 const htmlFn = py`def html_report(con, day, closing):
     rows = shop_rows(con, day)
     total = sum(now for _, now, _ in rows if now is not None)
-    shops = [(n, "no file", "") if now is None else
+    shops = [(n, "no data", "") if now is None else
              (n, euros(now), change(now, before)) for n, now, before in rows]
     top = [(n, q, euros(c)) for n, q, c in top_products(con, day)]
     back = [(f"{SHOPS[s]}: {n}", q, euros(c))
@@ -201,8 +201,8 @@ print(escape('<b>"Milk" & bread</b>'))`),
   { t: 'build', q: 'Write `refunds(con, day)`: a list of `(shop, name, qty, cents)` for the lines with a negative amount on that day, ordered by shop and name.', start: 'def refunds(con, day):\n    \n', solution: refundsFn, hint: 'Read from `sales_named` with `cents < 0`.', done: 'Refunds are visible, not hidden inside a total.', checks: [
     check('Only refunds of that day', 'Filter on the day and on `cents < 0`.', `${week}print([len(refunds(con, d)) for d in days_in()])`, mine(refundsFn, ['WHERE day = ? AND cents < 0', 'WHERE day >= ? AND cents < 0'])),
     check('Shop, name, quantity and money', 'Return these four values in this order, with the product name and not the code.', `${week}print(refunds(con, "2026-03-02"), refunds(con, "2026-03-04"))`, mine(refundsFn, ['SELECT shop, name, qty, cents', 'SELECT shop, code, qty, cents'])) ] },
-  { t: 'build', q: 'Write `text_report(con, day, closing)`: one text with these lines.\n\n`Harvest Lane, <day>` and `Total: 0.00`\n`<Shop>: 1.00 (+0.50)` or `<Shop>: no file`, in the order of `shop_rows`\n`Top products:` then `  <name> x<qty>: 1.00`\n`Refunds: <n>, -1.00`\n`Warnings:` then `  <warning>`, or `No warnings`', start: 'def text_report(con, day, closing):\n    \n', solution: textFn, hint: 'Build a list of lines and join them with `"\\n"`. Every number goes through `euros`.', done: 'You can paste this into a message, and it reads well.', checks: [
-    check('The whole text of a day', 'Compare line by line with the task.', `${week}print(text_report(con, "2026-03-05", read_closing()))`, mine(textFn, ['out.append(f"{name}: no file")', 'out.append(f"{name}: 0.00")'])),
+  { t: 'build', q: 'Write `text_report(con, day, closing)`: one text with these lines.\n\n`Harvest Lane, <day>` and `Total: 0.00`\n`<Shop>: 1.00 (+0.50)` or `<Shop>: no data`, in the order of `shop_rows`\n`Top products:` then `  <name> x<qty>: 1.00`\n`Refunds: <n>, -1.00`\n`Warnings:` then `  <warning>`, or `No warnings`', start: 'def text_report(con, day, closing):\n    \n', solution: textFn, hint: 'Build a list of lines and join them with `"\\n"`. Every number goes through `euros`.', done: 'You can paste this into a message, and it reads well.', checks: [
+    check('The whole text of a day', 'Compare line by line with the task.', `${week}print(text_report(con, "2026-03-05", read_closing()))`, mine(textFn, ['out.append(f"{name}: no data")', 'out.append(f"{name}: 0.00")'])),
     check('A quiet day', 'A day without problems ends with `No warnings`.', `${week}print(text_report(con, "2026-03-02", read_closing()).split("\\n")[-1])`, mine(textFn, ['"No warnings"', '"Warnings:"'])) ] },
   { t: 'build', given: style, q: 'The style is typed for you. Write `table(head, rows)`: an HTML table as text, with a `<th>` for each head and a `<td>` for each value. Pass **every** value through `escape(str(...))`.', start: 'def table(head, rows):\n    \n', solution: tableFn, hint: 'A small inner function that builds the cells of one row saves you from writing it twice.', done: 'A product name with `<` in it can no longer break the page.', checks: [
     check('The parts of a table', 'One header row with `th`, and one row of `td` for each entry.', 'print(table(["A", "B"], [(1, 2), (3, 4)]))', mine(tableFn, ['return f"<table><tr>{cells(\'th\', head)}</tr>{body}</table>"', 'return f"<table>{body}</table>"'])),
@@ -278,6 +278,17 @@ def run_tests():
         test()
     return len(tests)`
 
+const failedFn = py`def day_warnings(con, day, closing):
+    con.execute(RUNS)
+    failed = con.execute("""SELECT shop, message FROM runs
+        WHERE day = ? AND status = 'failed' ORDER BY shop""",
+        (day,)).fetchall()
+    broken = [f"{SHOPS[s]}: file not loaded, {m}" for s, m in failed]
+    wrong = tuple(f"{SHOPS[s]}: no file" for s, _ in failed)
+    return broken + [w for w in file_warnings(con, day, closing)
+                     if not w.startswith(wrong)]`
+const broken = 'Path("inbox/hill_2026-03-09.jsonl").write_bytes(b"\\xff\\xfe\\x00")\nPath("inbox/market_2026-03-09.txt").write_text("receipt;line;sold_at;code;qty;amount\\nM-1;1;09.03.2026 08:00;P01;1;1,80\\n")\nrun(con, "2026-03-09")\n'
+
 const runSetup = 'con = connect(":memory:")\nload_products(con)\nmake_view(con)\n'
 
 const runSteps = chain(after(reportSteps), [
@@ -298,6 +309,10 @@ const runSteps = chain(after(reportSteps), [
   { t: 'build', q: 'Write `backfill(con, folder="inbox")`: call `run` for every day of `days_in(folder)`, and return `{day: results}`. This also repeats old days, and that is safe.', start: 'def backfill(con, folder="inbox"):\n    \n', solution: backfillFn, hint: 'A dictionary comprehension is enough.', done: 'A file that arrives late is picked up by the next run.', checks: [
     check('All days', 'Run each day of the folder once.', `${runSetup}print(list(backfill(con)))`, mine(backfillFn, ['days_in(folder)}', 'days_in(folder)[:-1]}'])),
     check('A late file arrives', 'A new run picks up a file that is new in the folder.', `${runSetup}backfill(con)\nPath("inbox/station_2026-03-05.jsonl").write_text(Path("late/station_2026-03-05.jsonl").read_text())\nprint(backfill(con)["2026-03-05"]["station"])`, mine(backfillFn, ['    return {day: run(con, day, folder) for day in days_in(folder)}', '    done = {r[0] for r in con.execute("SELECT day FROM loads")}\n    return {day: run(con, day, folder) if day not in done else {"station": "skipped"} for day in days_in(folder)}'])) ] },
+  { t: 'build', given: 'file_warnings = day_warnings', q: 'A file that came but is **broken** would be reported as "no file", and the shop would look for the wrong problem. The line typed for you keeps your first version as `file_warnings`.\n\nWrite a new `day_warnings(con, day, closing)`. For each `failed` row of `runs` on that day, ordered by shop, it starts with `<Shop>: file not loaded, <message>`. Then come the sentences of `file_warnings`, without the "no file" ones of the failed shops.', start: 'def day_warnings(con, day, closing):\n    con.execute(RUNS)\n    \n', solution: failedFn, hint: 'Collect the failed shops first. `text.startswith(...)` also takes a tuple of beginnings.', done: 'The report and the page call `day_warnings` by name, so both use the new one without a change.', checks: [
+    check('A broken file is named, with its reason', 'Read the `failed` rows of `runs` for that day, and put their sentences first.', `${runSetup}${broken}print(day_warnings(con, "2026-03-09", {})[0].split(",")[0])`, mine(failedFn, ['return broken + [', 'return ['])),
+    check('No false "no file"', 'Hillview did send a file on 9 March. Leave out the "no file" sentence of a shop that failed, and keep the others.', `${runSetup}${broken}print([w for w in day_warnings(con, "2026-03-09", {}) if "no file" in w])`, mine(failedFn, ['\n                     if not w.startswith(wrong)]', ']'])),
+    check('Other days stay as they were', 'Filter the failed rows on the day that is passed in.', `${runSetup}${broken}backfill(con)\nprint(day_warnings(con, "2026-03-05", read_closing()))`, mine(failedFn, ["WHERE day = ? AND status = 'failed' ORDER BY shop\"\"\",\n        (day,)).fetchall()", "WHERE status = 'failed' ORDER BY shop\"\"\").fetchall()"])) ] },
   { t: 'build', q: 'Proof that a second run changes nothing. Write `snapshot(con)`: a list with all rows of `sales`, `refused`, `raw` and `loads`, each ordered by the first three columns.', start: 'def snapshot(con):\n    \n', solution: snapshotFn, hint: 'A comprehension over the four names, with an f-string for the table.', done: 'Two snapshots that are equal mean that nothing changed.', checks: [
     check('Four tables', 'Return the rows of all four tables, in that order.', `${runSetup}backfill(con)\nprint([len(t) for t in snapshot(con)])`, mine(snapshotFn, ['("sales", "refused", "raw", "loads")', '("sales", "refused", "loads")'])),
     check('A second run is equal', 'Order the rows, so that equal contents give equal lists.', `${runSetup}backfill(con)\na = snapshot(con)\nbackfill(con)\nprint(a == snapshot(con), a[0][0])`, mine(snapshotFn, ['ORDER BY 1, 2, 3', 'ORDER BY 1 DESC, 2, 3'])) ] },
