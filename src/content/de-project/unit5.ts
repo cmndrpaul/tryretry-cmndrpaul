@@ -137,21 +137,30 @@ const tableFn = py`def table(head, rows):
 const style = py`from html import escape
 
 STYLE = """
-body{font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:720px;
-padding:16px;color:#1c2420;background:#f7f7f3}
-h1{font-size:22px;margin:0}h2{font-size:16px;margin:20px 0 6px}
-.total{font-size:30px;font-weight:700;color:#1d6b45;margin:4px 0}
-.total small{font-size:14px;font-weight:400;color:#5c6660}
-.bad{padding-left:18px}.bad li{margin-bottom:8px}
-code{display:block;font-size:13px;color:#5c6660;overflow-wrap:anywhere}
-.warn{background:#fff4d6;border-left:4px solid #b7791f;padding:8px 12px}
-.warn ul{margin:0;padding-left:18px}
-div{overflow-x:auto}
-table{border-collapse:collapse;width:100%;background:#fff}
-th,td{padding:5px 8px;border-bottom:1px solid #e3e3dc;text-align:left}
-th{font-size:13px;color:#5c6660}
+@import url(https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Gabarito:wght@700&display=swap);
+body{font:15px/1.45 Figtree,system-ui,sans-serif;margin:0 auto;max-width:720px;
+padding:16px;color:#0b1e3f;background:#f4f4ed}
+h1,.total{background:#0b1e3f;color:#fffffb;margin:0;padding:16px 18px 0}
+h1,h2,.total{font-family:Gabarito,Figtree,system-ui,sans-serif}
+h1{font-size:20px;border-radius:14px 14px 0 0}
+.total{font-size:36px;font-weight:700;line-height:1.2;color:#f6d673;
+padding:2px 18px 16px;border-radius:0 0 14px 14px}
+.total small{font-size:14px;font-weight:400;color:#d0d3d3}
+h2{font-size:17px;margin:20px 0 8px}
+.warn{background:#fbe9b0;border-radius:12px;padding:10px 14px;margin-top:12px}
+.warn ul{margin:0;padding-left:18px}.warn li::marker{color:#805a14}
+.num{overflow-x:auto;background:#fffffb;border:1px solid #d0d3d3;
+border-radius:12px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 14px;text-align:left}
+th{font-size:13px;background:#e6e8e6;color:#525d75}
+td{border-top:1px solid #d0d3d3}
 .num th:not(:first-child),.num td:not(:first-child){text-align:right;
 white-space:nowrap;font-variant-numeric:tabular-nums}
+.bad{list-style:none;margin:0;padding:0}
+.bad li{background:#f8dfd9;border-radius:12px;padding:10px 14px;
+margin-bottom:8px}.bad b{color:#a83a34}
+code{display:block;font-size:13px;color:#525d75;overflow-wrap:anywhere}
 """`
 const htmlFn = py`def html_report(con, day, closing):
     rows = shop_rows(con, day)
