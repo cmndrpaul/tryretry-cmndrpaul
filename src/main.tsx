@@ -73,19 +73,39 @@ function useScrolled(on: boolean) {
   return bar
 }
 
+const places = [['my-courses', 'My courses'], ['courses', 'Courses'], ['jobs', 'Job paths'], ['review', 'Review'], ['certificates', 'Certificates']]
+
+/** On phones and tablets the links wait behind the burger button. */
+function useMenu(route: string, bar: React.RefObject<HTMLElement | null>) {
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [route])
+  useEffect(() => {
+    if (!open) return
+    const wide = matchMedia('(min-width: 861px)'), close = () => setOpen(false)
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); bar.current?.querySelector<HTMLElement>('.burger')?.focus() } }
+    wide.addEventListener('change', close); addEventListener('keydown', key)
+    return () => { wide.removeEventListener('change', close); removeEventListener('keydown', key) }
+  }, [open, bar])
+  return [open, setOpen] as const
+}
+
 function App() {
-  const route = useRoute(), p = useProgress(), me = useAccount(), bar = useScrolled(!findLesson(route))
+  const route = useRoute(), p = useProgress(), me = useAccount(), bar = useScrolled(!findLesson(route)), [open, setOpen] = useMenu(route, bar)
   useEffect(() => { if (!findLesson(route)) scrollTo(0, 0) }, [route])
   // Whoever looks at a course will probably open a lesson next.
   useEffect(() => { if (route.startsWith('course-')) later.lesson().catch(() => {}) }, [route])
-  const due = reviewIds(p).length, days = streak(p.days)
+  const due = reviewIds(p).length, days = streak(p.days), letter = (p.name || me.name || me.email)[0]?.toUpperCase()
   if (findLesson(route)) return <Page route={route} />
   return <><Field />
-    <nav className="top" ref={bar}><div className="wrap">
-      <a className="logo" href="#home" aria-label={`${brand.name} home`}><Logo /><span>{brand.name}</span></a>
-      <div>{[['my-courses', 'My courses'], ['courses', 'Courses'], ['jobs', 'Job paths'], ['review', 'Review'], ['certificates', 'Certificates']].map(([to, name]) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
+    <nav className="top" ref={bar} data-open={open || undefined} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}><div className="wrap">
+      <a className="logo" href="#home" aria-label={`${brand.name} home`} onClick={() => setOpen(false)}><Logo /><span>{brand.name}</span></a>
+      <div className="nav" id="menu" onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false) }}>
+        <div className="links">{places.map(([to, name], i) => <a key={to} href={`#${to}`} aria-current={route === to || (to === 'jobs' && route.startsWith('job-')) || (to === 'my-courses' && route.startsWith('course-')) ? 'page' : undefined}><i aria-hidden="true">0{i + 1}</i>{name}{to === 'review' && due > 0 && <b>{due}</b>}</a>)}</div>
+        <a className="btn big" href="#account">{me.status === 'in' ? <><span className="avatar" aria-hidden="true">{letter}</span>Profile</> : 'Log in'}</a>
+      </div>
       <span className="stats">{days > 0 && <span>{days} day streak</span>}<span key={p.xp} className="bump">{p.xp} XP</span></span>
-      {me.status === 'in' ? <a className="me" href="#account" aria-label="Settings" title="Settings"><span className="avatar">{(p.name || me.name || me.email)[0]?.toUpperCase()}</span></a> : <a className="me" href="#account" aria-current={route === 'account' ? 'page' : undefined}>Log in</a>}<ModeButton />
+      {me.status === 'in' ? <a className="me" href="#account" aria-label="Settings" title="Settings"><span className="avatar">{letter}</span></a> : <a className="me" href="#account" aria-current={route === 'account' ? 'page' : undefined}>Log in</a>}<ModeButton />
+      <button className="burger" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}><span /><span /></button>
     </div></nav>
     <Page route={route} />
     <footer className="site"><div className="wrap">

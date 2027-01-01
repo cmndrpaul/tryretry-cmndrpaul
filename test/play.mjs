@@ -1,5 +1,5 @@
 // Plays courses in a real browser: npm run build && npx vite preview --port 4173, then e.g. COURSE=python-1 node test/play.mjs [shots dir]
-// ONLY=lock, loading, icons, motion, header, empty, play, pages, stuck, flow, cert, google or account runs one part.
+// ONLY=lock, loading, icons, motion, header, burger, empty, play, pages, stuck, flow, cert, google or account runs one part.
 // The sample courses need their own build: npx vite build -c test/samples/vite.config.ts --outDir dist-samples && npx vite preview -c test/samples/vite.config.ts --outDir dist-samples --port 4185
 // Then COURSE=sample-charts or COURSE=web-sample with ONLY=play, or ONLY=loading for the progress line, a broken connection and an endless loop (add WIDTH=375 for the phone). DARK=1 plays everything in dark mode.
 // `account` needs the build with email login: VITE_EMAIL_LOGIN=on npx vite build --outDir dist-email && npx vite preview --outDir dist-email --port 4174, then URL=http://localhost:4174/ ONLY=account
@@ -117,7 +117,7 @@ async function motion() {
   await page.reload(); await page.waitForSelector('.hero h1'); say(await rising() > 3, 'nothing fades up after a reload'); await page.waitForTimeout(200); await shot('motion-load')
   const wait = await page.locator('[data-rise]').count(); say(wait > 10, 'nothing waits below'); await page.waitForTimeout(1500)
   await page.mouse.move(600, 500); await page.mouse.wheel(0, 900); await page.waitForTimeout(250); say(await rising() > 0 && await page.locator('[data-rise]').count() < wait, 'nothing fades up on scroll'); await shot('motion-scroll'); await rest(page, 'home')
-  const line = page.locator('.top .wrap > div a').nth(1), box = await line.boundingBox(), look = () => line.evaluate((e) => { const s = getComputedStyle(e, '::after'); return { x: new DOMMatrix(s.transform).a, from: parseFloat(s.transformOrigin) } })
+  const line = page.locator('.links a').nth(1), box = await line.boundingBox(), look = () => line.evaluate((e) => { const s = getComputedStyle(e, '::after'); return { x: new DOMMatrix(s.transform).a, from: parseFloat(s.transformOrigin) } })
   say((await look()).x === 0, 'the line shows without hover'); await page.mouse.move(box.x + 20, box.y + 20); const xs = []; for (let i = 0; i < 9; i++) { xs.push(await look()); if (i === 3) await shot('motion-line'); await page.waitForTimeout(50) } await page.waitForTimeout(250)
   say(xs.some((v) => v.x > .05 && v.x < .95) && xs.every((v, i) => !i || v.x >= xs[i - 1].x) && xs.at(-1).from === 0 && (await look()).x === 1, `line ${JSON.stringify(xs)}`)
   await page.mouse.move(600, 700); await page.waitForTimeout(150); const out = await look(); say(out.x < 1 && out.from > 10, `line does not leave to the right ${JSON.stringify(out)}`); await page.waitForTimeout(500); say((await look()).x === 0, 'line stays')
@@ -282,7 +282,7 @@ async function header() {
       say(a.y === 0 && a.blur === 'none' && clear(a.line) && a.shadow === 'none' && a.read === 0, `${r} at the top: ${JSON.stringify(a)}`)
       const moving = page.evaluate(async () => { const e = document.querySelector('main'), out = []; for (let i = 0; i < 25; i++) { await new Promise(requestAnimationFrame); out.push(Math.round((e.getBoundingClientRect().top + scrollY) * 10) / 10) } return out })
       await page.evaluate(() => scrollTo(0, 420)); const tops = await moving; await page.waitForTimeout(400); const c = await look(); await shot(`${n}-${r}-down`); await wide(`${n} ${r}`)
-      say(c.y === 0 && c.blur.includes('blur(7px)') && !clear(c.line) && c.shadow !== 'none' && c.read > 0 && (size[0] < 500 ? c.h === a.h : c.h < a.h - 8), `${r} after scrolling: ${JSON.stringify(c)}`)
+      say(c.y === 0 && c.blur.includes('blur(7px)') && !clear(c.line) && c.shadow !== 'none' && c.read > 0 && c.h < a.h - 7, `${r} after scrolling: ${JSON.stringify(c)}`)
       say(tops.every((t) => Math.abs(t - a.first) <= 1.5) && c.page === a.page, `${r} jumps: ${tops} from ${a.first}, page ${a.page} to ${c.page}`)
       await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(500); say((await look()).read === 1, `${r} gold line at the end`)
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500); const d = await look(); say(clear(d.line) && d.blur === 'none' && d.h === a.h, `${r} back at the top: ${JSON.stringify(d)}`)
@@ -290,6 +290,30 @@ async function header() {
     // Opening a lesson and coming back, then another page, starts flat again.
     await page.evaluate(() => scrollTo(0, 500)); await page.evaluate((l) => { location.hash = l }, `${id}-1`); await page.waitForSelector('.player'); await page.evaluate(() => { location.hash = 'courses' }); await page.waitForSelector('.top'); await page.waitForTimeout(500); say(clear((await look()).line), 'line shows on a fresh page')
     await page.evaluate(() => scrollTo(0, 300)); await page.waitForTimeout(400); say(!clear((await look()).line), 'dead after a lesson')
+  }
+}
+
+/** Phones and tablets: only the logo, the name, light or dark and the burger. The rest is in the menu. */
+async function burger() {
+  for (const size of [[320, 568], [375, 760], [375, 760, 'dark'], [768, 1024], [740, 360]]) {
+    const { page, shot, wide } = await open(size, done(6)), n = `burger-${size.join('-')}`, say = (ok, what) => { if (!ok) errors.push(`${n}: ${what}`) }
+    const menu = page.locator('#menu'), btn = page.locator('.burger'), shut = async (why) => { await menu.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => say(false, `stays open after ${why}`)); say(await btn.getAttribute('aria-expanded') === 'false', `says open after ${why}`) }
+    await page.goto(`${url}#courses`); await rest(page, n); await page.waitForTimeout(300); await shot(n); await wide(n)
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.top .wrap > *')].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.className)); say(shown.join() === 'logo,mode,burger', `header shows ${shown}`)
+    say(await page.locator('.logo span').isVisible(), 'no name')
+    for (const down of [0, 500]) {
+      await page.evaluate((y) => scrollTo(0, y), down); await page.waitForTimeout(450); await btn.click(); await page.waitForTimeout(500); await shot(`${n}-open-${down}`); await wide(`${n} open`)
+      const at = await page.evaluate(() => { const m = document.querySelector('#menu').getBoundingClientRect(), a = [...document.querySelectorAll('#menu a')].map((e) => [e.textContent, e.getBoundingClientRect().bottom]), top = document.querySelector('.top').getBoundingClientRect(); return { gap: m.top - top.bottom, left: innerHeight - m.bottom, a, hit: document.elementFromPoint(innerWidth / 2, innerHeight - 5).closest('#menu') !== null, y: scrollY } })
+      say(Math.abs(at.gap) <= 1.5 && Math.abs(at.left) <= 1.5 && at.hit, `menu does not fill the screen: ${JSON.stringify(at)}`); say(at.a.map(([t]) => t.replace(/^0\d|\d+$/g, '')).join() === 'My courses,Courses,Job paths,Review,Certificates,Log in', `links: ${at.a}`)
+      if (size[1] > 500) say(at.a.at(-1)[1] > size[1] - 40 && at.a.at(-1)[1] < size[1], 'button is not at the bottom')
+      await page.mouse.wheel(0, 300); await page.waitForTimeout(150); say(await page.evaluate(() => scrollY) === at.y, 'the page behind scrolls')
+      await btn.click(); await shut('the X')
+    }
+    await btn.click(); await page.keyboard.press('Escape'); await shut('Escape'); say(await btn.evaluate((e) => e === document.activeElement), 'focus is lost')
+    await btn.click(); await menu.getByRole('link', { name: 'Courses', exact: true }).click(); await shut('the same page')
+    for (const [name, to] of [['Job paths', 'jobs'], ['Certificates', 'certificates'], ['My courses', 'my-courses'], ['Log in', 'account'], ['Review', 'review']]) { await btn.click(); await menu.getByRole('link', { name }).click(); await shut(name); say(new URL(page.url()).hash === `#${to}`, `${name} goes to ${page.url()}`) }
+    await page.goto(`${url}#home`); await page.locator('.mode').click(); await page.waitForTimeout(500); await btn.click(); await page.waitForTimeout(400); await shot(`${n}-other-mode`)
+    await page.setViewportSize({ width: 1024, height: 800 }); await page.waitForTimeout(400); say(await btn.isHidden() && await page.locator('.stats').isVisible() && await btn.getAttribute('aria-expanded') === 'false', 'wide screen after an open menu'); say(await page.evaluate(() => { scrollTo(0, 50); return getComputedStyle(document.documentElement).overflowY }) !== 'hidden', 'page is stuck')
   }
 }
 
@@ -301,9 +325,9 @@ async function google() {
     srv.users[me] = { id: 'id-1', email: me, name: 'Learner From Google' }; srv.back = `${url}?code=good`
     const field = page.getByLabel('Name on your certificates'), saved = () => page.evaluate(() => { const p = JSON.parse(localStorage.getItem('learn.progress')); return [p.name, ...Object.values(p.certs).map((c) => c.name)] })
     await page.goto(`${url}?error=access_denied&error_description=Denied`); await page.getByText('did not finish').waitFor(); say(await page.locator('.gate input').count() === 0, 'email form shows')
-    await page.waitForTimeout(700); await shot(`${n}-in`); await wide(n); await page.getByRole('button', { name: 'Continue with Google' }).click(); await page.getByRole('heading', { name: 'My courses' }).waitFor(); await page.locator('.me .avatar').waitFor()
+    await page.waitForTimeout(700); await shot(`${n}-in`); await wide(n); await page.getByRole('button', { name: 'Continue with Google' }).click(); await page.getByRole('heading', { name: 'My courses' }).waitFor(); await page.locator('.avatar').first().waitFor({ state: 'attached' })
     await page.goto(`${url}#certificates`); const first = page.getByLabel('Your full name'); say(await first.inputValue() === 'Learner From Google', 'Google name is not offered'); await page.getByRole('button', { name: 'Create certificate' }).click(); await page.locator('.paper canvas').waitFor()
-    await page.locator('.me').click(); await page.getByRole('heading', { name: 'Settings' }).waitFor(); await field.fill('  Maria Santos Reyes '); await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByText('certificates show this name').waitFor()
+    if (size[0] < 500) { await page.getByRole('button', { name: 'Open menu' }).click(); await page.waitForTimeout(500); await shot(`${n}-menu`); await page.getByRole('link', { name: 'Profile' }).click() } else await page.locator('.me').click(); await page.getByRole('heading', { name: 'Settings' }).waitFor(); await field.fill('  Maria Santos Reyes '); await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.getByText('certificates show this name').waitFor()
     say(JSON.stringify(await saved()) === '["Maria Santos Reyes","Maria Santos Reyes"]', `name: ${JSON.stringify(await saved())}`); await page.getByText('All your progress is saved').waitFor(); await page.waitForTimeout(600); await shot(`${n}-settings`); await wide(`${n} settings`)
     say(srv.rows['id-1'].data.name === 'Maria Santos Reyes', 'name is not in the account'); await page.reload(); await field.waitFor(); say(await field.inputValue() === 'Maria Santos Reyes', 'name is gone after a reload')
     await page.goto(`${url}#certificates`); await page.getByRole('img', { name: /Maria Santos Reyes completed/ }).waitFor(); await shot(`${n}-certificate`)
@@ -348,7 +372,7 @@ async function account() {
   await a.page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.includes('code-verifier')); if (!k) throw new Error('no reset request') })
   await a.page.goto(`${url}?code=good#home`); await a.page.getByRole('heading', { name: 'Choose a new password' }).waitFor({ timeout: 8000 }).catch(() => say(false, 'no form for a new password')); await a.page.waitForTimeout(500); await a.shot('account-reset'); await a.page.getByLabel(/password/i).fill('brand new password'); await a.btn('Save password').click(); await a.page.getByRole('heading', { name: 'Settings' }).waitFor(); say(srv.users[me].password === 'brand new password', 'password not changed')
   const c = await device([1366, 800, 'dark']); await c.page.goto(`${url}?code=other#home`); await c.page.getByText('Now log in with').waitFor({ timeout: 8000 }).catch(() => say(false, 'no help for a link opened elsewhere')); await c.page.goto(`${url}?error=access_denied&error_description=Email+link+is+invalid+or+has+expired#x`); await c.page.getByText('link has expired').waitFor({ timeout: 8000 }).catch(() => say(false, 'no help for an old link')); await c.page.waitForTimeout(900); await c.shot('account-dark')
-  for (const w of [600, 768, 900, 1024]) { await a.page.setViewportSize({ width: w, height: 800 }); await a.page.goto(`${url}#courses`); await a.page.waitForTimeout(200); await a.wide(`menu at ${w}`); if (await a.page.locator('.top .wrap > div a').evaluateAll((l) => l.some((e) => e.getClientRects().length && e.offsetHeight > 46))) say(false, `menu wraps at ${w}`); await a.page.waitForTimeout(700); if (w === 768) await a.shot('account-768') }
+  for (const w of [600, 768, 900, 1024]) { await a.page.setViewportSize({ width: w, height: 800 }); await a.page.goto(`${url}#courses`); await a.page.waitForTimeout(200); await a.wide(`menu at ${w}`); if (w > 860 && await a.page.locator('.links a').evaluateAll((l) => l.some((e) => e.getClientRects().length && e.offsetHeight > 46))) say(false, `menu wraps at ${w}`); await a.page.waitForTimeout(700); if (w === 768) await a.shot('account-768') }
   await a.page.goto(`${url}#courses`); const by = a.page.locator('.site .by'); say(await by.getAttribute('href') === 'https://johnpaulgonzaga.vercel.app' && (await by.innerText()) === 'John Paul Gonzaga' && /^© \d{4} Tryretry by John Paul Gonzaga$/.test(await a.page.locator('.site span').innerText()), 'credit')
   for (const [name, title] of [['Privacy', 'Privacy at Tryretry'], ['Cookies', 'Cookies at Tryretry'], ['Terms', 'Terms of Tryretry']]) for (const d of [a, b2]) { await d.page.goto(`${url}#courses`); await d.page.locator('.site').getByRole('link', { name, exact: true }).click(); await d.page.getByRole('heading', { level: 1, name: title }).waitFor(); if (new URL(d.page.url()).pathname !== `/${name.toLowerCase()}`) say(false, `${name} address`); await d.wide(name); if (await d.page.locator('footer nav a').count() !== 3) say(false, `${name} footer`); await d.shot(`page-${name}-${d === a ? 'wide' : 'phone'}`, { fullPage: true }); await d.page.getByText('Back to Tryretry').click(); await d.page.locator('.hero h1').waitFor() }
   known()
@@ -381,7 +405,7 @@ async function loading() {
 }
 
 const part = process.env.ONLY, from = +(process.env.FROM ?? 0), to = +(process.env.TO ?? lessons.length - 1), size = +(process.env.WIDTH ?? 1366)
-const jobs = { lock, loading, icons, motion, header, empty, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
+const jobs = { lock, loading, icons, motion, header, empty, burger, stuck, flow, google, account, cert: certificate, pages: () => Promise.all([pages([1280, 800], 'light'), pages([1280, 800, 'dark'], 'dark'), pages([375, 760], 'phone')]),
   play: async () => { const list = lessons.slice(from, to), half = Math.ceil(list.length / 2); await Promise.all([list.length && play(list.slice(0, half), [size, 768]), list.length > 1 && play(list.slice(half), size > 500 ? [1280, 800, 'dark'] : [375, 760]), to >= lessons.length - 1 && play(lessons.slice(-1), [size, 768])]) } }
 for (const [name, go] of Object.entries(jobs)) if (part ? part === name : name !== 'account' && (name !== 'loading' || course.packages)) await go()
 if (shots && script) fs.writeFileSync(`${shots}/${lessons.at(-1).file}`, script)
