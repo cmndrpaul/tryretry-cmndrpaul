@@ -616,6 +616,211 @@
   ]
  },
  {
+  "id": "postgresql-4",
+  "title": "Expert PostgreSQL",
+  "blurb": "Make slow queries quick, and keep data right when thousands of people press the same button. You work for a ticket office, and at the end you build ticket sales that survive a rush. Take this after Advanced PostgreSQL: you should know transactions, functions, triggers and indexes.",
+  "outcomes": [
+   "Find in a plan where the time goes, and repair the cause",
+   "Rewrite slow queries, and prove that the answer stays the same",
+   "Keep tables slim while they change all day",
+   "Choose locks and isolation levels that keep data right in a rush",
+   "Change and split large tables without stopping the sales",
+   "Build ticket sales that never sell a seat twice"
+  ],
+  "lang": "postgres",
+  "units": [
+   {
+    "title": "What the plan really says",
+    "lessons": [
+     {
+      "id": "postgresql-4-1",
+      "title": "Guess and truth",
+      "summary": "Read the numbers in a plan",
+      "steps": "read read choice read fix read choice choice write"
+     },
+     {
+      "id": "postgresql-4-2",
+      "title": "Three ways to join",
+      "summary": "Nested Loop, Hash Join and Merge Join",
+      "steps": "read write read choice read match choice write"
+     },
+     {
+      "id": "postgresql-4-3",
+      "title": "Pages and memory",
+      "summary": "What a query really reads, and where it sorts",
+      "steps": "read write read choice read fix choice read choice"
+     },
+     {
+      "id": "postgresql-4-4",
+      "title": "When the guess is wrong",
+      "summary": "Statistics, and how to improve them",
+      "steps": "read write read write read write choice write choice"
+     }
+    ]
+   },
+   {
+    "title": "Slow queries, written again",
+    "lessons": [
+     {
+      "id": "postgresql-4-5",
+      "title": "Conditions that cost too much",
+      "summary": "OR across tables, EXISTS and the NOT IN trap",
+      "steps": "read write choice read write read output write match"
+     },
+     {
+      "id": "postgresql-4-6",
+      "title": "Once for every row",
+      "summary": "Work that repeats, and how to do it once",
+      "steps": "read write read write read choice read write choice"
+     },
+     {
+      "id": "postgresql-4-7",
+      "title": "Which query first?",
+      "summary": "Find the one that costs the most, and prove your repair",
+      "steps": "read write write choice read write choice match"
+     }
+    ]
+   },
+   {
+    "title": "Rows that leave traces",
+    "lessons": [
+     {
+      "id": "postgresql-4-8",
+      "title": "An update writes a new row",
+      "summary": "Versions of a row, and why readers never wait",
+      "steps": "read output read choice read write fix write"
+     },
+     {
+      "id": "postgresql-4-9",
+      "title": "Dead rows and VACUUM",
+      "summary": "Who cleans up, and what stops the cleaning",
+      "steps": "read write read choice read write match choice choice"
+     },
+     {
+      "id": "postgresql-4-10",
+      "title": "Updates that stay cheap",
+      "summary": "HOT updates, fillfactor and useless indexes",
+      "steps": "read choice fix read write choice write choice blank"
+     }
+    ]
+   },
+   {
+    "title": "At the same moment",
+    "lessons": [
+     {
+      "id": "postgresql-4-11",
+      "title": "What a transaction sees",
+      "summary": "Read Committed and Repeatable Read",
+      "steps": "read choice read write write read choice match"
+     },
+     {
+      "id": "postgresql-4-12",
+      "title": "Rules over several rows",
+      "summary": "Write skew, and three ways to stop it",
+      "steps": "read choice write read write read choice write match"
+     },
+     {
+      "id": "postgresql-4-13",
+      "title": "Do it again, safely",
+      "summary": "Second tries, and payments that arrive twice",
+      "steps": "read match read output choice build read choice build build blank"
+     }
+    ]
+   },
+   {
+    "title": "Locks",
+    "lessons": [
+     {
+      "id": "postgresql-4-14",
+      "title": "How strong is a lock?",
+      "summary": "Four kinds of row locks, and locks on tables",
+      "steps": "read read match fix choice write read write match"
+     },
+     {
+      "id": "postgresql-4-15",
+      "title": "Do not wait",
+      "summary": "NOWAIT, SKIP LOCKED and time limits",
+      "steps": "read choice read write choice choice read match write"
+     },
+     {
+      "id": "postgresql-4-16",
+      "title": "A queue of work",
+      "summary": "Jobs that survive a crash",
+      "steps": "read build read choice read build choice order"
+     },
+     {
+      "id": "postgresql-4-17",
+      "title": "Locks with a name",
+      "summary": "Advisory locks for work without a row",
+      "steps": "read read write choice choice read write match"
+     },
+     {
+      "id": "postgresql-4-18",
+      "title": "Who blocks whom?",
+      "summary": "Find the session that everyone waits for",
+      "steps": "read match write read write choice read fix"
+     }
+    ]
+   },
+   {
+    "title": "Live and large",
+    "lessons": [
+     {
+      "id": "postgresql-4-19",
+      "title": "Changes on a live table",
+      "summary": "New columns, indexes and rules while people buy",
+      "steps": "read write match read choice read write read write"
+     },
+     {
+      "id": "postgresql-4-20",
+      "title": "One table, many parts",
+      "summary": "Partitions by month, and how queries use them",
+      "steps": "read build read fix choice read choice write match choice"
+     },
+     {
+      "id": "postgresql-4-21",
+      "title": "Old months leave",
+      "summary": "New parts, old parts, and doing it by itself",
+      "steps": "read choice write read write read write read build choice"
+     },
+     {
+      "id": "postgresql-4-22",
+      "title": "Everyone sees their own rows",
+      "summary": "Row level security",
+      "steps": "read read output write read match choice write fix"
+     },
+     {
+      "id": "postgresql-4-23",
+      "title": "When the server is gone",
+      "summary": "Backups, copies and shared connections",
+      "steps": "read choice choice read match choice choice read match"
+     }
+    ]
+   },
+   {
+    "title": "Your project",
+    "lessons": [
+     {
+      "id": "postgresql-4-project",
+      "title": "The week before the rush",
+      "summary": "Seven real jobs, with little help",
+      "project": true,
+      "steps": "read write write write write write write choice"
+     },
+     {
+      "id": "postgresql-4-build",
+      "title": "Build ticket sales for a rush",
+      "summary": "Holds, payments, jobs, a log, and a proof",
+      "project": true,
+      "file": "my-ticket-sales.sql",
+      "built": "ticket sales",
+      "steps": "read build build build read build choice build build choice build build read build build build read build read"
+     }
+    ]
+   }
+  ]
+ },
+ {
   "id": "python-1",
   "title": "Introduction to Python",
   "blurb": "Write real programs from the first lesson. You make decisions, repeat work and organize code, then build a cashier that applies discount rules.",
